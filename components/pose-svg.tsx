@@ -1,17 +1,20 @@
-import { BONES, L, MAJOR_JOINTS } from "@/lib/pose/skeleton";
-import { restPose } from "@/lib/pose/rest-pose";
+import { BONES, L, MAJOR_JOINTS, type Frame } from "@/lib/pose/skeleton";
+import { composedStillFrame } from "@/lib/pose/autonomous";
 
 /**
- * The rest pose as static SVG, generated from the same data the canvas renderer
- * uses so the two can never drift apart.
+ * A pose as static SVG, generated from the same data and the same treatment
+ * constants the canvas renderer uses, so the two cannot drift apart.
  *
- * This is a Server Component with zero client JS, and it does two jobs:
+ * Server Component, zero client JS. Two jobs:
  *   1. it fills the lazy boundary's placeholder box, so the hero is never an
  *      empty rectangle during the animation chunk fetch (the sibling's
  *      sparring-scene-lazy.tsx uses a bare `<div aria-hidden />` here, which
  *      leaves a visible hole on a slow connection), and
  *   2. it is what a visitor with JavaScript disabled sees, which should be a
  *      composed figure rather than nothing at all.
+ *
+ * It also backs the /dev/poses contact sheet, which is how the keyframes get
+ * checked for broken anatomy without depending on a live canvas.
  */
 
 const VB_W = 300;
@@ -19,11 +22,20 @@ const VB_H = 400;
 // Scale chosen so the figure occupies ~86% of the box height, matching the
 // canvas renderer's fit margin, so the swap from SVG to canvas is invisible.
 const S = 358;
-const px = (x: number) => (x - 0.5) * S + VB_W / 2;
-const py = (y: number) => (y - 0.5) * S + VB_H / 2;
 
-export function RestPoseSvg({ className }: { className?: string }) {
-  const f = restPose();
+export function PoseSvg({
+  frame,
+  className,
+  idPrefix = "kl",
+}: {
+  frame?: Frame;
+  className?: string;
+  idPrefix?: string;
+}) {
+  const f = frame ?? composedStillFrame();
+
+  const px = (x: number) => (x - 0.5) * S + VB_W / 2;
+  const py = (y: number) => (y - 0.5) * S + VB_H / 2;
 
   const seg = (a: number, b: number) => ({
     x1: px(f.xy[a * 2]),
@@ -36,15 +48,23 @@ export function RestPoseSvg({ className }: { className?: string }) {
     f.xy[L.L_EAR * 2] - f.xy[L.R_EAR * 2],
     f.xy[L.L_EAR * 2 + 1] - f.xy[L.R_EAR * 2 + 1],
   );
-  const headR = earSpan * S * 0.72;
+  const headR = Math.max(6, earSpan * S * 0.72);
   const headX = px((f.xy[L.L_EAR * 2] + f.xy[L.R_EAR * 2]) / 2);
   const headY = py((f.xy[L.L_EAR * 2 + 1] + f.xy[L.R_EAR * 2 + 1]) / 2);
   const neckX = px((f.xy[L.L_SHOULDER * 2] + f.xy[L.R_SHOULDER * 2]) / 2);
   const neckY = py((f.xy[L.L_SHOULDER * 2 + 1] + f.xy[L.R_SHOULDER * 2 + 1]) / 2);
-  const groundY = py(Math.max(f.xy[L.L_FOOT * 2 + 1], f.xy[L.R_FOOT * 2 + 1]));
+  const groundY = py(
+    Math.max(
+      f.xy[L.L_FOOT * 2 + 1],
+      f.xy[L.R_FOOT * 2 + 1],
+      f.xy[L.L_HEEL * 2 + 1],
+      f.xy[L.R_HEEL * 2 + 1],
+    ),
+  );
   const pelvisX = px((f.xy[L.L_HIP * 2] + f.xy[L.R_HIP * 2]) / 2);
+  const gradId = `${idPrefix}-ground`;
 
-  const massBones = BONES.filter((b) => b[2] === "limb");
+  const limbBones = BONES.filter((b) => b[2] === "limb");
 
   return (
     <svg
@@ -55,19 +75,20 @@ export function RestPoseSvg({ className }: { className?: string }) {
       focusable="false"
     >
       <defs>
-        <linearGradient id="kl-ground" x1="0" x2="1" y1="0" y2="0">
+        <linearGradient id={gradId} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#212528" stopOpacity="0" />
           <stop offset="0.25" stopColor="#212528" stopOpacity="1" />
           <stop offset="0.75" stopColor="#212528" stopOpacity="1" />
           <stop offset="1" stopColor="#212528" stopOpacity="0" />
         </linearGradient>
       </defs>
+
       <line
         x1={pelvisX - 130}
         y1={groundY}
         x2={pelvisX + 130}
         y2={groundY}
-        stroke="url(#kl-ground)"
+        stroke={`url(#${gradId})`}
         strokeWidth={1}
       />
       <ellipse cx={pelvisX} cy={groundY} rx={57} ry={4.7} fill="#F2F4F5" opacity={0.11} />
@@ -77,13 +98,8 @@ export function RestPoseSvg({ className }: { className?: string }) {
           read as a paper doll. Group opacity so overlaps composite once. */}
       <g opacity={0.05}>
         <polygon
-          points={[
-            [px(f.xy[L.L_SHOULDER * 2]), py(f.xy[L.L_SHOULDER * 2 + 1])],
-            [px(f.xy[L.R_SHOULDER * 2]), py(f.xy[L.R_SHOULDER * 2 + 1])],
-            [px(f.xy[L.R_HIP * 2]), py(f.xy[L.R_HIP * 2 + 1])],
-            [px(f.xy[L.L_HIP * 2]), py(f.xy[L.L_HIP * 2 + 1])],
-          ]
-            .map(([x, y]) => `${x},${y}`)
+          points={[L.L_SHOULDER, L.R_SHOULDER, L.R_HIP, L.L_HIP]
+            .map((i) => `${px(f.xy[i * 2])},${py(f.xy[i * 2 + 1])}`)
             .join(" ")}
           fill="#F2F4F5"
           stroke="#F2F4F5"
@@ -91,7 +107,7 @@ export function RestPoseSvg({ className }: { className?: string }) {
           strokeLinejoin="round"
         />
         <g stroke="#F2F4F5" strokeWidth={14.3} strokeLinecap="round">
-          {massBones.map((b, i) => (
+          {limbBones.map((b, i) => (
             <line key={`m${i}`} {...seg(b[0], b[1])} />
           ))}
         </g>

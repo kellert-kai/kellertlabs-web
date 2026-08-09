@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
+import { composedStillFrame, createAutonomousPlayer } from "@/lib/pose/autonomous";
 import { createRenderer, type RenderMode } from "@/lib/pose/renderer";
 import { createFrame } from "@/lib/pose/skeleton";
-import { writeRestPose } from "@/lib/pose/rest-pose";
 
 /**
  * The hero figure.
@@ -29,25 +29,29 @@ export function HeroFigure() {
 
     const renderer = createRenderer(canvas);
     const frame = createFrame();
-    writeRestPose(frame);
+    const player = createAutonomousPlayer();
 
     const mode: RenderMode = "idle";
     let raf = 0;
     let last = 0;
     let introStart = 0;
     let running = false;
+    // Loop time advances only while the loop runs, so scrolling away and back
+    // resumes the movement rather than jumping to wherever wall-clock landed.
+    let loopTime = 0;
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       if (!last) last = now;
-      // Clamp dt so returning to a backgrounded tab does not produce one huge
-      // step that snaps the fit transform or wipes the trail.
+      // Clamp dt so returning to a backgrounded tab does not arrive as one huge
+      // step that snaps the fit transform, wipes the trail, and teleports the
+      // figure through half the loop.
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      loopTime += dt;
       if (!introStart) introStart = now;
-      const intro = renderer.reducedMotion
-        ? 1
-        : Math.min(1, (now - introStart) / 1400);
+      const intro = Math.min(1, (now - introStart) / 1400);
+      player.sample(loopTime, frame);
       renderer.draw(frame, { mode, intro, dt });
     };
 
@@ -66,6 +70,7 @@ export function HeroFigure() {
     // lazy placeholder unmounts the moment this component mounts, so without
     // this there is a window (a frame, or the whole session in a background
     // tab) where the hero is an empty rectangle.
+    composedStillFrame(frame);
     renderer.resize();
     renderer.draw(frame, { mode, intro: 1, dt: 0 });
 

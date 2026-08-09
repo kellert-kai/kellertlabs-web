@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-import { RestPoseSvg } from "@/components/rest-pose-svg";
+import { PoseSvg } from "@/components/pose-svg";
 
 /**
  * Code-splits the animated figure out of the initial bundle.
@@ -18,7 +18,7 @@ const HeroFigure = dynamic(
   () => import("@/components/hero-figure").then((m) => m.HeroFigure),
   {
     ssr: false,
-    loading: () => <RestPoseSvg className="absolute inset-0 h-full w-full" />,
+    loading: () => <PoseSvg className="absolute inset-0 h-full w-full" />,
   },
 );
 

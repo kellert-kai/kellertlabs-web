@@ -1,0 +1,98 @@
+import {
+  DURATIONS,
+  EASES,
+  KEYFRAMES,
+  LOOP_SECONDS,
+} from "@/lib/pose/autonomous-keyframes";
+import { lerpPose, solve, type Pose } from "@/lib/pose/rig";
+import { createFrame, type Frame } from "@/lib/pose/skeleton";
+
+/**
+ * Plays the autonomous keyframe loop into a Frame.
+ *
+ * On interpolation: the plan for this build called for cubic hermite across
+ * keyframes, on the reasoning that piecewise-linear interpolation of 33 raw
+ * landmark positions shows a visible direction change at every keyframe. That
+ * reasoning is correct for raw landmarks, and it is why the sibling's
+ * 15-point scene gets away with linear only because its fight timing is snappy
+ * enough to hide it.
+ *
+ * This plays back through the rig, so what is being interpolated is sixteen
+ * joint ANGLES, not sixty-six coordinates. Linearly interpolating an angle
+ * sweeps the limb through an arc, which is what a limb actually does; linearly
+ * interpolating a wrist position slides it through a chord, which is what looks
+ * robotic. Combined with the per-segment eases, eased-linear on angles gives
+ * organic motion without hermite's habit of overshooting into anatomically
+ * impossible poses at direction changes. Hermite would also smooth straight
+ * through the jab's impact frame and kill the pop that SNAP exists to create.
+ */
+
+/** Cubic bezier easing solved by bisection. Precise enough, and allocation-free. */
+function ease(t: number, c: readonly [number, number, number, number]): number {
+  const [x1, y1, x2, y2] = c;
+  const bx = (u: number) =>
+    3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u;
+  const by = (u: number) =>
+    3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
+
+  let lo = 0;
+  let hi = 1;
+  let u = t;
+  for (let i = 0; i < 18; i++) {
+    u = (lo + hi) / 2;
+    if (bx(u) < t) lo = u;
+    else hi = u;
+  }
+  return by(u);
+}
+
+export type AutonomousPlayer = {
+  /** Write the pose at loop time `t` (seconds) into `out`. */
+  sample(t: number, out: Frame): Frame;
+  /** The pose at loop time `t`, before it is solved into landmarks. */
+  poseAt(t: number): Pose;
+  readonly duration: number;
+};
+
+export function createAutonomousPlayer(): AutonomousPlayer {
+  // The loop wraps by duplicating the first keyframe as the last target, so the
+  // final segment eases back into the opening pose instead of cutting.
+  const frames = KEYFRAMES;
+  const n = frames.length;
+
+  function poseAt(time: number): Pose {
+    let t = time % LOOP_SECONDS;
+    if (t < 0) t += LOOP_SECONDS;
+
+    for (let i = 0; i < DURATIONS.length; i++) {
+      const d = DURATIONS[i];
+      if (t <= d) {
+        const a = frames[i % n];
+        const b = frames[(i + 1) % n];
+        return lerpPose(a, b, ease(d === 0 ? 1 : t / d, EASES[i]));
+      }
+      t -= d;
+    }
+    return frames[0];
+  }
+
+  return {
+    poseAt,
+    sample(t, out) {
+      return solve(poseAt(t), out);
+    },
+    duration: LOOP_SECONDS,
+  };
+}
+
+/**
+ * The single composed frame shown under prefers-reduced-motion. Sampled from
+ * inside the overhead press rather than from the neutral pose: a figure caught
+ * mid-extension reads as a deliberate diagram, where a figure standing at
+ * attention reads as an animation that failed to start.
+ */
+export function composedStillFrame(out: Frame = createFrame()): Frame {
+  const player = createAutonomousPlayer();
+  const t = DURATIONS.slice(0, 9).reduce((a, b) => a + b, 0) + DURATIONS[9] * 0.55;
+  return player.sample(t, out);
+}
