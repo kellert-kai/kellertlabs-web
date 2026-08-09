@@ -16,7 +16,8 @@ import { PRODUCT } from "@/lib/site";
  * talking about itself, and is what DARCE's own brand guide asks for when it
  * says the studio is surfaced only where it adds credibility.
  *
- * It is also the only outbound link on the site.
+ * It is the page's primary outbound link; the footer repeats the same
+ * destination in its record line.
  */
 export function SpecimenPlate() {
   return (
@@ -28,20 +29,17 @@ export function SpecimenPlate() {
       >
         <div className="grid gap-8 p-[clamp(28px,5vw,72px)] lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <p
-              className="type-ledger"
-              style={{ color: "color-mix(in oklab, var(--color-specimen-ink) 55%, transparent)" }}
-            >
-              Product 01 &nbsp;·&nbsp; Specimen &nbsp;·&nbsp; {PRODUCT.status}
-            </p>
-
-            <h3 className="type-display-2 mt-6" style={{ color: "var(--color-specimen-ink)" }}>
+            {/* No eyebrow here. The section's ledger rule already prints
+                "Product 01" and "Shipping October 2026" about 100px above this,
+                and a second label with no hairline under it is just the kicker
+                the whole ledger system exists to replace. */}
+            <h3 className="type-display-2" style={{ color: "var(--color-specimen-ink)" }}>
               {PRODUCT.name}
             </h3>
 
             <p
               className="type-lede mt-6"
-              style={{ color: "color-mix(in oklab, var(--color-specimen-ink) 82%, transparent)" }}
+              style={{ color: "color-mix(in oklab, var(--color-specimen-ink) 84%, transparent)" }}
             >
               Movement analysis for combat athletes. It watches a round, breaks it into
               positions and transitions, and tells you which one is costing you.
@@ -64,7 +62,7 @@ export function SpecimenPlate() {
           <div className="lg:col-span-5 lg:border-l lg:pl-12" style={{ borderColor: "color-mix(in oklab, var(--color-specimen-ink) 14%, transparent)" }}>
             <p
               className="type-body"
-              style={{ color: "color-mix(in oklab, var(--color-specimen-ink) 66%, transparent)" }}
+              style={{ color: "color-mix(in oklab, var(--color-specimen-ink) 74%, transparent)" }}
             >
               DARCE has its own brand, its own voice and its own site. The studio stays out
               of the way.
@@ -91,7 +89,7 @@ export function SpecimenPlate() {
                   <dd
                     className="type-ledger"
                     style={{
-                      color: "color-mix(in oklab, var(--color-specimen-ink) 50%, transparent)",
+                      color: "color-mix(in oklab, var(--color-specimen-ink) 78%, transparent)",
                     }}
                   >
                     {name} {hex}

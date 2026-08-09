@@ -67,7 +67,7 @@ function Row({ line, index }: { line: RegisterLine; index: number }) {
           </p>
           <p className="type-title mt-3 text-chalk">{line.domain}</p>
           <p
-            className={`type-ledger mt-5 ${shipping ? "font-medium text-chalk" : "text-chalk-3"}`}
+            className={`type-ledger mt-5 ${shipping ? "font-semibold text-chalk" : "text-chalk-3"}`}
           >
             {line.status}
           </p>

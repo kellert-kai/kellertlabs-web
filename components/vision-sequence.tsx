@@ -139,10 +139,18 @@ export function VisionSequence() {
             {/* One live region for the whole sequence, so a screen reader hears
                 the reading change once rather than four headings appearing. */}
             <div aria-live="polite" aria-atomic="true">
-              <p className="type-ledger">
-                Reading {active + 1} / {READINGS.length} &nbsp;·&nbsp;{" "}
-                {READINGS[active].domain}
-              </p>
+              {/* A ledger rule, not a kicker. Same reason as everywhere else:
+                  a label stacked above a heading is DARCE's move, and this one
+                  carries a real index, so it gets the hairline. */}
+              <div className="flex items-center gap-4">
+                <span className="type-ledger shrink-0 whitespace-nowrap">
+                  Reading {active + 1} / {READINGS.length}
+                </span>
+                <span className="h-px flex-1 bg-line-lit" />
+                <span className="type-ledger shrink-0 whitespace-nowrap">
+                  {READINGS[active].domain}
+                </span>
+              </div>
               <h3 className="type-display-2 mt-5 text-chalk">{READINGS[active].title}</h3>
               <p className="type-body mt-6 max-w-[38ch]">{READINGS[active].body}</p>
             </div>

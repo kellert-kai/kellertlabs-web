@@ -8,6 +8,20 @@ import {
   SITE_NAME,
 } from "@/lib/site";
 
+/** One record line: items separated by a middot that is free to wrap. */
+function Record({ items }: { items: React.ReactNode[] }) {
+  return (
+    <p className="type-ledger flex flex-wrap items-center gap-x-3 gap-y-1">
+      {items.map((item, i) => (
+        <span key={i} className="flex items-center gap-x-3">
+          {i > 0 ? <span aria-hidden="true">·</span> : null}
+          {item}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /**
  * The nav is the wordmark and nothing else.
  *
@@ -40,23 +54,28 @@ export function SiteFooter() {
   return (
     <footer className="mt-[clamp(112px,16vh,224px)] pb-[clamp(32px,6vh,72px)]">
       <LedgerRule fact={`Record revised ${RECORD_REVISED.replace(/-/g, ".")}`} />
+      {/*
+        Flex-wrap with a gap rather than "&nbsp;·&nbsp;" between items. The
+        non-breaking spaces made each separator unbreakable, so the link line
+        could not wrap and pushed the document 43px past a 320px viewport,
+        giving the whole page horizontal scroll on the narrowest real phones.
+        The separators are decorative and hidden from assistive tech.
+      */}
       <div className="mt-8 flex flex-col gap-3">
-        <p className="type-ledger">
-          {LEGAL_NAME} &nbsp;·&nbsp; ACN {ACN} &nbsp;·&nbsp; Australia
-        </p>
-        <p className="type-ledger">
-          <a href={PRODUCT.href} rel="noopener" className="hover:text-chalk">
-            darce.app
-          </a>
-          &nbsp;·&nbsp;
-          <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-chalk">
-            {CONTACT_EMAIL}
-          </a>
-          &nbsp;·&nbsp;
-          <a href="/privacy" className="hover:text-chalk">
-            Privacy
-          </a>
-        </p>
+        <Record items={[LEGAL_NAME, `ACN ${ACN}`, "Australia"]} />
+        <Record
+          items={[
+            <a key="d" href={PRODUCT.href} rel="noopener" className="hover:text-chalk">
+              darce.app
+            </a>,
+            <a key="m" href={`mailto:${CONTACT_EMAIL}`} className="hover:text-chalk">
+              {CONTACT_EMAIL}
+            </a>,
+            <a key="p" href="/privacy" className="hover:text-chalk">
+              Privacy
+            </a>,
+          ]}
+        />
       </div>
     </footer>
   );

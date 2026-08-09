@@ -23,14 +23,30 @@ const VB_H = 400;
 // canvas renderer's fit margin, so the swap from SVG to canvas is invisible.
 const S = 358;
 
+/**
+ * The same coordinate transform the figure uses, exported so a caller can draw
+ * an overlay in the figure's space without duplicating the constants. Used by
+ * the reduced-motion Vision frames, whose reading marks have to land on the
+ * same joints the canvas overlay lands on.
+ */
+export const poseSvgSpace = {
+  viewBox: `0 0 ${VB_W} ${VB_H}`,
+  px: (x: number) => (x - 0.5) * S + VB_W / 2,
+  py: (y: number) => (y - 0.5) * S + VB_H / 2,
+  scale: S,
+};
+
 export function PoseSvg({
   frame,
   className,
   idPrefix = "kl",
+  overlay,
 }: {
   frame?: Frame;
   className?: string;
   idPrefix?: string;
+  /** Drawn in the figure's own coordinate space, above the figure. */
+  overlay?: React.ReactNode;
 }) {
   const f = frame ?? composedStillFrame();
 
@@ -128,6 +144,8 @@ export function PoseSvg({
           <circle key={`j${i}`} cx={px(f.xy[i * 2])} cy={py(f.xy[i * 2 + 1])} r={2.86} />
         ))}
       </g>
+
+      {overlay}
     </svg>
   );
 }

@@ -50,7 +50,10 @@
   --color-specimen-red-text: #8a1b16; /* ~8.1:1 on bone, red as a readable word */
 
   /* --- Typefaces ---------------------------------------------------------- */
-  --font-display: var(--font-archivo), "Arial Black", sans-serif;
+  /* next/font already appends a metric-matched "Archivo Fallback";
+     naming a system display face here would make Arial Black the voice of
+     the page on any font failure. */
+  --font-display: var(--font-archivo), sans-serif;
   --font-sans: var(--font-instrument), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
 
@@ -101,7 +104,13 @@
 
 /* ============================================================================
    Base
+
+   In @layer base so that Tailwind utilities, which live in @layer utilities,
+   still win. Unlayered CSS beats EVERY layer regardless of specificity, which
+   is the trap this file already fell into once. See the type system below.
    ========================================================================== */
+
+@layer base {
 
 html {
   background-color: var(--color-void);
@@ -120,6 +129,8 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+} /* @layer base */
+
 /* ============================================================================
    Type system.
 
@@ -131,7 +142,18 @@ body {
    silently renders at wdth 100 / wght 400 and the art direction quietly does
    not happen. Bundling family, size, line-height, tracking and variation into
    one class makes that impossible to get wrong at a call site.
+
+   They live in @layer components, and that is load-bearing rather than tidy.
+   Unlayered, these rules beat every Tailwind utility no matter the specificity,
+   because unlayered CSS outranks all layers. That silently killed every colour
+   and weight utility applied alongside them: `type-ledger text-chalk` rendered
+   chalk-3, which erased the one typographic signal separating the register's
+   SHIPPING row from its three OPEN rows, greyed the nav wordmark, and killed
+   the hover state on all three footer links. Nothing errored and nothing looked
+   obviously broken. Keep this block layered.
    ========================================================================== */
+
+@layer components {
 
 .type-display-1,
 .type-display-2,
@@ -169,9 +191,14 @@ body {
 
 .type-display-1 {
   /* Always full container width, so one function covers every breakpoint.
-     9.6vw keeps 9.16em inside the container, and the 9.3rem cap holds it
-     inside the 1512px shell on wide screens. */
-  font-size: clamp(2rem, 9.6vw, 9.3rem);
+     Both ends are bounded by the same 9.16em binding line:
+       cap  9.1rem  -> 145.6px x 9.16 = 1334px, inside the 1336px shell that
+                       remains once the 1512 max-width meets 88px padding.
+                       9.3rem overran it by 24px at 1920 and could not re-wrap.
+       vw   9.5vw   -> at 320px viewport, 30.4px x 9.16 = 278px, inside the
+                       280px measure. 9.6vw overran it by 1px.
+       floor 1.75rem stays below the vw term so the vw term always governs. */
+  font-size: clamp(1.75rem, 9.5vw, 9.1rem);
   line-height: 0.84;
   /* -0.04em is the floor and reads tight at this size. -0.035 holds the mass
      without the R and E starting to touch. */
@@ -223,7 +250,6 @@ body {
   line-height: 1.42;
   letter-spacing: -0.008em;
   color: var(--color-chalk);
-  /* 68ch is the readable measure ceiling for this scale. */
   max-width: 46ch;
 }
 
@@ -408,6 +434,8 @@ a {
   clip-path: inset(0 0 -8% 0);
 }
 
+} /* @layer components */
+
 /* ============================================================================
    Reduced motion.
 
@@ -437,11 +465,6 @@ a {
   /* The ledger rule is present at full width rather than drawing in. */
   .ledger-line {
     transform: scaleX(1) !important;
-    transition: none !important;
-  }
-
-  /* The specimen plate's perimeter trace goes straight to its lit state. */
-  .plate-trace {
     transition: none !important;
   }
 

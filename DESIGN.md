@@ -41,14 +41,30 @@ credibility" and bans glass on web. The studio inherits that ban.
 
 ## Colour
 
-Full token set in `app/globals.css`. Contrast measured against `--color-void`:
-chalk 17.5:1 (AAA), chalk-2 8.8:1 (AAA), chalk-3 5.0:1 (AA at all sizes),
-live 12.7:1 (AAA).
+Full token set in `app/globals.css`.
+
+Against `--color-void`: chalk 17.5:1 (AAA), chalk-2 8.8:1 (AAA), chalk-3 5.0:1
+(AA at all sizes), live 12.7:1 (AAA).
+
+Against `--color-specimen-bone`, which is the only light surface on the site and
+therefore the easiest one to get wrong: every label on the plate is an ink
+`color-mix`, and the mixes are 74% and above. Measured in the browser: 9.3:1 to
+13.2:1. Earlier values of 50% and 55% measured under 4.0:1 and failed the floor
+for small text. Any new text on the plate must be measured, not eyeballed:
+ink at 55% looks perfectly readable on a large screen and is not.
 
 **Never introduce** a third colour, an accent, a status green, a warning amber,
 a gradient as decoration, glass, backdrop-blur, a shadow, a texture, or a card.
-Status is communicated by type weight, not hue: the MMA row's `SHIPPING` is
-chalk at full weight and the three `OPEN` rows are chalk-3.
+Status is communicated achromatically, by value and weight rather than hue: the
+MMA row's `SHIPPING` is chalk at 600, the three `OPEN` rows are chalk-3 at 500.
+
+That signal depends on a cascade detail worth stating once. The `.type-*`
+classes live in **`@layer components`**, and must stay there. Unlayered CSS
+outranks every layer regardless of specificity, so while these rules sat
+unlayered they silently beat every Tailwind utility applied alongside them:
+`type-ledger text-chalk` rendered chalk-3, which erased this status signal
+entirely, greyed the nav wordmark, and killed the hover state on all three
+footer links. Nothing errored.
 
 The specimen tokens (`--color-specimen-*`) may appear **only** inside
 `components/specimen-plate.tsx`. On that plate the colour is quoted but the
@@ -69,8 +85,20 @@ not set it. Left to utilities the display type silently renders at wdth 100 /
 wght 400 and the art direction quietly does not happen. This already occurred
 once during the build.
 
-Display line breaks are **authored**, never automatic. `.type-display-*` sets
-`text-wrap: nowrap`, released only below 27rem.
+Display line breaks are **authored**, never automatic, so `.type-display-1` and
+`.type-display-2` set `text-wrap: nowrap` at every width. There is no release
+breakpoint: instead the sizes are solved so the longest line always fits.
+
+The binding constraint is the longest **line**, not the longest word. Measured
+in the real faces: `performance` 9.16em, `goes unrecorded.` 11.81em. Both ends
+of each clamp are bounded by it, including the cap, because the shell stops
+growing at 1512px while the padding keeps growing to 88px, so available width
+*decreases* on very wide screens. display-2 additionally needs a breakpoint-aware
+size, because it moves from full-bleed to 7 of 12 columns at `lg`, where the
+available width steps down.
+
+`.type-display-3` carries the register's questions, which are sentences. It
+wraps and balances, and must never inherit that nowrap.
 
 ### The signature move: the ledger rule
 
@@ -120,9 +148,24 @@ separate columns shrinks both and makes the page look templated.
 
 Tokens `--dur-1` through `--dur-6` and three eases in `globals.css`.
 
-Entrance grammar, once per section, `viewport={{ once: true, margin: "-12% 0px" }}`:
-rule draws (scaleX from left) → mono facts fade → headline masks up via
-clip-path, **per line, never per letter** → lede and body rise 16px.
+Entrance grammar, once per section: rule draws (scaleX from left) → headline
+masks up via clip-path, **per line, never per letter** → lede and body rise 16px.
+
+**No animation library.** framer-motion was here and was removed after
+measurement: LazyMotion with domAnimation still shipped the layout `projection`
+engine this page never uses, taking the bundle 22KB over budget for four effects
+that are CSS transitions. `components/motion.tsx` is now an IntersectionObserver
+flipping one `data-inview` attribute, with the animation expressed as CSS in
+`globals.css`. That is also the better engineering: CSS transitions run on the
+compositor, while a JS animation library runs on the same main thread as wasm
+pose inference.
+
+The observer uses an effectively unbounded top `rootMargin`. An element that
+skips the viewport between two rendered frames, on an anchor jump or a restored
+scroll position, is never observed as intersecting, so its callback never fires
+and its content stays at opacity 0 permanently. Extending the root upward makes
+"already scrolled past" an intersecting state. A `<noscript>` block in the root
+layout forces the settled state, so the page is never blank without JavaScript.
 
 **Interactivity budget: exactly three moving things.** The hero, the Engineering
 telemetry, and the Vision pin. Six still sections make three moving ones feel

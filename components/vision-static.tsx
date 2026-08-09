@@ -1,7 +1,7 @@
 import { PoseSvg } from "@/components/pose-svg";
-import { createAutonomousPlayer } from "@/lib/pose/autonomous";
+import { ReadingMarks } from "@/components/reading-marks";
+import { composedStillFrame } from "@/lib/pose/autonomous";
 import { READINGS } from "@/lib/pose/readings";
-import { createFrame } from "@/lib/pose/skeleton";
 
 /**
  * The Vision section without the pin: four stacked frames in document order.
@@ -15,18 +15,27 @@ import { createFrame } from "@/lib/pose/skeleton";
  * This is also what a visitor with JavaScript disabled sees.
  */
 export function VisionStatic() {
-  const player = createAutonomousPlayer();
+  // ONE pose, held across all four frames.
+  //
+  // An earlier version sampled a different moment of the loop per reading,
+  // which inverted the section's entire argument: "the same thirty three points
+  // read four ways" cannot be made by four visibly different bodies. The pinned
+  // version keeps the figure fixed while the reading changes, and this has to
+  // say the same thing without motion.
+  const frame = composedStillFrame();
 
   return (
     <div className="mt-[clamp(48px,8vh,112px)] space-y-[clamp(48px,8vh,96px)]">
       {READINGS.map((reading, i) => {
-        // Four distinct moments, so these read as one body doing different
-        // things rather than one pose repeated four times.
-        const frame = player.sample((i / READINGS.length) * player.duration + 3.2, createFrame());
         return (
           <section key={reading.id} className="grid items-center gap-8 lg:grid-cols-12">
             <div className="relative aspect-square w-full max-w-[380px] lg:col-span-5">
-              <PoseSvg frame={frame} idPrefix={`vs-${reading.id}`} className="h-full w-full" />
+              <PoseSvg
+                frame={frame}
+                idPrefix={`vs-${reading.id}`}
+                className="h-full w-full"
+                overlay={<ReadingMarks id={reading.id} frame={frame} />}
+              />
             </div>
             <div className="lg:col-span-7">
               <p className="type-ledger">
