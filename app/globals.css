@@ -1,0 +1,336 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   KELLERT LABS — ACHROMATIC
+   In one line: chalk on graphite. Colour is reserved for evidence.
+
+   The governing rule of this design system, and the reason it is achromatic:
+   the site states four research positions, three of which have nothing built
+   behind them. Those are claims, and claims are colourless. The only two
+   coloured objects on the entire site are the two pieces of real evidence:
+   the DARCE specimen plate (something shipped) and the live mirrored figure
+   plus its telemetry (something happening on your body, right now).
+
+   Separation from DARCE is systematic, not a swapped hex:
+     cold neutrals (OKLCH hue ~248)  vs  DARCE's warm bone (hue ~87)
+     expanded grotesque (Archivo)    vs  DARCE's ultra-condensed Anton
+     pinned dark                     vs  DARCE's canonical light
+   The two cannot be confused in a screenshot.
+   ========================================================================== */
+
+@theme {
+  /* --- Ground. Dark is canonical and PINNED. There is no theme toggle. ----- */
+  --color-void: #08090a; /* page */
+  --color-panel: #101214; /* recessed field: telemetry, plate backing */
+  --color-raised: #16191b; /* hover fill on the two clickable objects */
+
+  /* --- Structure ---------------------------------------------------------- */
+  --color-line: #212528; /* hairline: section rules, register dividers */
+  --color-line-lit: #2e3337; /* hairline on the section currently in view */
+
+  /* --- Type. Contrast ratios measured against --color-void. --------------- */
+  --color-chalk: #f2f4f5; /* primary.   ~17.5:1  AAA */
+  --color-chalk-2: #a8aeb3; /* secondary. ~ 8.8:1  AAA */
+  --color-chalk-3: #7b8288; /* tertiary.  ~ 5.0:1  AA at all sizes */
+
+  /* --- EVIDENCE 1: live measurement --------------------------------------
+     Appears ONLY while the camera is running: the mirrored figure's joints and
+     the live telemetry numerals. Never used for a static element, a button, a
+     border, or a hover state. If it is on screen, something is being measured. */
+  --color-live: #3ee8c8; /* ~12.7:1 on void. AAA */
+  --color-live-dim: #2bb9a0; /* trailing skeleton segments, decay */
+
+  /* --- EVIDENCE 2: quoted product colour ---------------------------------
+     DARCE's own tokens, borrowed on purpose and framed as a specimen. These
+     appear ONLY inside components/specimen-plate.tsx. The colour is quoted;
+     the typography is not. Anton never appears on this site. */
+  --color-specimen-bone: #f3efe6;
+  --color-specimen-ink: #141210;
+  --color-specimen-red: #c5302a; /* marks and large text only */
+  --color-specimen-red-text: #8a1b16; /* ~8.1:1 on bone, red as a readable word */
+
+  /* --- Typefaces ---------------------------------------------------------- */
+  --font-display: var(--font-archivo), "Arial Black", sans-serif;
+  --font-sans: var(--font-instrument), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+
+  /* --- Type scale --------------------------------------------------------- */
+  --text-display-1: clamp(3rem, 9.5vw, 10.5rem);
+  --text-display-1--line-height: 0.84;
+  --text-display-1--letter-spacing: -0.04em;
+
+  --text-display-2: clamp(2.5rem, 6.5vw, 6rem);
+  --text-display-2--line-height: 0.9;
+  --text-display-2--letter-spacing: -0.032em;
+
+  --text-display-3: clamp(1.75rem, 3.2vw, 3rem);
+  --text-display-3--line-height: 0.98;
+  --text-display-3--letter-spacing: -0.022em;
+
+  --text-title: clamp(1.25rem, 1.8vw, 1.625rem);
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.012em;
+
+  --text-lede: clamp(1.1875rem, 1.9vw, 1.75rem);
+  --text-lede--line-height: 1.42;
+  --text-lede--letter-spacing: -0.008em;
+
+  --text-body: clamp(1rem, 0.95vw + 0.7rem, 1.125rem);
+  --text-body--line-height: 1.62;
+
+  --text-ledger: clamp(0.6875rem, 0.55vw + 0.55rem, 0.8125rem);
+  --text-ledger--line-height: 1.1;
+  --text-ledger--letter-spacing: 0.16em;
+
+  --text-data: clamp(0.875rem, 0.6vw + 0.7rem, 1.125rem);
+  --text-data--line-height: 1.2;
+  --text-data--letter-spacing: 0.01em;
+
+  /* --- Motion tokens ------------------------------------------------------ */
+  --dur-1: 120ms; /* state flips, focus rings */
+  --dur-2: 220ms; /* hover */
+  --dur-3: 360ms; /* mono metadata fade */
+  --dur-4: 560ms; /* the standard reveal */
+  --dur-5: 800ms; /* rule draw, headline mask */
+  --dur-6: 1200ms; /* hero settle, once per session */
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* ============================================================================
+   Base
+   ========================================================================== */
+
+html {
+  background-color: var(--color-void);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  /* The site is pinned dark. Prevent iOS from inflating text in landscape,
+     which would break the authored display line breaks. */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-chalk-2);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ============================================================================
+   Type system.
+
+   These are component classes rather than stacked utilities for one reason:
+   Archivo's expanded width is the entire basis of the separation from DARCE's
+   ultra-condensed Anton, and `font-variation-settings` cannot be expressed as a
+   Tailwind theme token. Declaring `axes: ["wdth"]` in next/font only makes the
+   axis AVAILABLE; it does not set it. Left to utilities, the display type
+   silently renders at wdth 100 / wght 400 and the art direction quietly does
+   not happen. Bundling family, size, line-height, tracking and variation into
+   one class makes that impossible to get wrong at a call site.
+   ========================================================================== */
+
+.type-display-1,
+.type-display-2,
+.type-display-3 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  /* Display line breaks are authored, never automatic. A hyphenated or
+     re-wrapped display line breaks the composition. */
+  hyphens: none;
+  text-wrap: nowrap;
+}
+
+.type-display-1 {
+  font-size: var(--text-display-1);
+  line-height: 0.84;
+  letter-spacing: -0.04em;
+  font-variation-settings: "wght" 640, "wdth" 118;
+}
+
+.type-display-2 {
+  font-size: var(--text-display-2);
+  line-height: 0.9;
+  letter-spacing: -0.032em;
+  font-variation-settings: "wght" 620, "wdth" 114;
+}
+
+.type-display-3 {
+  font-size: var(--text-display-3);
+  line-height: 0.98;
+  letter-spacing: -0.022em;
+  font-variation-settings: "wght" 600, "wdth" 108;
+}
+
+.type-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  font-weight: 600;
+}
+
+.type-lede {
+  font-family: var(--font-sans);
+  font-size: var(--text-lede);
+  line-height: 1.42;
+  letter-spacing: -0.008em;
+  color: var(--color-chalk);
+  /* 68ch is the readable measure ceiling for this scale. */
+  max-width: 46ch;
+}
+
+.type-body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.62;
+  color: var(--color-chalk-2);
+  max-width: 68ch;
+}
+
+/* Mono is reserved for things that are true and countable: indices, dates,
+   counts, frame rates, byte counts, the ACN. If a line cannot be checked, it
+   does not get to be mono. Tabular figures everywhere, so a ticking readout
+   never reflows the line it sits on. */
+.type-ledger,
+.type-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.type-ledger {
+  font-size: var(--text-ledger);
+  line-height: 1.1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--color-chalk-3);
+  white-space: nowrap;
+}
+
+.type-data {
+  font-size: var(--text-data);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  font-weight: 400;
+}
+
+/* The display scale is authored at desktop. Below the point where a four-line
+   headline would overflow, allow the nowrap to release so nothing clips. */
+@media (max-width: 27rem) {
+  .type-display-1,
+  .type-display-2 {
+    text-wrap: balance;
+    white-space: normal;
+  }
+}
+
+/* One focus treatment for the whole site. Chalk, not live-teal: focus is a UI
+   state, not a measurement. */
+:where(a, button, summary, dialog, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--color-chalk);
+  color: var(--color-void);
+}
+
+/* The skip link is the first thing in the DOM and the first tab stop. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--color-chalk);
+  color: var(--color-void);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+/* ============================================================================
+   The ledger rule — the signature typographic move.
+
+   Every section opens with one full-bleed hairline carrying two facts, the rule
+   broken around them:  01 ─────────────────────────  THE MISSION
+   This replaces decoration with an index and makes the page scan like a lab
+   logbook. The mono uppercase eyebrow is deliberately banned: that is DARCE's
+   move, and repeating it would collapse the distinction between the two brands.
+   ========================================================================== */
+
+.ledger-line {
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: background var(--dur-2) var(--ease-out);
+}
+
+/* Only the section currently in view lights its rule. Nothing else changes. */
+[data-in-view="true"] .ledger-line {
+  background: var(--color-line-lit);
+}
+
+/* ============================================================================
+   Reduced motion.
+
+   Ported discipline, not contents: one explicit block naming every animated
+   thing individually, with a comment on why, INCLUDING the ones deliberately
+   kept on. A blanket `* { animation: none }` hides the reasoning and produces
+   artifacts (elements frozen mid-state read as bugs).
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Reveals render their final state. No transform, no clip-path, no stagger. */
+  .reveal,
+  .reveal-mask {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+
+  /* The ledger rule is present at full width rather than drawing in. */
+  .ledger-line {
+    transform: scaleX(1) !important;
+    transition: none !important;
+  }
+
+  /* The specimen plate's perimeter trace goes straight to its lit state. */
+  .plate-trace {
+    transition: none !important;
+  }
+
+  /*
+   * The hero figure is handled in lib/pose/renderer.ts, not here: it freezes to
+   * one composed held pose rather than to a blank canvas or a spinner. A frozen
+   * figure is a diagram; an empty canvas reads as a bug. The renderer listens to
+   * matchMedia directly (it lives outside React) so toggling the OS setting
+   * takes effect live.
+   *
+   * The camera button stays ENABLED under reduced motion. The resulting motion
+   * is a mirror of the user's own body, which is self-initiated, not the
+   * unrequested motion this preference targets. Only the joint pulse and the
+   * trailing decay are disabled. The consent dialog says so explicitly.
+   *
+   * The Vision section's sticky pin is REMOVED entirely rather than slowed, and
+   * its four states render as four stacked static frames in document order. A
+   * pinned scroll sequence with no unpinned fallback is an accessibility
+   * failure, not a preference.
+   */
+}
