@@ -86,13 +86,20 @@ export function createAutonomousPlayer(): AutonomousPlayer {
 }
 
 /**
- * The single composed frame shown under prefers-reduced-motion. Sampled from
- * inside the overhead press rather than from the neutral pose: a figure caught
- * mid-extension reads as a deliberate diagram, where a figure standing at
- * attention reads as an animation that failed to start.
+ * The single composed frame: the hero's server-rendered placeholder, the
+ * no-JavaScript render, and the whole render under prefers-reduced-motion.
+ *
+ * Sampled at the guard, not at neutral and not at the overhead press.
+ *
+ * Neutral reads as an animation that failed to start. The press was the first
+ * choice and is wrong for a different reason: arms overhead make the figure
+ * tall and narrow, and in the hero it grows straight up into the headline it is
+ * supposed to be crossing. The guard is compact, unmistakably a body doing
+ * something, and it is the pose that says combat sport without a caption.
  */
 export function composedStillFrame(out: Frame = createFrame()): Frame {
   const player = createAutonomousPlayer();
-  const t = DURATIONS.slice(0, 9).reduce((a, b) => a + b, 0) + DURATIONS[9] * 0.55;
+  // Start of the guard hold: everything before keyframe 17.
+  const t = DURATIONS.slice(0, 17).reduce((a, b) => a + b, 0);
   return player.sample(t, out);
 }

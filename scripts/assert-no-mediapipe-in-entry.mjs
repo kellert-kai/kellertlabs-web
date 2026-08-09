@@ -28,17 +28,22 @@ const HTML = join(ROOT, ".next/server/app/index.html");
  * a MODERN browser downloads (the `noModule` polyfill chunk is excluded, see
  * below).
  *
- * Grounded in measurement, not estimate. Measured 2026-08-09 on an empty
- * scaffold: Next 16.3 + React 19 + @vercel/speed-insights = 112.1 KB br. The
- * planned additions are framer-motion via LazyMotion+domAnimation (~15 KB) and
- * lenis (~4 KB), landing around 131 KB. 135 KB leaves a few KB of headroom and
- * still fails loudly on the things that actually matter: a component library, a
- * non-tree-shakable icon package, or a full `motion` import in place of
- * LazyMotion (which alone is ~19 KB more).
+ * Grounded in measurement, not estimate. Measured 2026-08-09:
+ *   empty scaffold (Next 16.3 + React 19 + speed-insights)  112.1 KB
+ *   with framer-motion via LazyMotion + domAnimation        140.4 KB  (failed)
+ *   with framer removed, all sections built                 117.9 KB
  *
- * If this needs raising again, find out what was added first.
+ * framer was removed rather than accommodated. LazyMotion with domAnimation
+ * still shipped framer's layout `projection` engine, which this page never
+ * uses, for four effects that are CSS transitions. See components/motion.tsx.
+ *
+ * 125 KB leaves ~7 KB of headroom over the built page and still fails loudly on
+ * what actually matters: an animation library, a component library, or a
+ * non-tree-shakable icon package.
+ *
+ * If this needs raising, find out what was added first.
  */
-const BUDGET_BYTES = 135 * 1024;
+const BUDGET_BYTES = 125 * 1024;
 
 /** Markers that would indicate the pose engine leaked into the entry. */
 const FORBIDDEN = [/@mediapipe/i, /tasks-vision/i, /PoseLandmarker/, /FilesetResolver/];

@@ -138,24 +138,68 @@ body {
 .type-display-3 {
   font-family: var(--font-display);
   text-transform: uppercase;
-  /* Display line breaks are authored, never automatic. A hyphenated or
-     re-wrapped display line breaks the composition. */
   hyphens: none;
+}
+
+/*
+ * Sizing invariant for the two authored display sizes.
+ *
+ * Their line breaks are authored, so they must never re-wrap, which means the
+ * longest LINE has to fit the available width at every viewport. Not the
+ * longest word: the longest line. Solving for the word is what clipped
+ * "UNRECORDED." to "UNRECORD" on a 1440px screen.
+ *
+ * Measured in the real faces, in em:
+ *   display-1 (wdth 118 / wght 640)   "performance"       9.16   <- binding
+ *                                     "A research"        7.59
+ *   display-2 (wdth 114 / wght 620)   "goes unrecorded."  11.81  <- binding
+ *                                     "Four readings."     9.59
+ *
+ * Expanded type runs far wider per character than the usual rule of thumb, so
+ * every size below is solved rather than chosen:
+ *   available width >= (binding line in em) x font-size, at every breakpoint.
+ *
+ * If a longer line enters a display headline, re-measure. This is the one place
+ * in the type scale where the copy constrains the scale rather than the reverse.
+ */
+.type-display-1,
+.type-display-2 {
   text-wrap: nowrap;
 }
 
 .type-display-1 {
-  font-size: var(--text-display-1);
+  /* Always full container width, so one function covers every breakpoint.
+     9.6vw keeps 9.16em inside the container, and the 9.3rem cap holds it
+     inside the 1512px shell on wide screens. */
+  font-size: clamp(2rem, 9.6vw, 9.3rem);
   line-height: 0.84;
-  letter-spacing: -0.04em;
+  /* -0.04em is the floor and reads tight at this size. -0.035 holds the mass
+     without the R and E starting to touch. */
+  letter-spacing: -0.035em;
   font-variation-settings: "wght" 640, "wdth" 118;
 }
 
+/* Below lg display-2 is full-bleed. */
 .type-display-2 {
-  font-size: var(--text-display-2);
+  font-size: clamp(1.45rem, 7.3vw, 4.9rem);
   line-height: 0.9;
   letter-spacing: -0.032em;
   font-variation-settings: "wght" 620, "wdth" 114;
+}
+
+/* From lg it moves into a 7 of 12 column, which is NARROWER than the full width
+   it had at 1023px. The available width steps down at this breakpoint, so no
+   single vw function can serve both sides of it. */
+@media (min-width: 64rem) {
+  .type-display-2 {
+    font-size: clamp(1.45rem, 4.3vw, 3.9rem);
+  }
+}
+
+/* display-3 carries the register's questions, which are sentences. It wraps,
+   and balances, and must never inherit the nowrap above. */
+.type-display-3 {
+  text-wrap: balance;
 }
 
 .type-display-3 {
@@ -201,14 +245,19 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * No `white-space: nowrap` here. It belongs to the ledger RULE's two anchored
+ * facts, which sit either side of a flexing hairline, and it is applied there.
+ * Setting it on every .type-ledger pushed the specimen plate's eyebrow 82px
+ * past a 390px viewport and gave the whole page horizontal scroll on mobile.
+ */
 .type-ledger {
   font-size: var(--text-ledger);
-  line-height: 1.1;
+  line-height: 1.35;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   font-weight: 500;
   color: var(--color-chalk-3);
-  white-space: nowrap;
 }
 
 .type-data {
@@ -218,15 +267,24 @@ body {
   font-weight: 400;
 }
 
-/* The display scale is authored at desktop. Below the point where a four-line
-   headline would overflow, allow the nowrap to release so nothing clips. */
-@media (max-width: 27rem) {
-  .type-display-1,
-  .type-display-2 {
-    text-wrap: balance;
-    white-space: normal;
-  }
+/*
+ * Small uppercase labels, in the SANS.
+ *
+ * These name a field rather than state a value, so they are not allowed mono.
+ * "What would close this line" is a question, not a measurement, and setting it
+ * in Plex would be exactly the technical costume the mono rule exists to keep
+ * out. It also keeps mono rare enough that a mono line still means something.
+ */
+.type-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-ledger);
+  line-height: 1.3;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--color-chalk-3);
 }
+
 
 /* One focus treatment for the whole site. Chalk, not live-teal: focus is a UI
    state, not a measurement. */
@@ -236,9 +294,39 @@ body {
   border-radius: 2px;
 }
 
+/* The surfaces nobody draws. Selection, caret, scrollbar and underline offset
+   all ship with browser defaults that belong to no design system, and on a
+   pinned-dark page the default scrollbar is the loudest thing on screen. */
 ::selection {
   background: var(--color-chalk);
   color: var(--color-void);
+}
+
+html {
+  caret-color: var(--color-chalk);
+  scrollbar-color: var(--color-line-lit) var(--color-void);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-void);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border: 3px solid var(--color-void);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-line-lit);
+}
+
+a {
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
 }
 
 /* The skip link is the first thing in the DOM and the first tab stop. */
@@ -274,12 +362,50 @@ body {
   background: var(--color-line);
   transform: scaleX(0);
   transform-origin: left;
-  transition: background var(--dur-2) var(--ease-out);
+  transition:
+    transform var(--dur-5) var(--ease-out),
+    background var(--dur-2) var(--ease-out);
 }
 
-/* Only the section currently in view lights its rule. Nothing else changes. */
-[data-in-view="true"] .ledger-line {
+[data-inview="true"] > .ledger-line {
+  transform: scaleX(1);
   background: var(--color-line-lit);
+}
+
+/* ============================================================================
+   Entrance grammar.
+
+   Expressed as CSS transitions rather than through an animation library. The
+   components in components/motion.tsx do nothing but flip data-inview from an
+   IntersectionObserver; everything visual happens here, on the compositor,
+   off the thread that will be running wasm pose inference.
+   ========================================================================== */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--dur-4) var(--ease-out),
+    transform var(--dur-4) var(--ease-out);
+  transition-delay: var(--delay, 0s);
+}
+
+.reveal[data-inview="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Per line, never per letter. inset() from below wipes the line upward out of
+   its own overflow-hidden box, so descenders are never clipped mid-animation
+   (hence the -8% at rest rather than 0). */
+.mask-line {
+  clip-path: inset(0 0 108% 0);
+  transition: clip-path var(--dur-5) var(--ease-out);
+  transition-delay: var(--delay, 0s);
+}
+
+[data-inview="true"] .mask-line {
+  clip-path: inset(0 0 -8% 0);
 }
 
 /* ============================================================================
@@ -296,9 +422,12 @@ body {
     scroll-behavior: auto;
   }
 
-  /* Reveals render their final state. No transform, no clip-path, no stagger. */
+  /* Reveals render their final state. No transform, no clip-path, no stagger.
+     Note these are unconditional, not scoped to [data-inview]: an element that
+     never enters the viewport must still be readable, and under reduced motion
+     there is no reason for its visibility to depend on scrolling at all. */
   .reveal,
-  .reveal-mask {
+  .mask-line {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;

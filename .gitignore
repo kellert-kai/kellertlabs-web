@@ -52,3 +52,6 @@ SECRET.local
 # NOTE: public/pose/** is deliberately NOT ignored. The MediaPipe wasm and model
 # weights are committed so builds are hermetic and never depend on a third-party
 # CDN being up. See scripts/sync-pose-assets.mjs.
+
+# impeccable review captures (regenerate with scripts/shot.mjs)
+/.impeccable

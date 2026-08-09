@@ -1,27 +1,28 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { PoseSvg } from "@/components/pose-svg";
+import { Suspense, lazy, type ReactNode } from "react";
 
 /**
  * Code-splits the animated figure out of the initial bundle.
  *
- * `ssr: false` only works inside a Client Component, which is why this wrapper
- * exists at all (see node_modules/next/dist/docs/01-app/02-guides/lazy-loading.md).
+ * `placeholder` is the rest pose, rendered to SVG on the server and passed down
+ * as children. Rendering it from inside this client component instead pulled
+ * the rig, the keyframes and the SVG figure into the initial bundle, which is
+ * the opposite of what a lazy boundary is for.
  *
- * The placeholder reserves the exact same box as the canvas and paints the rest
- * pose into it, so the hero headline paints immediately, the swap causes zero
- * layout shift, and there is never a visible empty rectangle.
+ * It reserves the exact same box as the canvas, so the hero headline paints
+ * immediately, the swap causes zero layout shift, and there is never a visible
+ * empty rectangle. The sibling's sparring-scene-lazy.tsx uses a bare
+ * `<div aria-hidden />` here, which leaves a hole on a slow connection.
  */
-const HeroFigure = dynamic(
-  () => import("@/components/hero-figure").then((m) => m.HeroFigure),
-  {
-    ssr: false,
-    loading: () => <PoseSvg className="absolute inset-0 h-full w-full" />,
-  },
+const HeroFigure = lazy(() =>
+  import("@/components/hero-figure").then((m) => ({ default: m.HeroFigure })),
 );
 
-export function HeroFigureLazy() {
-  return <HeroFigure />;
+export function HeroFigureLazy({ placeholder }: { placeholder: ReactNode }) {
+  return (
+    <Suspense fallback={placeholder}>
+      <HeroFigure />
+    </Suspense>
+  );
 }

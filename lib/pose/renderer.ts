@@ -36,6 +36,21 @@ const ALL_JOINTS: readonly number[] = Array.from({ length: 33 }, (_, i) => i).fi
 
 export type RenderMode = "idle" | "live";
 
+/**
+ * Coordinate helpers handed to an overlay, so a caller can draw in the figure's
+ * space without knowing anything about the fit transform.
+ */
+export type OverlayApi = {
+  ctx: CanvasRenderingContext2D;
+  /** Landmark index to canvas pixels. */
+  x(i: number): number;
+  y(i: number): number;
+  /** Rendered figure height in px. Every weight should be a fraction of this. */
+  figH: number;
+  cssW: number;
+  cssH: number;
+};
+
 export type DrawOptions = {
   /** Chalk for the autonomous figure, live-teal once the camera is on. */
   mode: RenderMode;
@@ -43,6 +58,12 @@ export type DrawOptions = {
   intro: number;
   /** Seconds since the previous draw. Drives trails and fit smoothing. */
   dt: number;
+  /**
+   * Drawn after the figure, in the same context and the same space. The Vision
+   * sequence uses this to morph the READING over one unchanged body, which is
+   * the argument that section exists to make: same 33 points, four domains.
+   */
+  overlay?: (api: OverlayApi) => void;
 };
 
 type Palette = { line: string; mass: string; joint: string; ground: string };
@@ -128,25 +149,41 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    const prevW = cssW;
-    const prevH = cssH;
     cssW = rect.width;
     cssH = rect.height;
     if (cssW === 0 || cssH === 0) return;
+
     // Cap total backing pixels, so a 5K or ultrawide display does not quietly
     // ask the GPU for four times the fill rate. Lifted from the sibling's
     // interactive-grid.tsx, which learned this the expensive way.
     const budget = Math.sqrt(8_000_000 / (cssW * cssH));
     const dpr = Math.max(0.67, Math.min(window.devicePixelRatio || 1, budget, 2));
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
+    const bw = Math.round(cssW * dpr);
+    const bh = Math.round(cssH * dpr);
+
+    // Assigning canvas.width or canvas.height CLEARS the bitmap, even when the
+    // value assigned is identical to the current one. So the assignment is
+    // guarded, and the repaint below is tied to the assignment rather than to
+    // whether the CSS box changed.
+    //
+    // Getting this wrong is subtle and shipped once: a ResizeObserver's initial
+    // callback fires at the same size the element already had, wiped the
+    // canvas, and skipped the repaint because nothing had "changed". Anything
+    // with a running rAF loop repainted a frame later and looked fine; anything
+    // static did not. The Vision figure, which is off screen and therefore
+    // parked, was blank on every load, and so was the hero for any visitor with
+    // reduced motion, who gets exactly one painted frame and no loop.
+    if (bw === canvas.width && bh === canvas.height) return;
+
+    canvas.width = bw;
+    canvas.height = bh;
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     fitInit = false;
     hasPrev = false; // pixel-space velocities are meaningless across a resize
 
-    // Repaint immediately at the new size. dt 0 so the fit snaps rather than
-    // easing in from the old geometry.
-    if (!drawing && lastFrame && lastOpts && (prevW !== cssW || prevH !== cssH)) {
+    // dt 0 so the fit snaps to the new geometry rather than easing in from the
+    // old one.
+    if (!drawing && lastFrame && lastOpts) {
       draw(lastFrame, { ...lastOpts, dt: 0 });
     }
   }
@@ -434,6 +471,19 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     }
     ctx!.shadowBlur = 0;
     ctx!.globalAlpha = 1;
+
+    if (opts.overlay) {
+      ctx!.save();
+      opts.overlay({
+        ctx: ctx!,
+        x: (i) => px(f, i),
+        y: (i) => py(f, i),
+        figH,
+        cssW,
+        cssH,
+      });
+      ctx!.restore();
+    }
 
     for (let i = 0; i < N; i++) {
       prevX[i] = px(f, i);
