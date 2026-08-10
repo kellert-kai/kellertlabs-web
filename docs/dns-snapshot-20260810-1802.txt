@@ -1,0 +1,143 @@
+kellertlabs.com zone snapshot
+taken 2026-08-10T08:02:00Z from the authoritative server
+restore by re-creating exactly these records at Squarespace
+
+--- SOA (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com SOA +noall +answer
+; (1 server found)
+;; global options: +cmd
+kellertlabs.com.	21600	IN	SOA	nsb1.squarespacedns.com. cloud-dns-hostmaster.google.com. 1 21600 3600 259200 300
+--- NS (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com NS +noall +answer
+; (1 server found)
+;; global options: +cmd
+kellertlabs.com.	21600	IN	NS	nsb3.squarespacedns.com.
+kellertlabs.com.	21600	IN	NS	nsb4.squarespacedns.com.
+kellertlabs.com.	21600	IN	NS	nsb1.squarespacedns.com.
+kellertlabs.com.	21600	IN	NS	nsb2.squarespacedns.com.
+--- A (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com A +noall +answer
+; (1 server found)
+;; global options: +cmd
+kellertlabs.com.	14400	IN	A	198.49.23.145
+kellertlabs.com.	14400	IN	A	198.185.159.144
+kellertlabs.com.	14400	IN	A	198.49.23.144
+kellertlabs.com.	14400	IN	A	198.185.159.145
+--- AAAA (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com AAAA +noall +answer
+; (1 server found)
+;; global options: +cmd
+--- CNAME (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com CNAME +noall +answer
+; (1 server found)
+;; global options: +cmd
+--- MX (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com MX +noall +answer
+; (1 server found)
+;; global options: +cmd
+kellertlabs.com.	14400	IN	MX	1 smtp.google.com.
+--- TXT (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com TXT +noall +answer
+; (1 server found)
+;; global options: +cmd
+kellertlabs.com.	14400	IN	TXT	"google-site-verification=wPvzosx2WcTrNMKPT1y4gXPG5Z6chnS1k6xFc7ZcUSs"
+kellertlabs.com.	14400	IN	TXT	"v=spf1 include:_spf.google.com ~all"
+--- CAA (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com CAA +noall +answer
+; (1 server found)
+;; global options: +cmd
+--- DS (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com DS +noall +answer
+; (1 server found)
+;; global options: +cmd
+--- DNSKEY (apex) ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com DNSKEY +noall +answer
+; (1 server found)
+;; global options: +cmd
+kellertlabs.com.	300	IN	DNSKEY	257 3 8 AwEAAck3Mm/CtHwNCNRpWIBIpHZwUD6CXBCD95QtVWGWdof4lXoUXkzM PVCRYZKOP5hUYgtBUUVqan/3rle0XF/2SklnQhGf4sCAZaR9VhcxZWN1 s+FflA9OQ6z+L1j+4K4TMSGxlgfebfdX9+hZivxE2yxDOj46xCw+wo0y J/UTD0AxDHXSjMfB721SZlf5tsDm/9ijX353fx62qarxHGJ2+vHaOYYc 4yEBJf8VRZ/TJkcGkNbeIdo7KsjsBx2/FcotD90l0X59lftB/iMteiZ3 G7p3FCw3JoPfQX0Bx3x5Q9z42sYCVyb8+vZ9zvQZWmmcptWHTm4mzq1l 65BHJ4xU3ck=
+kellertlabs.com.	300	IN	DNSKEY	256 3 8 AwEAAYWiUMcXQMkQX64TnW1bmAdXo1B2V5npo9z+dQpYGIAAH+a0vpO/ a7v1RJUjvyEob+86Q6xWdxxFcdNu06Jchn6EG7IFNz5zm9Pb3ctFTyvR f+E8EJHupOrbDtfSrCwGfm324LPWXksvy+BahmRpjYpC1s9jWYN7uuTP zPFBFVqJ
+--- www ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com www.kellertlabs.com ANY +noall +answer
+; (1 server found)
+;; global options: +cmd
+www.kellertlabs.com.	14400	IN	CNAME	ext-sq.squarespace.com.
+www.kellertlabs.com.	14400	IN	RRSIG	CNAME 8 3 14400 20260829102852 20260807102852 22705 kellertlabs.com. PyKpAvndo3/tJ6TG9EvdTZJ34ZB7KmOdJQQsg51+JHsf0a2Gzd14w/V0 a1kgdOKr7S3Kqmw0B9UsMi6hX/g2UYSvFb/tzaxAKqr77ZnfJvL4NOjV nu/nVf5JWSaF6fweHWv+Dbw3zzr0fYYU/ViiFkCC19fMRC++cw2biipb X2Y=
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com www.kellertlabs.com CNAME +noall +answer
+; (1 server found)
+;; global options: +cmd
+www.kellertlabs.com.	14400	IN	CNAME	ext-sq.squarespace.com.
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com www.kellertlabs.com TXT +noall +answer
+; (1 server found)
+;; global options: +cmd
+www.kellertlabs.com.	14400	IN	CNAME	ext-sq.squarespace.com.
+--- _dmarc ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com _dmarc.kellertlabs.com ANY +noall +answer
+; (1 server found)
+;; global options: +cmd
+_dmarc.kellertlabs.com.	14400	IN	TXT	"v=DMARC1; p=none; rua=mailto:kai@kellertlabs.com; adkim=r; aspf=r"
+_dmarc.kellertlabs.com.	14400	IN	RRSIG	TXT 8 3 14400 20260829102852 20260807102852 22705 kellertlabs.com. ghMyTHbozMF7E1OE3nc74hbbRJuYZefOD6ER/b1sH4ubGIf6TgW8womO yg4nE6PlIKanH+tJbE0nT4mPLCF1eWog1s0mlJYN4MtQkDqLWJG2XEPy JVZes/0Kt38efcODB0Vm60QUinKxITnCbgX7LFf/ptE93ZzH65Q7fTdo yWY=
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com _dmarc.kellertlabs.com CNAME +noall +answer
+; (1 server found)
+;; global options: +cmd
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com _dmarc.kellertlabs.com TXT +noall +answer
+; (1 server found)
+;; global options: +cmd
+_dmarc.kellertlabs.com.	14400	IN	TXT	"v=DMARC1; p=none; rua=mailto:kai@kellertlabs.com; adkim=r; aspf=r"
+--- _domainconnect ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com _domainconnect.kellertlabs.com ANY +noall +answer
+; (1 server found)
+;; global options: +cmd
+_domainconnect.kellertlabs.com.	3600 IN	CNAME	_domainconnect.domains.squarespace.com.
+_domainconnect.kellertlabs.com.	3600 IN	RRSIG	CNAME 8 3 3600 20260829102852 20260807102852 22705 kellertlabs.com. dnOiNbbGPOWSTRsxo7KGZBpr6zbDDEB3HiPMdcWps+Yik1hvICSpZpwH aZT5I8V/6CrXYdCBl1tLveNiX+pcYHB7MZpbXzFme8YwG90GwZY7CoCh 3QYys0IWtWlwQzThdxfww6yQhnhB0+NcmflDnhU2DE5DBhjX8sPGYtR4 CSo=
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com _domainconnect.kellertlabs.com CNAME +noall +answer
+; (1 server found)
+;; global options: +cmd
+_domainconnect.kellertlabs.com.	3600 IN	CNAME	_domainconnect.domains.squarespace.com.
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com _domainconnect.kellertlabs.com TXT +noall +answer
+; (1 server found)
+;; global options: +cmd
+_domainconnect.kellertlabs.com.	3600 IN	CNAME	_domainconnect.domains.squarespace.com.
+--- google._domainkey ---
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com google._domainkey.kellertlabs.com ANY +noall +answer
+; (1 server found)
+;; global options: +cmd
+google._domainkey.kellertlabs.com. 14400 IN TXT	"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzv1KlTJWCWpjMNIfB1QuU0BOFBUh8h9xzpaumAgTQx1BwvFYz+rHDy1T+SIK8BupnRqYWTQSJTODgd5pEpejixrEKQl4OR2OZH+kt41VJOHFSOhnoAv3EdioVGzNjfxWOUmSXo8g3ev7fTEh2h+YtLT+PSwMUd/7v1kz6357JJ2eD2YHhqSVvMgxKSKpuOV1r" "dzmYu9ywJnS2zegdr6M3XnQmHe9aR4hkPIyIFKSUns0SRMfJQ5svE3yNnfnGZ+8Mi5ellHD3cj2+JtItwMrRZkU7Vx4gMU2PHEwty4xaxDFO71jVhBy8h8T/hboARJYNgHAEI+6zzhgayGnPQAgFwIDAQAB"
+google._domainkey.kellertlabs.com. 14400 IN RRSIG TXT 8 4 14400 20260829102852 20260807102852 22705 kellertlabs.com. LtgejiN3NOOs+b7jxSCRM+YjdTAckBATAk1MG6uFEKKEeRB7ti24FAZj HOxIx4GLVOsb484uqsms2/+V6l9/Ij9jnp89e6tBkIIHer7OT2+axNwm 0WUCeUDI/cBcWsZAEPNagy7lvBforF8kVR96IdFF3rfaXmHs0Fgcmxsk dFc=
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com google._domainkey.kellertlabs.com CNAME +noall +answer
+; (1 server found)
+;; global options: +cmd
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com google._domainkey.kellertlabs.com TXT +noall +answer
+; (1 server found)
+;; global options: +cmd
+google._domainkey.kellertlabs.com. 14400 IN TXT	"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzv1KlTJWCWpjMNIfB1QuU0BOFBUh8h9xzpaumAgTQx1BwvFYz+rHDy1T+SIK8BupnRqYWTQSJTODgd5pEpejixrEKQl4OR2OZH+kt41VJOHFSOhnoAv3EdioVGzNjfxWOUmSXo8g3ev7fTEh2h+YtLT+PSwMUd/7v1kz6357JJ2eD2YHhqSVvMgxKSKpuOV1r" "dzmYu9ywJnS2zegdr6M3XnQmHe9aR4hkPIyIFKSUns0SRMfJQ5svE3yNnfnGZ+8Mi5ellHD3cj2+JtItwMrRZkU7Vx4gMU2PHEwty4xaxDFO71jVhBy8h8T/hboARJYNgHAEI+6zzhgayGnPQAgFwIDAQAB"
+--- registry DS (.com) ---
+
+; <<>> DiG 9.10.6 <<>> kellertlabs.com DS @a.gtld-servers.net +noall +answer
+;; global options: +cmd
+kellertlabs.com.	86400	IN	DS	60976 8 2 768B035B80F6002BBA0B8DBE683C3873E43238EBACF5FFDB84279921 67C41E67
+--- what is live now ---
+HTTP/2 200 
+server: Squarespace
+strict-transport-security: max-age=15552000
