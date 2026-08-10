@@ -93,10 +93,12 @@ export function SmoothScroll() {
 /**
  * The entrance grammar. Quiet on purpose.
  *
- * The page has an interactivity budget of three moving things: the hero figure,
- * the Engineering telemetry, and the Vision sequence. Section entrances are not
- * one of them. They exist so content arrives rather than appears, and if a
- * reveal is the thing you notice about a section, it is too loud.
+ * The page's motion doctrine is "motion is caused, never ambient": every
+ * moving element is triggered by the reader, scroll position, hover, press or
+ * the camera, and nothing loops beside text that is merely being read. A
+ * section reveal is caused by the reader's scroll reaching it, which is why it
+ * is allowed to exist at all, but it still has to stay quiet: if a reveal is
+ * the thing you notice about a section, it is too loud.
  */
 export function Reveal({
   children,

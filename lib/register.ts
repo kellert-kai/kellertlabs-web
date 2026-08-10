@@ -24,7 +24,13 @@ export type RegisterLine = {
   opened: string;
   /** The interrogative. This is the section's headline. */
   question: string;
-  /** The claim that could turn out to be wrong. */
+  /**
+   * The claim that could turn out to be wrong, in one sentence. The only part
+   * of the position visible before the reader opens the fold, so it has to
+   * carry the argument on its own. Not mono: a claim is not a measurement.
+   */
+  positionLead: string;
+  /** What follows from the claim. Behind the disclosure, and never a restatement of the lead. */
   position: string;
   /** Literal inventory. "Nothing" is an allowed and frequently correct answer. */
   exists: string;
@@ -39,8 +45,8 @@ export const REGISTER: RegisterLine[] = [
     status: "OPEN",
     opened: "2026.08.08",
     question: "Can a camera tell a body that is recovering from a body that is breaking down?",
-    position:
-      "Chronic load shows up in how someone moves before it shows up as a symptom. A limp is a late signal. The compensations that precede it are not.",
+    positionLead: "Chronic load changes how a body moves before it becomes a symptom.",
+    position: "A limp is a late signal. The compensations that precede it are not.",
     exists: "Nothing. No code, no dataset, no pilot.",
     falsifier:
       "Ordinary day to day variation in a healthy person swamps the injury signal, and the two cannot be separated without lab hardware.",
@@ -51,8 +57,8 @@ export const REGISTER: RegisterLine[] = [
     status: "OPEN",
     opened: "2026.08.08",
     question: "What is a rep actually worth?",
-    position:
-      "A rep count is close to the least informative thing you can record about a set. The useful number is which rep the form went, and by how much.",
+    positionLead: "A rep count is the least informative thing a set records.",
+    position: "The useful number is which rep the form went, and by how much.",
     exists:
       "One weekend prototype that counted squats and was wrong about a third of the time. Not released, and not close.",
     falsifier:
@@ -64,8 +70,9 @@ export const REGISTER: RegisterLine[] = [
     status: "RUNNING",
     opened: "2026.08.08",
     question: "How much of this runs on the device already in the room?",
+    positionLead: "Every measurement runs with no server, no account and no upload.",
     position:
-      "Every measurement has to work with no server, no account and no upload. Not because it is cheaper, but because a body is not a thing people should have to send anywhere.",
+      "Not because it is cheaper, but because a body is not a thing people should have to send anywhere.",
     // Rendered live from the engine driving the hero, not from this string.
     exists: "The figure at the top of this page, running in your browser.",
     falsifier:
@@ -77,8 +84,8 @@ export const REGISTER: RegisterLine[] = [
     status: "SHIPPING",
     opened: "2026.05.04",
     question: "Can a camera see what a coach sees?",
-    position:
-      "Combat sport is the hardest case and the shortest feedback loop. Solve movement here and the easier domains are downhill.",
+    positionLead: "Combat sport is the hardest case and the shortest feedback loop.",
+    position: "Solve movement here and the easier domains are downhill.",
     exists: "DARCE. Shipping October 2026.",
     falsifier:
       "Athletes read one analysis and never open a second, because what it tells them is something they already knew.",

@@ -1,7 +1,7 @@
 import type { Pose } from "@/lib/pose/rig";
 
 /**
- * The autonomous loop: one body demonstrating range, roughly 22 seconds.
+ * The autonomous loop: one body demonstrating range, 16.98 seconds long.
  *
  * This is what 95% of visitors see, and it has to be good enough that the site
  * would still be worth shipping if the camera feature did not exist.
@@ -23,7 +23,7 @@ import type { Pose } from "@/lib/pose/rig";
  */
 
 /** Neutral standing. Every movement departs from and returns to this. */
-const NEUTRAL: Pose = {
+export const NEUTRAL: Pose = {
   rootX: 0.5,
   rootY: 0.5,
   lean: 0,
@@ -262,7 +262,11 @@ export const KEYFRAMES: Pose[] = [
   NEUTRAL,
 ];
 
-/** Seconds for each transition, keyframe i to i+1. Length = KEYFRAMES.length. */
+/**
+ * Seconds for each transition, keyframe i to i+1. Length = KEYFRAMES.length - 1:
+ * the final keyframe is the wrap target, a duplicate of the first, so there is
+ * one fewer transition than there are keyframes.
+ */
 export const DURATIONS: number[] = [
   1.5, 1.5, 1.4, // settle and breathe
   0.85, 0.7, 0.65, 0.8, // squat
@@ -293,3 +297,24 @@ export const EASES: Bezier[] = [
 ];
 
 export const LOOP_SECONDS = DURATIONS.reduce((a, b) => a + b, 0);
+
+/** Cumulative time at the start of keyframe k: sum of the first k durations. */
+const at = (k: number) => DURATIONS.slice(0, k).reduce((a, b) => a + b, 0);
+
+export type SegmentName = "breathe" | "squat" | "press" | "lunge" | "jab";
+
+/**
+ * Named windows into the loop, derived from DURATIONS rather than hardcoded so
+ * they stay correct if a duration above changes. Each boundary lands on
+ * keyframe 3, 7, 12, 16, 17 or 21, and those keyframes are either NEUTRAL (3,
+ * 7, 12, 16) or the identical guard pose (17 and 21), so every segment starts
+ * and ends on the same pose. That means `start + u*span` with u wrapped into
+ * 0..1 loops cleanly, with no jump at the seam.
+ */
+export const SEGMENTS: Record<SegmentName, { start: number; span: number }> = {
+  breathe: { start: at(0), span: at(3) - at(0) },
+  squat: { start: at(3), span: at(7) - at(3) },
+  press: { start: at(7), span: at(12) - at(7) },
+  lunge: { start: at(12), span: at(16) - at(12) },
+  jab: { start: at(17), span: at(21) - at(17) },
+};

@@ -167,9 +167,20 @@ and its content stays at opacity 0 permanently. Extending the root upward makes
 "already scrolled past" an intersecting state. A `<noscript>` block in the root
 layout forces the settled state, so the page is never blank without JavaScript.
 
-**Interactivity budget: exactly three moving things.** The hero, the Engineering
-telemetry, and the Vision pin. Six still sections make three moving ones feel
-expensive; invert the ratio and every one becomes wallpaper.
+**Motion is caused, never ambient.** Every moving element on the page is
+caused by the reader: scroll position, hover, press, or the camera. Nothing
+loops beside text that is merely being read. Every section demonstrates its
+own claim with the same body, the chalk figure: that is what the vignette
+system is for, one figure moved only by the reader's own scroll, hover,
+press or toggle, section after section. The Vision pin remains the page's
+only pin. The camera remains the only source of `--color-live`.
+
+**Amended 2026-08-11,** replacing the earlier "exactly three moving things"
+budget. That budget conflated quantity with discipline: it counted moving
+elements instead of asking what caused them to move. The real rule was
+always about ambient decoration, not a headcount, and a reader-caused
+demonstration instrument does not become wallpaper by existing in a sixth
+section instead of a third.
 
 ### Reduced motion
 

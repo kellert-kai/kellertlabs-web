@@ -4,7 +4,7 @@
 
 The site for Kellert Labs Pty Ltd (ACN 701 212 213, registered 2026-08-08), the
 parent studio of DARCE. Positioning: a research studio for **human performance,
-broadly** — health, fitness, engineering, MMA.
+broadly**: health, fitness, engineering, MMA.
 
 **This site has no conversion goal.** No forms, no waitlist, no newsletter, no
 lead capture, no CTA funnel. The single KPI is that a visitor thinks "this is so
@@ -45,7 +45,7 @@ the prerendered HTML at `.next/server/app/index.html` (ground truth, and stable
 across Next versions in a way the build manifests are not) and fails if either:
 
 1. any initial chunk contains MediaPipe, or
-2. modern-browser initial JS exceeds 135 KB brotli.
+2. modern-browser initial JS exceeds 125 KB brotli.
 
 The `noModule` polyfill chunk is excluded from the budget because modern browsers
 never download it. Measured baseline 2026-08-09: 112.1 KB br for Next + React +
@@ -86,6 +86,9 @@ figure plus its telemetry (something happening right now). Claims are colourless
   DARCE's and is banned here.
 - **Mono is reserved for things that are true and countable.** If a line cannot
   be checked, it does not get to be mono.
+- **Motion is caused, never ambient.** Nothing loops beside text being read;
+  every moving thing is triggered by the reader's scroll, hover, press or the
+  camera. Full doctrine in `DESIGN.md`'s Motion section.
 
 ## Copy rules
 

@@ -22,9 +22,24 @@ export type Reading = {
 
 const CHALK = "#F2F4F5";
 
+/**
+ * Canvas font strings cannot use CSS custom properties: Chrome silently rejects
+ * `var(--font-plex-mono)` in ctx.font and leaves the context at 10px
+ * sans-serif, which is exactly how all four reading labels shipped for a while,
+ * tiny and in the wrong face. Resolve the variable once through computed style
+ * and cache the family string.
+ */
+let monoFamily: string | null = null;
+function mono(): string {
+  monoFamily ??=
+    getComputedStyle(document.documentElement).getPropertyValue("--font-plex-mono").trim() ||
+    "ui-monospace";
+  return monoFamily;
+}
+
 function label(api: OverlayApi, x: number, y: number, text: string, alpha: number) {
   const { ctx, figH } = api;
-  ctx.font = `500 ${Math.max(9, figH * 0.032)}px var(--font-plex-mono), ui-monospace, monospace`;
+  ctx.font = `500 ${Math.max(9, figH * 0.032)}px ${mono()}, ui-monospace, monospace`;
   ctx.fillStyle = CHALK;
   ctx.globalAlpha = 0.72 * alpha;
   ctx.fillText(text, x, y);
@@ -119,7 +134,7 @@ export const READINGS: Reading[] = [
       const { ctx, figH } = api;
       // The vocabulary itself: every landmark index, drawn small. This is the
       // one reading that shows the raw substrate rather than an interpretation.
-      ctx.font = `400 ${Math.max(7, figH * 0.026)}px var(--font-plex-mono), ui-monospace, monospace`;
+      ctx.font = `400 ${Math.max(7, figH * 0.026)}px ${mono()}, ui-monospace, monospace`;
       ctx.fillStyle = CHALK;
       for (let i = 11; i < 33; i++) {
         if (f.vis[i] < 0.4) continue;

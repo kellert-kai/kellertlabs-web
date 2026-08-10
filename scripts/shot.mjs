@@ -59,7 +59,11 @@ const chrome = spawn(CHROME, [
   "--hide-scrollbars",
   "--no-first-run",
   "--no-default-browser-check",
-  "--user-data-dir=/tmp/kl-shot-profile",
+  // Profile scoped to the debug port so parallel invocations (agents, sweeps)
+  // do not fight over one profile lock and die with "debugging port never
+  // opened". Same-port runs still reuse a profile, which is fine because the
+  // cache is disabled below.
+  `--user-data-dir=/tmp/kl-shot-profile-${port}`,
   // --camera wires Chrome's synthetic capture device and auto-grants the
   // permission prompt, which is the only way to exercise the whole camera path
   // (consent, getUserMedia, wasm, model streaming, landmarker creation, the

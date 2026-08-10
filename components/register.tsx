@@ -1,5 +1,7 @@
 import { LedgerRule, MaskLines, Reveal } from "@/components/motion";
 import { PoseTelemetry } from "@/components/pose-telemetry";
+import { Vignette, type VignetteKind } from "@/components/vignettes/mount";
+import { VignetteStatic } from "@/components/vignettes/static";
 import { REGISTER, type RegisterLine } from "@/lib/register";
 
 /**
@@ -48,11 +50,41 @@ export function Register() {
   );
 }
 
+/**
+ * Which lines get a drawn figure, and which does not.
+ *
+ * Engineering is deliberately absent. Its evidence is the live telemetry in its
+ * own "what exists" field, measured off the engine driving the hero, and a
+ * drawn figure beside a measured one would be the one place on this page where
+ * a claim and a measurement are dressed the same. The cell is left empty rather
+ * than filled, which is also what the line's own status says: the row that has
+ * something RUNNING is the row that does not need a drawing.
+ */
+const VIGNETTE_BY_ID: Record<string, VignetteKind | undefined> = {
+  health: "health",
+  fitness: "fitness",
+  mma: "mma",
+};
+
 function Row({ line, index }: { line: RegisterLine; index: number }) {
   const n = String(index + 1).padStart(2, "0");
   const total = String(REGISTER.length).padStart(2, "0");
   const shipping = line.status === "SHIPPING";
+  const kind = VIGNETTE_BY_ID[line.id];
 
+  /*
+    One grid for all four rows, placed by name rather than by document order,
+    because the reading order and the layout disagree on purpose.
+
+    lg:  identity | question          Below lg the four children stack in
+         figure   | the three fields  document order, which puts the figure
+                                      between the question and the fields.
+
+    The figure sits under the identity column rather than beside the question
+    so that the fields keep the full nine columns they have always had. Moving
+    them aside for it would have cut each field to about 185px, and three
+    columns of body copy at 185px is not a layout, it is a column of hyphens.
+  */
   return (
     <Reveal
       as="section"
@@ -61,7 +93,7 @@ function Row({ line, index }: { line: RegisterLine; index: number }) {
     >
       <div className="grid gap-x-8 gap-y-10 lg:grid-cols-12">
         {/* Identity column. Fixed width, so all four rows align and compare. */}
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-3 lg:col-start-1 lg:row-start-1">
           <p className="type-ledger">
             Line {n} / {total}
           </p>
@@ -75,17 +107,49 @@ function Row({ line, index }: { line: RegisterLine; index: number }) {
         </div>
 
         {/* The question is the headline. No label sits above it. */}
-        <div className="lg:col-span-9">
-          <h3 className="type-display-3 max-w-[20ch] text-chalk">{line.question}</h3>
+        <h3 className="type-display-3 max-w-[20ch] text-chalk lg:col-span-9 lg:col-start-4 lg:row-start-1">
+          {line.question}
+        </h3>
 
-          <dl className="mt-10 grid gap-x-8 gap-y-8 md:grid-cols-3">
-            <Field term="The position">{line.position}</Field>
-            <Field term="What exists">
-              {line.id === "engineering" ? <PoseTelemetry /> : line.exists}
-            </Field>
-            <Field term="What would close this line">{line.falsifier}</Field>
-          </dl>
-        </div>
+        {/*
+          The figure. Rendered by the server twin first and swapped for the
+          canvas only once the reader has motion enabled, so the box is filled
+          from the first paint and the swap costs no layout shift. The twin is
+          created HERE, in a server file, and handed to the client mount as a
+          prop: rendering it inside the mount would drag the rig and the 23
+          keyframes into the entry bundle, which the build gate now fails on by
+          name. See components/vignettes/static.tsx.
+        */}
+        {kind ? (
+          <Vignette
+            kind={kind}
+            fallback={<VignetteStatic kind={kind} />}
+            className="max-w-[22rem] lg:col-span-3 lg:col-start-1 lg:row-start-2"
+          />
+        ) : null}
+
+        <dl className="grid gap-x-8 gap-y-8 md:grid-cols-3 lg:col-span-9 lg:col-start-4 lg:row-start-2">
+          <Field term="The position">
+            {/*
+              Native <details>. The position is the longest field in the row and
+              the least load-bearing on a first read, so it folds behind its own
+              first sentence and the four rows become scannable. Native, because
+              a disclosure built out of state gives up keyboard handling, the
+              browser's own find-in-page expansion, and working with JavaScript
+              off, in exchange for an animation this site does not want. The
+              <dl>, <dt> and <dd> are untouched: the fold lives inside the
+              definition, it does not replace it.
+            */}
+            <details className="position-fold">
+              <summary className="type-body text-chalk">{line.positionLead}</summary>
+              <p>{line.position}</p>
+            </details>
+          </Field>
+          <Field term="What exists">
+            {line.id === "engineering" ? <PoseTelemetry /> : line.exists}
+          </Field>
+          <Field term="What would close this line">{line.falsifier}</Field>
+        </dl>
       </div>
     </Reveal>
   );

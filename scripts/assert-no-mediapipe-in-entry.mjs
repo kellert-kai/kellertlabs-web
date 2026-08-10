@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Build gate. Two assertions, both protecting the central premise of this site:
- * the pose model costs ZERO bytes until the visitor asks for it.
+ * Build gate. Three assertions, all protecting the central premise of this
+ * site: the pose model costs ZERO bytes until the visitor asks for it, and the
+ * page it sits on stays light enough to prove the point.
  *
  *   1. No MediaPipe code in the initial script set for `/`.
- *   2. The initial JS stays inside the brotli budget.
+ *   2. No pose rig or keyframes in that set either.
+ *   3. The initial JS stays inside the brotli budget.
  *
  * Why parse the prerendered HTML rather than a build manifest: Next's manifest
  * shape is not stable across versions (16.3 + Turbopack has no
@@ -47,6 +49,25 @@ const BUDGET_BYTES = 125 * 1024;
 
 /** Markers that would indicate the pose engine leaked into the entry. */
 const FORBIDDEN = [/@mediapipe/i, /tasks-vision/i, /PoseLandmarker/, /FilesetResolver/];
+
+/**
+ * Markers that would indicate the RIG and its keyframes leaked into the entry.
+ *
+ * The rig plus the 23 authored keyframes is what every canvas figure on this
+ * page is built from, and it is the reason the vignettes live behind
+ * `components/vignettes/chunk`. It is also invisible: nothing errors when it
+ * lands in the entry, the page just gets several KB heavier, which is how the
+ * Vision section quietly cost 11 KB once already (components/vision-static.tsx
+ * records that one).
+ *
+ * These two names are the right probe for three reasons. They exist ONLY in
+ * lib/pose/rig.ts and lib/pose/autonomous-keyframes.ts. They are object
+ * property keys, which minifiers leave alone by default, so they survive a
+ * production build: verified 2026-08-11 by finding both in the built lazy
+ * chunks that carry the rig and in neither of the entry chunks. And they are
+ * specific enough that a match cannot mean anything else.
+ */
+const RIG_FORBIDDEN = [/lArmScale/, /lLegScale/];
 
 function fail(message, detail) {
   console.error(`\n[31mFAIL[0m  ${message}`);
@@ -102,6 +123,7 @@ if (referenced.length === 0) {
 let totalBr = 0;
 let legacyBr = 0;
 const offenders = [];
+const rigOffenders = [];
 const rows = [];
 
 for (const { url, legacy } of referenced) {
@@ -120,6 +142,14 @@ for (const { url, legacy } of referenced) {
   const text = source.toString("utf8");
   const hits = FORBIDDEN.filter((re) => re.test(text)).map(String);
   if (hits.length) offenders.push({ url, hits });
+
+  // The rig is scanned in the same pass, but only for chunks a modern browser
+  // actually downloads. The noModule bundle is exempt from the byte budget for
+  // the same reason, and a rig leak there would be a leak nobody pays for.
+  if (!legacy) {
+    const rigHits = RIG_FORBIDDEN.filter((re) => re.test(text)).map(String);
+    if (rigHits.length) rigOffenders.push({ url, hits: rigHits });
+  }
 }
 
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
@@ -145,6 +175,23 @@ if (offenders.length) {
       "  lib/pose/engine.ts, which itself is only called from a click handler.\n" +
       "  A static import anywhere in that chain pulls several MB onto first load\n" +
       "  and breaks the one thing this page promises.",
+  );
+}
+
+if (rigOffenders.length) {
+  fail(
+    "The pose rig and its keyframes leaked into the initial bundle for /.",
+    rigOffenders
+      .map((o) => `  ${o.url}\n    matched: ${o.hits.join(", ")}`)
+      .join("\n") +
+      "\n\n  The rig (lib/pose/rig.ts) and the keyframes (autonomous-keyframes.ts)\n" +
+      "  are reachable from the entry ONLY through a lazy boundary. Every canvas\n" +
+      "  vignette must stay behind `components/vignettes/chunk`, which\n" +
+      "  components/vignettes/mount.tsx reaches through React.lazy and nothing\n" +
+      "  else. The usual cause is a client component importing a value, not just\n" +
+      "  a type, from lib/pose, or a server-rendered still being rendered from\n" +
+      "  INSIDE the client switch instead of passed to it as a prop. That second\n" +
+      "  one cost 11 KB once already, see components/vision-static.tsx.",
   );
 }
 

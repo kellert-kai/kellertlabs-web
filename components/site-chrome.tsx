@@ -28,8 +28,9 @@ function Record({ items }: { items: React.ReactNode[] }) {
  * A single-page site with no conversion goal has nowhere to navigate to, so a
  * menu would be furniture. An earlier version carried a scrolling section
  * readout on the right; it went when the section numbers went, because a
- * position indicator for an unnumbered page is decoration that moves, and the
- * page's motion budget is spent on three things that are not this.
+ * position indicator for an unnumbered page is decoration that moves on its
+ * own, on a scroll it did not cause the reader to make, and the page's
+ * doctrine is that motion is caused, never ambient.
  */
 export function SiteNav() {
   return (

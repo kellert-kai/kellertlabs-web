@@ -3,9 +3,13 @@ import {
   EASES,
   KEYFRAMES,
   LOOP_SECONDS,
+  SEGMENTS,
+  type SegmentName,
 } from "@/lib/pose/autonomous-keyframes";
 import { lerpPose, solve, type Pose } from "@/lib/pose/rig";
 import { createFrame, type Frame } from "@/lib/pose/skeleton";
+
+export { SEGMENTS, type SegmentName };
 
 /**
  * Plays the autonomous keyframe loop into a Frame.
@@ -46,11 +50,26 @@ function ease(t: number, c: readonly [number, number, number, number]): number {
   return by(u);
 }
 
+/** Wrap any real number into [0, 1). Handles negative input, unlike `% 1`. */
+function wrap01(u: number): number {
+  const r = u % 1;
+  return r < 0 ? r + 1 : r;
+}
+
 export type AutonomousPlayer = {
   /** Write the pose at loop time `t` (seconds) into `out`. */
   sample(t: number, out: Frame): Frame;
   /** The pose at loop time `t`, before it is solved into landmarks. */
   poseAt(t: number): Pose;
+  /**
+   * The pose `u` of the way through a single named segment of the loop, with
+   * `u` wrapped into [0, 1) so any value loops. Every segment starts and ends
+   * on an identical pose (see SEGMENTS in autonomous-keyframes.ts), so this
+   * loops cleanly on its own without needing the rest of the sequence.
+   */
+  poseAtSegment(name: SegmentName, u: number): Pose;
+  /** `poseAtSegment`, solved into landmarks and written into `out`. */
+  sampleSegment(name: SegmentName, u: number, out: Frame): Frame;
   readonly duration: number;
 };
 
@@ -76,10 +95,19 @@ export function createAutonomousPlayer(): AutonomousPlayer {
     return frames[0];
   }
 
+  function poseAtSegment(name: SegmentName, u: number): Pose {
+    const seg = SEGMENTS[name];
+    return poseAt(seg.start + wrap01(u) * seg.span);
+  }
+
   return {
     poseAt,
     sample(t, out) {
       return solve(poseAt(t), out);
+    },
+    poseAtSegment,
+    sampleSegment(name, u, out) {
+      return solve(poseAtSegment(name, u), out);
     },
     duration: LOOP_SECONDS,
   };

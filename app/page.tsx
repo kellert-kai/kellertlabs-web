@@ -4,6 +4,8 @@ import { Register } from "@/components/register";
 import { SpecimenPlate } from "@/components/specimen-plate";
 import { Vision } from "@/components/vision";
 import { VisionStatic } from "@/components/vision-static";
+import { Vignette } from "@/components/vignettes/mount";
+import { VignetteStatic } from "@/components/vignettes/static";
 import { PoseSvg } from "@/components/pose-svg";
 import { FIGURE_FILL } from "@/lib/hero-layout";
 import { ACN, REGISTERED_ON } from "@/lib/site";
@@ -62,8 +64,12 @@ export default function Home() {
       </section>
 
       {/* ------------------------------------------------------------------
-          The Mission. The largest type on the site, and completely still.
-          This is the room going quiet after the hero.
+          The Mission. The largest type on the site, and motionless until the
+          reader scrolls it. The figure in the right column is scrubbed by
+          scroll position across settle, squat, press and lunge, and the
+          wearable ledger under it counts what a wrist would have recorded of
+          that chain. Nothing here loops beside the type: motion is caused,
+          never ambient (DESIGN.md, Motion).
       ------------------------------------------------------------------- */}
       <section className={`mt-[clamp(112px,16vh,224px)] ${SHELL}`}>
         <LedgerRule fact="The mission" />
@@ -80,10 +86,19 @@ export default function Home() {
               went. The interesting part of human performance is the part nobody writes
               down.
             </p>
-            <p className="type-body mt-5">
-              Kellert Labs exists to make movement measurable on hardware people already
-              own, without sending a body to a server.
-            </p>
+            {/*
+              The demonstration of the paragraph above it, and the reason this
+              section is no longer still. The twin is rendered here, on the
+              server, and handed down as a prop: rendering it inside the client
+              mount would pull the rig and the keyframes into the entry bundle,
+              which is the mistake components/vision-static.tsx records and the
+              build gate now fails on by name.
+            */}
+            <Vignette
+              kind="mission"
+              fallback={<VignetteStatic kind="mission" />}
+              className="mt-[clamp(32px,5vh,56px)] max-w-[22rem]"
+            />
           </Reveal>
         </div>
       </section>
@@ -106,10 +121,6 @@ export default function Home() {
             <p className="type-body">
               The same thirty three points describe a squat, a gait cycle, a jab and a limp.
               The domains look unrelated. The substrate is identical.
-            </p>
-            <p className="type-body mt-5">
-              Build the substrate once, properly, on hardware people already own, and the
-              domains stop being four problems.
             </p>
           </Reveal>
         </div>

@@ -434,6 +434,138 @@ a {
   clip-path: inset(0 0 -8% 0);
 }
 
+/* ============================================================================
+   Specimen plate analysis marks (components/specimen-plate.tsx).
+
+   A restrained annotation drawn over the plate on hover or focus: a
+   strike-arc path, three ticks and a label chip, all `pathLength="1"` so the
+   dash math never depends on the drawn geometry. The hook is the plate's own
+   `.group` class, already on its outbound link, so hovering anywhere on the
+   plate draws them on, not only the small area they occupy.
+
+   Named individually so the reduced-motion block below can refer to them by
+   name, matching this file's own discipline.
+   ========================================================================== */
+
+.specimen-mark {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--dur-5) var(--ease-out);
+}
+
+.specimen-mark-tick-2 {
+  transition-delay: var(--dur-2);
+}
+
+.specimen-mark-tick-3 {
+  transition-delay: var(--dur-3);
+}
+
+.specimen-mark-label {
+  opacity: 0;
+  transition: opacity var(--dur-4) var(--ease-out);
+  transition-delay: var(--dur-3);
+}
+
+.group:hover .specimen-mark,
+.group:focus-visible .specimen-mark {
+  stroke-dashoffset: 0;
+}
+
+.group:hover .specimen-mark-label,
+.group:focus-visible .specimen-mark-label {
+  opacity: 1;
+}
+
+/* No pointer that can hover, so no gesture would ever draw the marks on.
+   They render fully drawn at rest instead of staying permanently hidden. */
+@media (hover: none) {
+  .specimen-mark {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .specimen-mark-label {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* ============================================================================
+   The position fold (components/register.tsx).
+
+   A native <details> inside the register's <dd>. Native rather than built out
+   of state, because the browser already gives this away for free: keyboard
+   operation, find-in-page expanding the closed copy, and working with
+   JavaScript off. None of that is worth trading for an animation, and there is
+   no animation here on purpose. The fold is instant. A height transition on a
+   paragraph the reader just asked to read is motion nobody caused.
+
+   The default marker is replaced rather than left alone: the disclosure
+   triangle is a browser's typeface, not this one's. What replaces it is a mono
+   "+" in the margin, rotated 45 degrees when open, and a dotted underline on
+   the summary. Two affordances rather than one because the summary is a full
+   sentence set in body type, and a sentence that looks exactly like the
+   paragraph beside it does not read as a control.
+
+   Focus is not styled here. `summary` is already named in the site's one
+   focus-visible rule above, and a second treatment would be a second design.
+   ========================================================================== */
+
+.position-fold > summary {
+  position: relative;
+  padding-left: 1.5em;
+  cursor: pointer;
+  /* Both are needed: `list-style` covers Chrome and Firefox, the pseudo
+     element below covers Safari, which still ships ::-webkit-details-marker. */
+  list-style: none;
+  text-decoration: underline dotted var(--color-chalk-3);
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color var(--dur-2) var(--ease-out);
+}
+
+.position-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.position-fold > summary:hover {
+  text-decoration-color: var(--color-chalk);
+}
+
+/* Absolutely positioned rather than a flex child, so the rotation below cannot
+   move the baseline of the sentence it sits beside. */
+.position-fold > summary::before {
+  content: "+";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1em;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  line-height: inherit;
+  color: var(--color-chalk-3);
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.position-fold > summary:hover::before {
+  color: var(--color-chalk);
+}
+
+/* A rotated plus is a cross. No transition: the fold is instant, and a marker
+   that animates while the paragraph appears instantly is two speeds. */
+.position-fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+/* Aligned with the summary's text rather than its marker, so the open fold
+   reads as one indented block instead of two columns. */
+.position-fold > p {
+  margin-top: 0.75rem;
+  padding-left: 1.5em;
+}
+
 } /* @layer components */
 
 /* ============================================================================
@@ -466,6 +598,21 @@ a {
   .ledger-line {
     transform: scaleX(1) !important;
     transition: none !important;
+  }
+
+  /* The specimen plate's analysis marks (specimen-plate.tsx) render already
+     drawn, unconditionally, for the same reason the reveals above do:
+     correctness cannot depend on a hover or focus gesture the reader may
+     never make. */
+  .specimen-mark,
+  .specimen-mark-label {
+    transition: none !important;
+  }
+  .specimen-mark {
+    stroke-dashoffset: 0 !important;
+  }
+  .specimen-mark-label {
+    opacity: 1 !important;
   }
 
   /*

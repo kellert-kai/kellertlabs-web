@@ -44,7 +44,15 @@ export type Pose = {
   rootY: number;
   /** Spine lean from vertical, positive leans toward +x. */
   lean: number;
-  /** Shoulder line roll, positive drops the +x shoulder. Sells rotation. */
+  /** Shoulder line roll, positive drops the +x shoulder. Sells rotation.
+   *
+   *  KNOWN LIMIT: this one parameter rotates the pelvis AND the shoulder line
+   *  (both girdles step out at +-90 + roll below), so hip-before-shoulder
+   *  sequencing is structurally impossible: measured separation across the jab
+   *  is 2e-5 degrees of float noise. The MMA vignette wanted kinetic-chain
+   *  timing and had to pivot to an extension timeline because of this. Showing
+   *  a real kinetic chain needs a second parameter (pelvis roll separate from
+   *  shoulder roll), a rig change, not a keyframe change. */
   roll: number;
   /** Head tilt relative to the spine. */
   headTilt: number;
