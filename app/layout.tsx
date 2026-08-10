@@ -13,8 +13,10 @@ export const metadata: Metadata = {
   // fails to resolve it.
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — ${DESCRIPTOR}`,
-    template: `%s — ${SITE_NAME}`,
+    // No em or en dashes anywhere, including titles and OG strings.
+    // PRODUCT.md says so and this file was the one place breaking it.
+    default: `${SITE_NAME}. ${DESCRIPTOR}`,
+    template: `%s · ${SITE_NAME}`,
   },
   description:
     "Kellert Labs makes movement measurable on hardware people already own, without sending a body to a server. Four open research lines, one shipping product.",
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
     locale: "en_AU",
     url: SITE_URL,
     siteName: SITE_NAME,
-    title: `${SITE_NAME} — ${DESCRIPTOR}`,
+    title: `${SITE_NAME}. ${DESCRIPTOR}`,
     description:
       "A research studio for human performance. Movement, measured on the device already in the room.",
   },

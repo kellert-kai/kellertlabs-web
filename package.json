@@ -11,7 +11,8 @@
     "build": "next build",
     "start": "next start --port 3001",
     "lint": "eslint",
-    "check": "npm run lint && npm run build && node scripts/assert-no-mediapipe-in-entry.mjs"
+    "check": "npm run lint && npm run build && node scripts/assert-no-mediapipe-in-entry.mjs",
+    "og": "node scripts/shot.mjs --url http://localhost:3001/dev/og --w 1200 --h 630 --clip 0,0,1200,630 --out app/opengraph-image.png"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",
