@@ -54,7 +54,10 @@ export function PoseConsentDialog({
     <dialog
       ref={ref}
       aria-labelledby="pose-consent-title"
-      className="w-[min(34rem,calc(100vw-2.5rem))] border border-line bg-panel p-0 text-chalk-2 backdrop:bg-void/80"
+      // m-auto is load-bearing: Tailwind's preflight sets margin:0 on every
+      // element, which overrides the user-agent's `margin: auto` on an open
+      // modal dialog and pins it to the top-left corner of the viewport.
+      className="m-auto max-h-[calc(100dvh-2.5rem)] w-[min(34rem,calc(100vw-2.5rem))] overflow-y-auto border border-line bg-panel p-0 text-chalk-2 backdrop:bg-void/80"
       onClick={(e) => {
         // Clicking the backdrop closes. The dialog element's own box is the
         // click target when the backdrop is hit, so compare against the frame.

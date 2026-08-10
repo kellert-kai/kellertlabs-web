@@ -43,7 +43,7 @@ const subscribeNever = () => () => {};
 const BLEND_MS = 600;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
-export function HeroFigure() {
+export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -282,8 +282,21 @@ export function HeroFigure() {
 
   useEffect(() => () => teardown("user"), [teardown]);
 
+  void placeholder;
+
   return (
     <>
+      {/*
+        The figure box positions itself rather than being wrapped by the page.
+        That is what lets one component put the canvas in the hero's negative
+        space on the right while its controls sit in normal flow under the
+        headline. Wrapped from outside, the controls were trapped inside the
+        absolutely positioned box and rendered against the right edge.
+      */}
+      <div
+        className="pointer-events-none relative mt-10 aspect-3/4 w-full md:absolute md:right-[clamp(20px,4.5vw,88px)] md:top-1/2 md:mt-0 md:aspect-2/3 md:w-[30%] md:max-w-[400px] md:-translate-y-1/2"
+        aria-hidden="true"
+      >
       <canvas
         ref={canvasRef}
         // Decorative. A blind user gains nothing from a described stick figure,
@@ -303,9 +316,10 @@ export function HeroFigure() {
           {coach}
         </p>
       ) : null}
+      </div>
 
       {supported ? (
-        <div className="pointer-events-auto absolute inset-x-0 top-full">
+        <div className="relative z-30">
           <HeroFigureControls
             state={state}
             failure={failure}
@@ -318,7 +332,7 @@ export function HeroFigure() {
           />
         </div>
       ) : support.failure ? (
-        <div className="pointer-events-auto absolute inset-x-0 top-full mt-8 max-w-[38ch] border-l border-line pl-4">
+        <div className="relative z-30 mt-8 max-w-[38ch] border-l border-line pl-4">
           <p className="type-label text-chalk">{support.failure.title}</p>
           <p className="type-body mt-2">{support.failure.body}</p>
         </div>

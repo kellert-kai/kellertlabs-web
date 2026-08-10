@@ -121,7 +121,9 @@ export function readout(t: Telemetry): string {
     case "live":
       return `Pose engine ${t.fps.toFixed(1)} fps / ${t.landmarks} landmarks / ${mb(
         t.modelBytes,
-      )} model / ${t.requestsSinceLive} network requests since camera on`;
+      )} model / ${t.requestsSinceLive} network ${
+        t.requestsSinceLive === 1 ? "request" : "requests"
+      } since camera on`;
     case "error":
       return "Pose engine stopped / camera off";
   }

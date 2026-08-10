@@ -42,21 +42,12 @@ export default function Home() {
         </h1>
 
         {/*
-          One figure instance, repositioned by CSS. Rendering a desktop copy and
-          a mobile copy meant two canvases, two renderers and two loops, with
-          one of them permanently display:none.
-
-          Below md it takes its own band under the headline. From md up it goes
-          absolute and overlaps the headline's trailing edge, which is the
-          composition: a thin line figure crossing display type. 32% rather than
-          38% because the headline now runs nearly the full container width.
+          One figure instance, positioning itself: below md a band under the
+          headline, from md up absolute over the headline's trailing edge. It
+          also emits the camera controls in normal flow, which is why it is not
+          wrapped in a positioned box here.
         */}
-        <div
-          className="pointer-events-none relative mt-10 aspect-3/4 w-full md:absolute md:right-[clamp(20px,4.5vw,88px)] md:top-1/2 md:z-20 md:mt-0 md:aspect-2/3 md:w-[30%] md:max-w-[400px] md:-translate-y-1/2"
-          aria-hidden="true"
-        >
-          <HeroFigureLazy placeholder={<PoseSvg className="absolute inset-0 h-full w-full" />} />
-        </div>
+        <HeroFigureLazy placeholder={<PoseSvg className="absolute inset-0 h-full w-full" />} />
       </section>
 
       {/* ------------------------------------------------------------------

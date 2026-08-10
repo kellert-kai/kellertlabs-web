@@ -21,7 +21,16 @@ const HeroFigure = lazy(() =>
 
 export function HeroFigureLazy({ placeholder }: { placeholder: ReactNode }) {
   return (
-    <Suspense fallback={placeholder}>
+    <Suspense
+      fallback={
+        <div
+          className="pointer-events-none relative mt-10 aspect-3/4 w-full md:absolute md:right-[clamp(20px,4.5vw,88px)] md:top-1/2 md:mt-0 md:aspect-2/3 md:w-[30%] md:max-w-[400px] md:-translate-y-1/2"
+          aria-hidden="true"
+        >
+          {placeholder}
+        </div>
+      }
+    >
       <HeroFigure />
     </Suspense>
   );
