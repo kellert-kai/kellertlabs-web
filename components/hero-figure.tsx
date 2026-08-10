@@ -8,10 +8,10 @@ import { FIGURE_BOX, FIGURE_FILL } from "@/lib/hero-layout";
 import { composedStillFrame, createAutonomousPlayer } from "@/lib/pose/autonomous";
 import {
   CAMERA_SUPPORT_SSR,
+  DEVICE_HINTS_SSR,
   cameraSupportCached,
   describeError,
-  looksUnderpowered,
-  onExpensiveConnection,
+  deviceHintsCached,
   requestCamera,
   stopStream,
   type CameraFailure,
@@ -76,6 +76,15 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
     () => CAMERA_SUPPORT_SSR,
   );
   const supported = support.ok;
+
+  // Same treatment, same reason: these read the machine, so they cannot be
+  // computed while rendering on a server that also happens to have a global
+  // `navigator`. See DeviceHints in lib/pose/camera.ts.
+  const hints = useSyncExternalStore(
+    subscribeNever,
+    deviceHintsCached,
+    () => DEVICE_HINTS_SSR,
+  );
 
   // Everything the render loop needs, held in refs so the loop is created once
   // and never re-created by a state change.
@@ -336,8 +345,8 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
         onConfirm={onConfirm}
         onCancel={() => setDialogOpen(false)}
         modelBytesLabel="9 MB"
-        expensiveConnection={typeof navigator !== "undefined" && onExpensiveConnection()}
-        underpowered={typeof navigator !== "undefined" && looksUnderpowered()}
+        expensiveConnection={hints.expensive}
+        underpowered={hints.underpowered}
       />
     </>
   );

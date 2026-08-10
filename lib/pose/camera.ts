@@ -126,14 +126,14 @@ export function cameraSupport(): { ok: boolean; failure?: CameraFailure } {
  * as a failure: guessing "slow" from a missing field would gate out every
  * Safari user on a perfectly fast Mac.
  */
-export function looksUnderpowered(): boolean {
+function looksUnderpowered(): boolean {
   const cores = navigator.hardwareConcurrency ?? 8;
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   return cores <= 4 || memory <= 4;
 }
 
 /** Data-saver or a slow connection: never prefetch, and say the download cost. */
-export function onExpensiveConnection(): boolean {
+function onExpensiveConnection(): boolean {
   const c = (
     navigator as Navigator & {
       connection?: { effectiveType?: string; saveData?: boolean };
@@ -141,6 +141,33 @@ export function onExpensiveConnection(): boolean {
   ).connection;
   if (!c) return false;
   return Boolean(c.saveData) || (c.effectiveType ? !/4g/.test(c.effectiveType) : false);
+}
+
+/**
+ * The two hints above, read once and cached so they can back a
+ * useSyncExternalStore snapshot, exactly as cameraSupportCached does.
+ *
+ * They are not exported individually and must never be called during render.
+ * The guard used to be `typeof navigator !== "undefined"`, which is wrong:
+ * Node 21 and later define a global `navigator`, so on the Vercel builder
+ * `hardwareConcurrency` returned the BUILD MACHINE'S core count. A small
+ * builder prerendered "this device may struggle" into the HTML that every
+ * visitor received, every real laptop disagreed with it during hydration, and
+ * production threw React #418 on every page load while a local build of the
+ * same commit was clean. `window` is the guard that actually distinguishes a
+ * browser from Node.
+ */
+export type DeviceHints = { readonly underpowered: boolean; readonly expensive: boolean };
+
+/** Server snapshot: warn about nothing, because nothing has been measured. */
+export const DEVICE_HINTS_SSR: DeviceHints = { underpowered: false, expensive: false };
+
+let hints: DeviceHints | null = null;
+
+export function deviceHintsCached(): DeviceHints {
+  if (typeof window === "undefined") return DEVICE_HINTS_SSR;
+  hints ??= { underpowered: looksUnderpowered(), expensive: onExpensiveConnection() };
+  return hints;
 }
 
 /**

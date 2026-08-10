@@ -104,6 +104,16 @@ try {
     if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") {
       pageErrors.push(msg.params.entry.text);
     }
+    // console.error too, not only thrown exceptions. React reports a hydration
+    // mismatch as a throw in a production build but as a plain console.error in
+    // development, so watching exceptions alone made the friendlier of the two
+    // reports the invisible one. That is backwards: dev is where it is cheap
+    // to fix.
+    if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") {
+      pageErrors.push(
+        msg.params.args.map((a) => a.description ?? a.value ?? "").join(" ").trim(),
+      );
+    }
     if (msg.id && pending.has(msg.id)) {
       const { resolve, reject } = pending.get(msg.id);
       pending.delete(msg.id);
@@ -118,6 +128,14 @@ try {
   await send(ws, "Page.enable", {}, sessionId);
   await send(ws, "Runtime.enable", {}, sessionId);
   await send(ws, "Log.enable", {}, sessionId);
+
+  // The Chrome profile is reused across runs, so its HTTP cache is not empty.
+  // Verifying a production deploy against it once returned the Squarespace
+  // parking page this domain used to serve, long after DNS had moved and while
+  // curl from the same machine was getting Vercel. A screenshot tool that can
+  // show you the previous owner of a domain is worse than no screenshot tool.
+  await send(ws, "Network.enable", {}, sessionId);
+  await send(ws, "Network.setCacheDisabled", { cacheDisabled: true }, sessionId);
   await send(ws, "Emulation.setDeviceMetricsOverride",
     { width, height, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
 
