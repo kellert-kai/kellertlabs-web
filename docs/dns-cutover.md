@@ -22,21 +22,33 @@ nameserver move only because it has no DS record. This domain does.
   points at it. No toggle needed for this.
 - Full zone snapshot in `docs/dns-snapshot-*.txt`. That file is the rollback.
 
-## The five edits
+## The edits
 
-In Squarespace: Domains → kellertlabs.com → DNS Settings.
+In Squarespace: Domains → kellertlabs.com → DNS Settings. Squarespace will ask
+you to re-verify with Google before it allows any change.
 
-**Delete these five records.**
+The panel groups records, which makes this simpler than record-by-record
+deletion, and safer:
 
-| Type | Host | Value |
+| Group | Contents | Action |
 |---|---|---|
-| A | @ | 198.185.159.144 |
-| A | @ | 198.185.159.145 |
-| A | @ | 198.49.23.144 |
-| A | @ | 198.49.23.145 |
-| CNAME | www | ext-sq.squarespace.com |
+| **Squarespace Defaults** | 4x `A @`, `CNAME www`, **`HTTPS @`** | **Delete the whole preset** (trash icon on the group) |
+| Squarespace Domain Connect | `CNAME _domainconnect` | Leave |
+| Custom records | DKIM, google-site-verification, MX, DMARC, SPF | **Leave. This is all of your mail.** |
 
-**Add these three.** TTL 300 if the panel offers it, otherwise leave the default.
+Deleting that one preset removes exactly the six web records and nothing else.
+Every mail record lives in a different group and is not touched.
+
+**The `HTTPS @` record is the reason to delete the preset rather than the four A
+records individually.** It is a type 65 (SVCB/HTTPS) record carrying
+`ipv4hint="198.185.159.144,..."`, pointing at Squarespace. Chrome, Safari and
+Firefox all honour HTTPS RR, so leaving it behind would keep advertising
+Squarespace's addresses after the A records had moved. A `dig` sweep of the
+usual types does not show it: type 65 has to be asked for by name, and the
+original snapshot missed it for exactly that reason. Its wire format is recorded
+in the snapshot addendum.
+
+**Then add these three** in Custom records. TTL 300 if the panel offers it.
 
 | Type | Host | Value |
 |---|---|---|
@@ -100,7 +112,11 @@ Repeat 2 and 4 about six hours later, once the old TTLs have expired everywhere.
 
 ## Rollback
 
-Delete the three new records, re-create the five deleted ones from the snapshot.
+Delete the three new records, then click **ADD PRESET** and re-add "Squarespace
+Defaults". That restores all six original records in one action, including the
+HTTPS record, and is more reliable than recreating them by hand from the
+snapshot.
+
 At the old 14400 TTL this takes up to four hours to take effect; if you lowered
 the TTL to 300 first, about five minutes. Mail is unaffected in every branch,
 because mail records are never touched.

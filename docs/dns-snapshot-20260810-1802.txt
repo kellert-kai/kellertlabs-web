@@ -141,3 +141,50 @@ kellertlabs.com.	86400	IN	DS	60976 8 2 768B035B80F6002BBA0B8DBE683C3873E43238EBA
 HTTP/2 200 
 server: Squarespace
 strict-transport-security: max-age=15552000
+
+=== ADDENDUM (added during cutover) ===
+The Squarespace panel shows a SIXTH record in the 'Squarespace Defaults'
+preset that the dig sweep above missed, because the sweep never queried
+type 65. Recorded here so the rollback is complete:
+
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com HTTPS +noall +answer
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 57642
+;; flags: qr aa rd; QUERY: 1, ANSWER: 4, AUTHORITY: 0, ADDITIONAL: 1
+;; WARNING: recursion requested but not available
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 512
+;; QUESTION SECTION:
+;kellertlabs.com.		IN	A
+
+;; ANSWER SECTION:
+kellertlabs.com.	14400	IN	A	198.49.23.145
+kellertlabs.com.	14400	IN	A	198.49.23.144
+kellertlabs.com.	14400	IN	A	198.185.159.145
+kellertlabs.com.	14400	IN	A	198.185.159.144
+
+;; Query time: 31 msec
+;; SERVER: 216.239.32.107#53(216.239.32.107)
+;; WHEN: Mon Aug 10 18:10:57 AEST 2026
+;; MSG SIZE  rcvd: 108
+
+
+; <<>> DiG 9.10.6 <<>> @nsb1.squarespacedns.com kellertlabs.com TYPE65 +noall +answer
+; (1 server found)
+;; global options: +cmd
+kellertlabs.com.	14400	IN	TYPE65	\# 39 0001000001000C02683208687474702F312E3100040010C6B99F90C6 B99F91C6311790C6311791
+
+ROLLBACK, simplest form: in the Squarespace DNS panel, click ADD PRESET
+and re-add 'Squarespace Defaults'. That restores all six records at once
+and is more reliable than hand-recreating them.
+
+Panel layout at cutover time:
+  preset 'Squarespace Defaults'      6 records, all web, NO mail
+  preset 'Squarespace Domain Connect' 1 record  (_domainconnect) LEAVE
+  'Custom records'                    5 records, ALL mail        LEAVE
+    TXT google._domainkey (DKIM), TXT @ (google-site-verification),
+    MX @ 1 smtp.google.com, TXT _dmarc (DMARC), TXT @ (SPF)
