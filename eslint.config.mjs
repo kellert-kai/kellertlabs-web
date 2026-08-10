@@ -15,6 +15,10 @@ const eslintConfig = defineConfig([
     // Vercel CLI build output. We deploy via git push, never the CLI, but this
     // costs nothing and prevents a confusing lint failure if anyone ever runs it.
     ".vercel/**",
+    // Static assets, including MediaPipe's Emscripten glue, which is generated
+    // code copied in by scripts/sync-pose-assets.mjs. Linting it produced 749
+    // findings about variables in a compiled wasm loader.
+    "public/**",
   ]),
   // The pose model is ~9MB of wasm + weights. It must never reach the initial
   // bundle: the entire premise of this page is that it costs zero bytes until

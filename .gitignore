@@ -49,9 +49,11 @@ next-env.d.ts
 *.local
 SECRET.local
 
-# NOTE: public/pose/** is deliberately NOT ignored. The MediaPipe wasm and model
-# weights are committed so builds are hermetic and never depend on a third-party
-# CDN being up. See scripts/sync-pose-assets.mjs.
-
 # impeccable review captures (regenerate with scripts/shot.mjs)
 /.impeccable
+
+# MediaPipe wasm is copied from the pinned npm package at build time
+# (scripts/sync-pose-assets.mjs). The MODEL under models/ is committed, because
+# it has no npm source and a build-time fetch would make deploys depend on
+# Google's CDN being up.
+/public/pose/*/wasm/

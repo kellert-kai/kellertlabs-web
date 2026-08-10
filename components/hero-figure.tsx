@@ -1,43 +1,105 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { HeroFigureControls } from "@/components/hero-figure-controls";
+import { PoseConsentDialog } from "@/components/pose-consent-dialog";
 import { composedStillFrame, createAutonomousPlayer } from "@/lib/pose/autonomous";
+import {
+  CAMERA_SUPPORT_SSR,
+  cameraSupportCached,
+  describeError,
+  looksUnderpowered,
+  onExpensiveConnection,
+  requestCamera,
+  stopStream,
+  type CameraFailure,
+} from "@/lib/pose/camera";
+import type { PoseEngine, StopReason } from "@/lib/pose/engine";
 import { createRenderer, type RenderMode } from "@/lib/pose/renderer";
-import { createFrame } from "@/lib/pose/skeleton";
+import { createFrame, lerpFrame } from "@/lib/pose/skeleton";
+import { setState, subscribe, telemetry, type EngineState } from "@/lib/pose/telemetry";
 
 /**
- * The hero figure.
+ * The hero figure, and the camera.
  *
  * This component holds the ONLY React state in the whole pose feature, and it
- * changes about five times per session. Landmarks never enter React state, a
- * ref read during render, or a MotionValue: the renderer and (later) the pose
- * engine own the per-frame path entirely, writing straight to the canvas.
+ * changes about five times per session: idle, requesting, loading, live, error.
+ * Landmarks never enter React state, a ref read during render, or a signal. The
+ * renderer and the engine own the per-frame path entirely, writing straight to
+ * the canvas, because a re-render per frame would sit on the same main thread
+ * as wasm inference.
  *
  * The rAF loop is deliberately allowed to be throttled when the tab is hidden.
  * That is the opposite of the sibling's count-up.tsx, which uses setInterval
  * precisely because a counter must finish in a background tab. This loop does
- * not need to complete, it only needs to not drift, so rAF is correct here and
- * the setInterval pattern must not be copied across.
+ * not need to complete, it only needs to not drift.
  */
+
+/** Capability never changes within a page load, so there is nothing to notify. */
+const subscribeNever = () => () => {};
+
+/** Cross-fade from the autonomous loop into the live mirror, and back. */
+const BLEND_MS = 600;
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
 export function HeroFigure() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  /*
+    Engine state lives in the telemetry store, not in a second React copy.
+    It was both, and they drifted: the engine flipped the store to "live" while
+    the component's own copy stayed on "loading", so the status line read live
+    and the button still said "Loading model". One store, one truth.
+  */
+  const state = useSyncExternalStore(
+    subscribe,
+    () => telemetry.state,
+    () => "idle" as EngineState,
+  );
+  const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [coach, setCoach] = useState<string | null>(null);
+
+  /*
+    Camera capability is a browser-only read, so it cannot be computed during
+    SSR and must not be a setState inside an effect (React 19 flags that, and it
+    is right: it renders once wrong, then corrects). useSyncExternalStore gives
+    a stable server snapshot and a cached client one, so the button is present
+    in the HTML and only disappears where it genuinely cannot work.
+  */
+  const support = useSyncExternalStore(
+    subscribeNever,
+    cameraSupportCached,
+    () => CAMERA_SUPPORT_SSR,
+  );
+  const supported = support.ok;
+
+  // Everything the render loop needs, held in refs so the loop is created once
+  // and never re-created by a state change.
+  const engineRef = useRef<PoseEngine | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const blendRef = useRef({ from: 0, to: 0, startedAt: 0 });
+
+  const applyState = useCallback((next: EngineState) => setState(next), []);
+
+  /* ---------------------------------------------------------------- render */
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const renderer = createRenderer(canvas);
-    const frame = createFrame();
     const player = createAutonomousPlayer();
+    const idleFrame = createFrame();
+    const liveFrame = createFrame();
+    const outFrame = createFrame();
 
-    const mode: RenderMode = "idle";
     let raf = 0;
     let last = 0;
     let introStart = 0;
     let running = false;
-    // Loop time advances only while the loop runs, so scrolling away and back
-    // resumes the movement rather than jumping to wherever wall-clock landed.
     let loopTime = 0;
 
     const tick = (now: number) => {
@@ -50,9 +112,36 @@ export function HeroFigure() {
       last = now;
       loopTime += dt;
       if (!introStart) introStart = now;
-      const intro = Math.min(1, (now - introStart) / 1400);
-      player.sample(loopTime, frame);
-      renderer.draw(frame, { mode, intro, dt });
+
+      player.sample(loopTime, idleFrame);
+
+      // `blend` is 0 for pure autonomous, 1 for pure live. The figure BECOMES
+      // the visitor over 600ms rather than cutting to them, which is a small
+      // amount of code and most of what makes the moment feel expensive.
+      const b = blendRef.current;
+      const raw =
+        b.startedAt === 0
+          ? b.to
+          : Math.min(1, (now - b.startedAt) / BLEND_MS);
+      const blend = b.from + (b.to - b.from) * easeOut(raw);
+
+      const engine = engineRef.current;
+      const haveLive = blend > 0 && engine ? engine.sample(liveFrame) : false;
+
+      if (!haveLive || blend <= 0) {
+        renderer.draw(idleFrame, {
+          mode: "idle",
+          intro: Math.min(1, (now - introStart) / 1400),
+          dt,
+        });
+        return;
+      }
+
+      lerpFrame(idleFrame, liveFrame, blend, outFrame);
+      // Colour arrives with the movement: the site gains its only live colour
+      // at the moment the visitor becomes the evidence.
+      const mode: RenderMode = blend > 0.5 ? "live" : "idle";
+      renderer.draw(outFrame, { mode, intro: 1, dt });
     };
 
     const start = () => {
@@ -68,20 +157,31 @@ export function HeroFigure() {
 
     // Paint one composed frame immediately, before any gate is consulted. The
     // lazy placeholder unmounts the moment this component mounts, so without
-    // this there is a window (a frame, or the whole session in a background
-    // tab) where the hero is an empty rectangle.
-    composedStillFrame(frame);
+    // this there is a window where the hero is an empty rectangle.
+    composedStillFrame(idleFrame);
     renderer.resize();
-    renderer.draw(frame, { mode, intro: 1, dt: 0 });
+    renderer.draw(idleFrame, { mode: "idle", intro: 1, dt: 0 });
 
-    // Under reduced motion, that single composed frame is the whole render. A
-    // slowed loop is not the same thing as no motion.
-    if (renderer.reducedMotion) return () => renderer.destroy();
+    // Under reduced motion that single composed frame is the whole render. A
+    // slowed loop is not the same thing as no motion. The camera button stays
+    // enabled: mirroring your own body is self-initiated motion, not the
+    // unrequested motion the preference targets.
+    if (renderer.reducedMotion) {
+      const onLive = () => {
+        if (telemetry.state === "live" && engineRef.current) start();
+      };
+      const poll = window.setInterval(onLive, 500);
+      return () => {
+        window.clearInterval(poll);
+        stop();
+        renderer.destroy();
+      };
+    }
 
     // Two independent gates. BOTH must be open for the loop to run, and each is
     // tracked separately: an earlier version restarted on `visibilitychange`
     // without re-checking intersection, so returning to the tab would spin the
-    // loop even with the figure scrolled far off screen.
+    // loop with the figure scrolled far off screen.
     let onScreen = false;
     let visible = !document.hidden;
     const sync = () => (onScreen && visible ? start() : stop());
@@ -97,8 +197,6 @@ export function HeroFigure() {
 
     const onVis = () => {
       visible = !document.hidden;
-      // Reset the clock so a long time in the background does not arrive as one
-      // enormous dt on the first frame back.
       last = 0;
       sync();
     };
@@ -112,14 +210,162 @@ export function HeroFigure() {
     };
   }, []);
 
+  /* ---------------------------------------------------------------- camera */
+
+  const teardown = useCallback(
+    (reason: StopReason = "user") => {
+      engineRef.current?.stop(reason);
+      engineRef.current = null;
+      stopStream(streamRef.current);
+      streamRef.current = null;
+      setCoach(null);
+      // Blend back to the autonomous loop rather than cutting.
+      blendRef.current = { from: 1, to: 0, startedAt: performance.now() };
+      applyState("idle");
+    },
+    [applyState],
+  );
+
+  const onConfirm = useCallback(async () => {
+    setDialogOpen(false);
+    setFailure(null);
+    applyState("requesting");
+
+    let stream: MediaStream;
+    try {
+      // getUserMedia is the FIRST await in this handler, deliberately. A denial
+      // then costs zero bytes, and iOS Safari still recognises the click as the
+      // gesture that authorised it. Loading the model first, as most tutorials
+      // do, spends 9MB of someone's data before asking whether they wanted it.
+      stream = await requestCamera();
+    } catch (error) {
+      setFailure(describeError(error));
+      applyState("error");
+      return;
+    }
+    streamRef.current = stream;
+
+    const video = videoRef.current;
+    if (!video) return;
+
+    try {
+      const { startEngine } = await import("@/lib/pose/engine");
+      const engine = await startEngine({
+        stream,
+        video,
+        onCoach: setCoach,
+        onFirstPose: () => {
+          // The cross-fade starts when a body is actually seen, not when the
+          // engine finishes loading. Blending into an empty pose would show
+          // the figure collapsing to the origin.
+          blendRef.current = { from: 0, to: 1, startedAt: performance.now() };
+        },
+        onAutoStop: (reason) => {
+          teardown(reason);
+          setFailure(AUTO_STOP[reason] ?? null);
+        },
+      });
+      engineRef.current = engine;
+      // startEngine flips to "live" itself once the inference loop is running.
+    } catch {
+      stopStream(stream);
+      streamRef.current = null;
+      setFailure({
+        kind: "unknown",
+        title: "The pose engine did not start",
+        body: "The model failed to load. The figure keeps moving on its own.",
+        retryable: true,
+      });
+      applyState("error");
+    }
+  }, [applyState, teardown]);
+
+  useEffect(() => () => teardown("user"), [teardown]);
+
   return (
-    <canvas
-      ref={canvasRef}
-      // Decorative. A blind user gains nothing from a described stick figure,
-      // and verbose alt text here would be noise. The camera BUTTON is the
-      // accessible surface, and it carries a real name and a live status region.
-      aria-hidden="true"
-      className="absolute inset-0 h-full w-full"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        // Decorative. A blind user gains nothing from a described stick figure,
+        // and verbose alt text here would be noise. The BUTTON is the
+        // accessible surface, and it carries a real name and a live status.
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full"
+      />
+
+      {/* Never shown. Every competitor overlays a skeleton on your webcam feed;
+          showing only the figure means the visitor can see their face is not on
+          screen, which is a stronger privacy signal than any sentence. */}
+      <video ref={videoRef} className="hidden" playsInline muted aria-hidden="true" />
+
+      {coach ? (
+        <p className="type-ledger pointer-events-none absolute inset-x-0 bottom-3 text-center text-chalk-3">
+          {coach}
+        </p>
+      ) : null}
+
+      {supported ? (
+        <div className="pointer-events-auto absolute inset-x-0 top-full">
+          <HeroFigureControls
+            state={state}
+            failure={failure}
+            onRequest={() => setDialogOpen(true)}
+            onStop={() => teardown("user")}
+            onDismissError={() => {
+              setFailure(null);
+              applyState("idle");
+            }}
+          />
+        </div>
+      ) : support.failure ? (
+        <div className="pointer-events-auto absolute inset-x-0 top-full mt-8 max-w-[38ch] border-l border-line pl-4">
+          <p className="type-label text-chalk">{support.failure.title}</p>
+          <p className="type-body mt-2">{support.failure.body}</p>
+        </div>
+      ) : null}
+
+      <PoseConsentDialog
+        open={dialogOpen}
+        onConfirm={onConfirm}
+        onCancel={() => setDialogOpen(false)}
+        modelBytesLabel="9 MB"
+        expensiveConnection={typeof navigator !== "undefined" && onExpensiveConnection()}
+        underpowered={typeof navigator !== "undefined" && looksUnderpowered()}
+      />
+    </>
   );
 }
+
+/** Auto-stops explain themselves. A session that just ends reads as a crash. */
+const AUTO_STOP: Partial<Record<StopReason, CameraFailure>> = {
+  timeout: {
+    kind: "unknown",
+    title: "Session ended",
+    body: "The camera turns itself off after three minutes. Press the button to go again.",
+    retryable: true,
+  },
+  idle: {
+    kind: "unknown",
+    title: "Nobody there",
+    body: "No pose was detected for a while, so the camera turned itself off.",
+    retryable: true,
+  },
+  hidden: {
+    kind: "unknown",
+    title: "Camera turned off",
+    body: "You left this tab for a minute, so the camera stopped.",
+    retryable: true,
+  },
+  "too-slow": {
+    kind: "unknown",
+    title: "This device cannot keep up",
+    body: "Inference was too slow to be worth watching, so it stopped. It runs best on a laptop.",
+    retryable: true,
+  },
+  "stream-ended": {
+    kind: "unknown",
+    title: "The camera disconnected",
+    body: "The video stream ended. If you unplugged a camera or another app took it, try again.",
+    retryable: true,
+  },
+};

@@ -23,7 +23,7 @@ import { readout, subscribe, telemetry } from "@/lib/pose/telemetry";
  */
 export function PoseTelemetry() {
   const ref = useRef<HTMLSpanElement>(null);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState(() => telemetry.state === "live");
 
   useEffect(() => {
     // State transitions are pushed. They happen about five times a session, so

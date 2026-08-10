@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Kellert Labs</title>
+  <rect width="32" height="32" fill="#08090A"/>
+  <g stroke="#F2F4F5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <circle cx="16" cy="7.5" r="3.6"/>
+    <path d="M16 11.5 V19"/>
+    <path d="M9.5 16.5 L16 13.4 L22.5 16.5"/>
+    <path d="M16 19 L11.8 27"/>
+    <path d="M16 19 L20.2 27"/>
+  </g>
+</svg>

@@ -60,6 +60,15 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   "--user-data-dir=/tmp/kl-shot-profile",
+  // --camera wires Chrome's synthetic capture device and auto-grants the
+  // permission prompt, which is the only way to exercise the whole camera path
+  // (consent, getUserMedia, wasm, model streaming, landmarker creation, the
+  // inference loop) without a physical webcam and a human. The fake device
+  // emits a rolling test pattern, so no POSE is found in it: this proves the
+  // machinery runs and stays quiet, not that detection is accurate.
+  ...(args.camera
+    ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+    : []),
   "about:blank",
 ]);
 chrome.stderr.on("data", () => {});

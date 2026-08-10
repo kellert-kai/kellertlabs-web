@@ -26,12 +26,16 @@ export type Telemetry = {
   /** Bytes of the model received so far, for the loading readout. */
   modelLoaded: number;
   /**
-   * Network requests observed since the camera was turned on. Must stay 0.
+   * Network requests observed since the camera went live. Must stay 0.
    * Counted, never assumed.
+   *
+   * Requests, not bytes. PerformanceResourceTiming exposes `transferSize`,
+   * which is bytes RECEIVED, and has no upload figure at all, so a
+   * "bytes sent" readout built on it would have been quietly false. Zero
+   * requests is the stronger claim anyway: nothing can be uploaded by a
+   * request that was never made.
    */
   requestsSinceLive: number;
-  /** Bytes uploaded since the camera was turned on. Must stay 0. */
-  bytesSent: number;
 };
 
 export const telemetry: Telemetry = {
@@ -41,7 +45,6 @@ export const telemetry: Telemetry = {
   modelBytes: 0,
   modelLoaded: 0,
   requestsSinceLive: 0,
-  bytesSent: 0,
 };
 
 type Listener = (t: Telemetry) => void;
@@ -52,34 +55,39 @@ export function notify() {
   for (const fn of listeners) fn(telemetry);
 }
 
+/**
+ * Subscribe to state transitions. Deliberately does NOT invoke the listener on
+ * subscribe: useSyncExternalStore requires a subscribe that only fires on
+ * change, and an immediate call there risks a render loop. Callers that want an
+ * initial value read `telemetry` directly, which is safe on the server too
+ * because the module starts in the idle state.
+ */
 export function subscribe(fn: Listener): () => void {
   listeners.add(fn);
-  fn(telemetry);
   return () => listeners.delete(fn);
 }
 
 let observer: PerformanceObserver | null = null;
 
 /**
- * Start counting network activity. Called when the camera turns on.
+ * Start counting network activity.
  *
- * Counts every resource entry the browser records from this moment, and sums
- * `transferSize` on anything that left. If this ever shows a non-zero request
- * count while live, something in the pose path is phoning home and the site's
- * central promise is broken, so the number is shown to the visitor rather than
- * logged somewhere only we would look.
+ * Called when the camera goes LIVE, deliberately not when the engine starts
+ * loading. Starting it earlier counted the model download itself, so the
+ * readout showed eight requests and several megabytes and made the page look
+ * like it was doing exactly the thing it promises not to.
+ *
+ * If this ever shows a non-zero count while live, something in the pose path is
+ * phoning home and the site's central promise is broken. That is precisely why
+ * the number is shown to the visitor rather than logged where only we would
+ * look at it.
  */
 export function startNetworkWatch() {
   if (typeof PerformanceObserver === "undefined") return;
   telemetry.requestsSinceLive = 0;
-  telemetry.bytesSent = 0;
   stopNetworkWatch();
   observer = new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-      telemetry.requestsSinceLive += 1;
-      const size = (entry as PerformanceResourceTiming).transferSize;
-      if (typeof size === "number") telemetry.bytesSent += size;
-    }
+    telemetry.requestsSinceLive += list.getEntries().length;
   });
   try {
     observer.observe({ type: "resource", buffered: false });
@@ -103,9 +111,9 @@ export function readout(t: Telemetry): string {
   const mb = (n: number) => `${(n / 1_048_576).toFixed(1)} MB`;
   switch (t.state) {
     case "idle":
-      return "Pose engine idle / model not loaded / 0 bytes sent";
+      return "Pose engine idle / model not loaded / camera off";
     case "requesting":
-      return "Waiting on camera permission / 0 bytes sent";
+      return "Waiting on camera permission";
     case "loading":
       return t.modelBytes
         ? `Loading pose model ${mb(t.modelLoaded)} / ${mb(t.modelBytes)}`
@@ -113,8 +121,8 @@ export function readout(t: Telemetry): string {
     case "live":
       return `Pose engine ${t.fps.toFixed(1)} fps / ${t.landmarks} landmarks / ${mb(
         t.modelBytes,
-      )} model / ${t.requestsSinceLive} requests / ${t.bytesSent} bytes sent`;
+      )} model / ${t.requestsSinceLive} network requests since camera on`;
     case "error":
-      return "Pose engine stopped / 0 bytes sent";
+      return "Pose engine stopped / camera off";
   }
 }

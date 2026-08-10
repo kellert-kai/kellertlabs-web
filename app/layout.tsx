@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
+import { Analytics } from "@/components/analytics";
 import { SmoothScroll } from "@/components/motion";
 import { SiteFooter, SiteNav } from "@/components/site-chrome";
 import { fontVariables } from "@/app/fonts";
@@ -79,7 +79,7 @@ export default function RootLayout({
           <div className="mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)]">
             <SiteFooter />
           </div>
-        <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   );
