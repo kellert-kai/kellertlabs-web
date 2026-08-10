@@ -5,6 +5,7 @@ import { SpecimenPlate } from "@/components/specimen-plate";
 import { Vision } from "@/components/vision";
 import { VisionStatic } from "@/components/vision-static";
 import { PoseSvg } from "@/components/pose-svg";
+import { FIGURE_FILL } from "@/lib/hero-layout";
 import { ACN, REGISTERED_ON } from "@/lib/site";
 import { REGISTER, SHIPPING_COUNT } from "@/lib/register";
 
@@ -14,15 +15,24 @@ export default function Home() {
   return (
     <main id="main">
       {/* ------------------------------------------------------------------
-          Hero. The figure is the protagonist and it overlaps the headline
-          rather than sitting beside it: boxing them into separate columns
-          shrinks both and makes the page look templated.
+          Hero. Two columns from lg: the headline and the camera controls stack
+          down the left seven, the figure stands in the right five. It used to
+          be one column with the figure absolutely positioned over the type,
+          which read as an art-directed overlap on a wide screen and as a stick
+          figure standing on the word PERFORMANCE everywhere else.
+
+          `content-center` is load-bearing. Without it the two left-hand rows
+          stretch to fill min-h-svh and the button drifts two hundred pixels
+          below the headline it belongs to.
       ------------------------------------------------------------------- */}
-      <section className={`relative flex min-h-svh flex-col justify-center py-24 ${SHELL}`}>
-        <LedgerRule
-          fact={`1 studio · ${REGISTER.length} lines · ${SHIPPING_COUNT} shipping`}
-          className="pb-[clamp(24px,4vh,56px)]"
-        />
+      <section
+        className={`relative grid min-h-svh content-center items-center gap-x-10 gap-y-[clamp(28px,5vh,64px)] py-24 lg:grid-cols-12 ${SHELL}`}
+      >
+        <div className="lg:col-start-1 lg:col-span-7 lg:row-start-1">
+          <LedgerRule
+            fact={`1 studio · ${REGISTER.length} lines · ${SHIPPING_COUNT} shipping`}
+            className="pb-[clamp(24px,4vh,56px)]"
+          />
 
         {/*
           The LCP element. Server-rendered at full opacity with no entrance
@@ -31,23 +41,24 @@ export default function Home() {
           animation delay. That is the most common way animated marketing sites
           quietly fail LCP.
         */}
-        <h1 className="type-display-1 relative z-10 text-chalk">
-          A research
-          <br />
-          studio for
-          <br />
-          human
-          <br />
-          performance
-        </h1>
+          <h1 className="type-display-1 text-chalk">
+            A research
+            <br />
+            studio for
+            <br />
+            human
+            <br />
+            performance
+          </h1>
+        </div>
 
         {/*
-          One figure instance, positioning itself: below md a band under the
-          headline, from md up absolute over the headline's trailing edge. It
-          also emits the camera controls in normal flow, which is why it is not
-          wrapped in a positioned box here.
+          The figure places itself into the grid's right-hand column and emits
+          the camera controls into the cell under the headline, which is why it
+          is not wrapped in a box here. Its geometry lives in lib/hero-layout.ts,
+          shared with the canvas and the lazy placeholder.
         */}
-        <HeroFigureLazy placeholder={<PoseSvg className="absolute inset-0 h-full w-full" />} />
+        <HeroFigureLazy placeholder={<PoseSvg className={FIGURE_FILL} />} />
       </section>
 
       {/* ------------------------------------------------------------------

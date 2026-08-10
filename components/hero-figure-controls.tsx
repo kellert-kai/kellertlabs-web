@@ -15,12 +15,14 @@ import { readout, subscribe, telemetry, type EngineState } from "@/lib/pose/tele
 export function HeroFigureControls({
   state,
   failure,
+  coach,
   onRequest,
   onStop,
   onDismissError,
 }: {
   state: EngineState;
   failure: CameraFailure | null;
+  coach: string | null;
   onRequest: () => void;
   onStop: () => void;
   onDismissError: () => void;
@@ -128,6 +130,17 @@ export function HeroFigureControls({
         ref={statusRef}
         className={`type-data ${live ? "text-live" : "text-chalk-3"} transition-colors duration-200`}
       />
+
+      {/*
+        Framing coaching, "step back, I cannot see your feet". It used to sit
+        over the canvas, which put it inside an aria-hidden container, so the
+        one message on the page that tells you how to make the thing work was
+        the one message a screen reader never read out. It is not an aria-live
+        region: it flips as ankle visibility crosses a threshold and would
+        announce on every wobble. The status region below covers the
+        transitions that matter.
+      */}
+      {coach ? <p className="type-ledger text-chalk-3">{coach}</p> : null}
 
       {failure ? (
         <div role="alert" className="max-w-[38ch] border-l border-line pl-4">

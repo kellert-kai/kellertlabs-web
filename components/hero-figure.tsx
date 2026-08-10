@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 import { HeroFigureControls } from "@/components/hero-figure-controls";
 import { PoseConsentDialog } from "@/components/pose-consent-dialog";
+import { FIGURE_BOX, FIGURE_FILL } from "@/lib/hero-layout";
 import { composedStillFrame, createAutonomousPlayer } from "@/lib/pose/autonomous";
 import {
   CAMERA_SUPPORT_SSR,
@@ -287,42 +288,34 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
   return (
     <>
       {/*
-        The figure box positions itself rather than being wrapped by the page.
-        That is what lets one component put the canvas in the hero's negative
-        space on the right while its controls sit in normal flow under the
-        headline. Wrapped from outside, the controls were trapped inside the
-        absolutely positioned box and rendered against the right edge.
+        This component emits two separate boxes into two different grid cells,
+        the canvas on the right and the controls under the headline, which is
+        why it places itself rather than being wrapped by the page. FIGURE_BOX
+        carries the geometry and the reasoning behind it.
       */}
-      <div
-        className="pointer-events-none relative mt-10 aspect-3/4 w-full md:absolute md:right-[clamp(20px,4.5vw,88px)] md:top-1/2 md:mt-0 md:aspect-2/3 md:w-[30%] md:max-w-[400px] md:-translate-y-1/2"
-        aria-hidden="true"
-      >
-      <canvas
-        ref={canvasRef}
-        // Decorative. A blind user gains nothing from a described stick figure,
-        // and verbose alt text here would be noise. The BUTTON is the
-        // accessible surface, and it carries a real name and a live status.
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full"
-      />
+      <div className={FIGURE_BOX} aria-hidden="true">
+        <canvas
+          ref={canvasRef}
+          // Decorative. A blind user gains nothing from a described stick
+          // figure, and verbose alt text here would be noise. The BUTTON is the
+          // accessible surface, and it carries a real name and a live status.
+          aria-hidden="true"
+          className={FIGURE_FILL}
+        />
 
-      {/* Never shown. Every competitor overlays a skeleton on your webcam feed;
-          showing only the figure means the visitor can see their face is not on
-          screen, which is a stronger privacy signal than any sentence. */}
-      <video ref={videoRef} className="hidden" playsInline muted aria-hidden="true" />
-
-      {coach ? (
-        <p className="type-ledger pointer-events-none absolute inset-x-0 bottom-3 text-center text-chalk-3">
-          {coach}
-        </p>
-      ) : null}
+        {/* Never shown. Every competitor overlays a skeleton on your webcam
+            feed; showing only the figure means the visitor can see their face
+            is not on screen, which is a stronger privacy signal than any
+            sentence. */}
+        <video ref={videoRef} className="hidden" playsInline muted aria-hidden="true" />
       </div>
 
       {supported ? (
-        <div className="relative z-30">
+        <div className="relative z-30 lg:col-start-1 lg:col-span-7 lg:row-start-2">
           <HeroFigureControls
             state={state}
             failure={failure}
+            coach={coach}
             onRequest={() => setDialogOpen(true)}
             onStop={() => teardown("user")}
             onDismissError={() => {
@@ -332,7 +325,7 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
           />
         </div>
       ) : support.failure ? (
-        <div className="relative z-30 mt-8 max-w-[38ch] border-l border-line pl-4">
+        <div className="relative z-30 mt-8 max-w-[38ch] border-l border-line pl-4 lg:col-start-1 lg:col-span-7 lg:row-start-2">
           <p className="type-label text-chalk">{support.failure.title}</p>
           <p className="type-body mt-2">{support.failure.body}</p>
         </div>

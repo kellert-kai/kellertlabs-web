@@ -189,15 +189,10 @@ body {
   text-wrap: nowrap;
 }
 
+/* Below lg the hero stacks and the headline is full-bleed.
+     vw 9.5 -> at a 320px viewport, 30.4px x 9.16em = 278px, inside the 280px
+     measure. 9.6vw overran it by 1px. */
 .type-display-1 {
-  /* Always full container width, so one function covers every breakpoint.
-     Both ends are bounded by the same 9.16em binding line:
-       cap  9.1rem  -> 145.6px x 9.16 = 1334px, inside the 1336px shell that
-                       remains once the 1512 max-width meets 88px padding.
-                       9.3rem overran it by 24px at 1920 and could not re-wrap.
-       vw   9.5vw   -> at 320px viewport, 30.4px x 9.16 = 278px, inside the
-                       280px measure. 9.6vw overran it by 1px.
-       floor 1.75rem stays below the vw term so the vw term always governs. */
   font-size: clamp(1.75rem, 9.5vw, 9.1rem);
   line-height: 0.84;
   /* -0.04em is the floor and reads tight at this size. -0.035 holds the mass
@@ -214,10 +209,15 @@ body {
   font-variation-settings: "wght" 620, "wdth" 114;
 }
 
-/* From lg it moves into a 7 of 12 column, which is NARROWER than the full width
-   it had at 1023px. The available width steps down at this breakpoint, so no
-   single vw function can serve both sides of it. */
+/* From lg BOTH display sizes move into a 7 of 12 column, which is narrower than
+   the full width they had at 1023px. The available width steps DOWN at this
+   breakpoint, so no single vw function can serve both sides of it.
+   Solved against the same binding lines: 9.16em for display-1, 11.81em for
+   display-2, against a 7-column measure of 527px at 1024 and 763px at 1512. */
 @media (min-width: 64rem) {
+  .type-display-1 {
+    font-size: clamp(1.75rem, 5.5vw, 5.1rem);
+  }
   .type-display-2 {
     font-size: clamp(1.45rem, 4.3vw, 3.9rem);
   }
