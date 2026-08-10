@@ -188,3 +188,15 @@ Panel layout at cutover time:
   'Custom records'                    5 records, ALL mail        LEAVE
     TXT google._domainkey (DKIM), TXT @ (google-site-verification),
     MX @ 1 smtp.google.com, TXT _dmarc (DMARC), TXT @ (SPF)
+
+=== CUTOVER COMPLETED 2026-08-10T08:42:31Z ===
+Apex A      -> 64.29.17.1, 216.198.79.1   (Vercel, project-specific)
+www CNAME   -> 29ffce6df3ef5c7d.vercel-dns-017.com
+HTTPS RR    -> removed with the preset
+Mail        -> MX, SPF, DKIM, DMARC all verified unchanged at 8.8.8.8 and 1.1.1.1
+DNSSEC      -> ad flag present at both, DS unchanged at the registry
+Nameservers -> unchanged at Squarespace, as designed
+
+Note: the 'Squarespace Defaults' preset was removed automatically by
+Squarespace when the conflicting A and CNAME records were added, rather
+than by an explicit delete. Same end state, one fewer destructive click.
