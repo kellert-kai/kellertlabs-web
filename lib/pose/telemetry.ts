@@ -17,6 +17,22 @@ export type EngineState = "idle" | "requesting" | "loading" | "live" | "error";
 
 export type Telemetry = {
   state: EngineState;
+  /**
+   * Which backend the landmarker actually got. Null until one is created.
+   *
+   * On screen because the GPU to CPU fallback is silent: some drivers and every
+   * virtualised GPU fail only at landmarker creation, we quietly retry on CPU,
+   * and the session then costs 50 to 70 ms an inference instead of 8 to 15. A
+   * page with no delegate readout makes that indistinguishable from a healthy
+   * one, which is exactly the state a laggy report arrives in with nothing to
+   * look at.
+   */
+  delegate: "gpu" | "cpu" | null;
+  /**
+   * Rolling mean cost of the last 30 inferences, in milliseconds. Written a few
+   * times a second, never per frame: it is read by a 4Hz painter.
+   */
+  inferenceMs: number;
   /** Smoothed inference rate. Zero unless live. */
   fps: number;
   /** Landmarks the model emits. Constant, but it is a fact worth stating. */
@@ -40,6 +56,8 @@ export type Telemetry = {
 
 export const telemetry: Telemetry = {
   state: "idle",
+  delegate: null,
+  inferenceMs: 0,
   fps: 0,
   landmarks: 33,
   modelBytes: 0,
@@ -106,7 +124,19 @@ export function setState(state: EngineState) {
   notify();
 }
 
-/** Human-readable readout, shared by the telemetry strip and the status line. */
+/**
+ * Human-readable readout, shared by the telemetry strip and the status line.
+ *
+ * The live branch is the only one written as an instrument panel: uppercase,
+ * middle dots, no sentence around it. That is not decoration, it is the same
+ * distinction the palette makes. Every other state is the page TALKING about
+ * the engine, and talk is set in sentences; the live line is the engine
+ * REPORTING, and every field in it is a measured number that a reader can check
+ * against their own machine.
+ *
+ * It leads with the delegate and the inference cost because those are the two
+ * facts that explain a session that feels wrong, and both were invisible.
+ */
 export function readout(t: Telemetry): string {
   const mb = (n: number) => `${(n / 1_048_576).toFixed(1)} MB`;
   switch (t.state) {
@@ -118,12 +148,25 @@ export function readout(t: Telemetry): string {
       return t.modelBytes
         ? `Loading pose model ${mb(t.modelLoaded)} / ${mb(t.modelBytes)}`
         : "Loading pose model";
-    case "live":
-      return `Pose engine ${t.fps.toFixed(1)} fps / ${t.landmarks} landmarks / ${mb(
-        t.modelBytes,
-      )} model / ${t.requestsSinceLive} network ${
-        t.requestsSinceLive === 1 ? "request" : "requests"
-      } since camera on`;
+    case "live": {
+      const parts: string[] = [];
+      if (t.delegate) parts.push(t.delegate.toUpperCase());
+      // Suppressed rather than shown as zero for the ~100ms between the loop
+      // starting and the first inference that is not a warm-up frame. A readout
+      // that says 0 MS is worse than one that has not got there yet.
+      if (t.inferenceMs > 0) parts.push(`${Math.round(t.inferenceMs)} MS`);
+      parts.push(`${t.fps.toFixed(1)} FPS`);
+      parts.push(`${t.landmarks} LANDMARKS`);
+      // "SINCE CAMERA ON" stays in full. The number is the site's central
+      // promise made checkable, and a bare count answers neither "of what" nor
+      // "since when", which is most of what makes it checkable.
+      parts.push(
+        `${t.requestsSinceLive} NETWORK ${
+          t.requestsSinceLive === 1 ? "REQUEST" : "REQUESTS"
+        } SINCE CAMERA ON`,
+      );
+      return parts.join(" · ");
+    }
     case "error":
       return "Pose engine stopped / camera off";
   }

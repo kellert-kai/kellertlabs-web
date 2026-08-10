@@ -27,12 +27,23 @@ const MODEL_PATH = `/pose/${ASSET_VERSION}/models/pose_landmarker_lite.task`;
 const MAX_SESSION_MS = 3 * 60_000;
 const IDLE_NO_POSE_MS = 45_000;
 const HIDDEN_MS = 60_000;
+/**
+ * Scrolled past the hero, tab still in front. Same minute as HIDDEN_MS: a
+ * camera light that stays on while the visitor reads the Register is the same
+ * broken promise as one that stays on while they read their email.
+ */
+const OFFSCREEN_MS = 60_000;
+
+/** Coach hysteresis. Below to be called lost, above to be called found again. */
+const VIS_LOST_BELOW = 0.45;
+const VIS_FOUND_ABOVE = 0.55;
 
 export type StopReason =
   | "user"
   | "timeout"
   | "idle"
   | "hidden"
+  | "offscreen"
   | "too-slow"
   | "stream-ended";
 
@@ -43,10 +54,24 @@ export type PoseEngine = {
    */
   sample(out: Frame): boolean;
   stop(reason?: StopReason): void;
+  /**
+   * Pause inference without touching the stream.
+   *
+   * The video keeps decoding, which is cheap and keeps media time monotonic;
+   * what stops is the wasm call, which is the entire cost. Called from the
+   * hero's IntersectionObserver, so scrolling past the figure stops paying for
+   * it.
+   */
+  setVisible(visible: boolean): void;
   /** Detections per second, smoothed. */
   readonly fps: number;
   /** True once at least one pose has been seen. */
   readonly hasPose: boolean;
+  /**
+   * Bumped once per accepted detection. A render loop can compare it against
+   * the value it last drew and skip a frame that provably cannot have changed.
+   */
+  readonly generation: number;
 };
 
 export type EngineOptions = {
@@ -123,10 +148,17 @@ export async function startEngine({
   let landmarker: Awaited<ReturnType<typeof create>>;
   try {
     landmarker = await create("GPU");
+    telemetry.delegate = "gpu";
   } catch {
     // Some drivers and virtualised GPUs fail only at creation time. CPU is
     // slower but correct, and the watchdog below will notice if it is too slow.
+    //
+    // This fallback used to be entirely silent, which meant a 50-70ms CPU
+    // session and a 10ms GPU one looked identical from the page. It is published
+    // now: the readout leads with the delegate precisely so that "it feels
+    // laggy" can be answered by reading the line instead of guessing.
     landmarker = await create("CPU");
+    telemetry.delegate = "cpu";
   }
 
   // ---- 4. Video ----
@@ -140,6 +172,12 @@ export async function startEngine({
        fatal because requestVideoFrameCallback still fires once frames arrive. */
   }
 
+  // What the camera ACTUALLY delivers, which is very often not what was asked
+  // for: CAMERA_CONSTRAINTS requests an ideal 24fps and every Mac camera hands
+  // back 30 anyway, because `ideal` is a preference and the hardware has modes.
+  // The pacing below is built on this number rather than on the request.
+  const streamFps = stream.getVideoTracks()[0]?.getSettings().frameRate || 30;
+
   // ---- 5. State ----
   const filter = createPoseFilter();
   const bones = createBoneConstraint();
@@ -152,6 +190,7 @@ export async function startEngine({
   let prevAt = 0;
   let nextAt = 0;
   let hasPose = false;
+  let generation = 0;
 
   let fps = 0;
   let lastMediaTime = -1;
@@ -162,11 +201,55 @@ export async function startEngine({
   // given a 6fps slideshow and left to conclude the site is broken.
   let targetFps = 24;
   const costs: number[] = [];
-  let slowSince = 0;
+  let slowSince = 0; // mean > 70ms, running toward a stop
+  let fastSince = 0; // mean < 30ms while stepped down, running toward a restore
+  let steppedDown = false;
+  let inferenceReportedAt = 0;
+
+  /**
+   * How many camera frames to skip between inferences.
+   *
+   * An INTEGER divisor on real frame callbacks, deliberately, replacing a
+   * wall-clock gate of `now - lastDetectAt < 1000/targetFps - 1`. That gate
+   * aliased: the camera delivers 30fps, the gate asked for one detection every
+   * 40.67ms, and 33.3ms is short of it, so every second frame was rejected and
+   * inference collapsed to 15Hz with 33ms of jitter on top. Nothing in the
+   * render path can hide a beat that arrives at 15Hz and unevenly.
+   *
+   * A divisor cannot alias, because it is counted in the same units the frames
+   * arrive in. 30fps at a 24fps target gives divisor 1, so we simply take all
+   * 30, which is better than the target rather than worse than it; a step-down
+   * to 15 gives divisor 2, which is exactly 15Hz and evenly spaced.
+   *
+   * The rounding means the step-down is a no-op on a camera slower than 22fps,
+   * where the only honest alternatives are the whole rate or half of it and
+   * half is already below the target. Those sessions are covered by the stop
+   * rule instead, which is the correct answer for a device that cannot manage
+   * 20Hz on a stream that only offers 20.
+   */
+  let divisor = 1;
+  const recomputeDivisor = () => {
+    divisor = Math.max(1, Math.round(streamFps / targetFps));
+  };
+  recomputeDivisor();
 
   const startedAt = performance.now();
   let lastPoseAt = performance.now();
   let hiddenSince = 0;
+  let visibleToUser = true;
+  let offscreenSince = 0;
+
+  // Framing coach state. The message is a string, and React is told about it
+  // only when the string changes, never on every detection.
+  let coachMessage: string | null = null;
+  let headSeen = true;
+  let feetSeen = true;
+
+  function emitCoach(message: string | null) {
+    if (message === coachMessage) return;
+    coachMessage = message;
+    onCoach(message);
+  }
 
   const framesToDiscard = { left: 3 };
 
@@ -207,12 +290,26 @@ export async function startEngine({
     }
 
     lastPoseAt = now;
+    generation++;
     void worldOk;
 
     // Framing coach. Only two messages, both actionable.
-    const feetSeen = next.vis[27] > 0.5 || next.vis[28] > 0.5;
-    const headSeen = next.vis[0] > 0.5;
-    onCoach(!headSeen ? "Move into frame" : !feetSeen ? "Step back, I cannot see your feet" : null);
+    //
+    // Hysteresis, because visibility is a noisy analogue signal and a bare
+    // threshold on it is a state machine with no memory. An ankle sitting near
+    // 0.5, which is exactly where an ankle sits when you are standing at the
+    // edge of frame, flipped the message on and off at the detection rate: up
+    // to 24 React re-renders a second of the hero subtree, on the same main
+    // thread as the wasm. A landmark now has to fall below 0.45 to be called
+    // lost and climb past 0.55 to be called found, so the message changes when
+    // the framing changes rather than when the noise does.
+    const headVis = next.vis[0];
+    const feetVis = Math.max(next.vis[27], next.vis[28]);
+    headSeen = headSeen ? headVis >= VIS_LOST_BELOW : headVis > VIS_FOUND_ABOVE;
+    feetSeen = feetSeen ? feetVis >= VIS_LOST_BELOW : feetVis > VIS_FOUND_ABOVE;
+    emitCoach(
+      !headSeen ? "Move into frame" : !feetSeen ? "Step back, I cannot see your feet" : null,
+    );
   }
 
   function detect(mediaTimeSeconds: number) {
@@ -242,19 +339,75 @@ export async function startEngine({
 
     costs.push(cost);
     if (costs.length > 60) costs.shift();
+
+    const now = performance.now();
+
+    // Published cost, from the last 30 inferences, at most four times a second.
+    // The consumer is a 4Hz painter, so writing this per frame would be 26
+    // wasted writes out of every 30.
+    if (now - inferenceReportedAt > 250) {
+      inferenceReportedAt = now;
+      const from = Math.max(0, costs.length - 30);
+      let sum = 0;
+      for (let i = from; i < costs.length; i++) sum += costs[i];
+      telemetry.inferenceMs = sum / (costs.length - from);
+    }
+
+    /*
+      Three INDEPENDENT rules, deliberately not a chain.
+
+      They were an if / else-if / else, which had the exact backwards effect:
+      a device whose mean cost was above 70ms went into the stop branch and was
+      therefore the one device that never received the 15fps step-down that
+      might have saved its session. Halving the ask is the cheapest thing we can
+      try, so it now runs for every struggling device including the worst ones,
+      and the stop timer runs alongside it rather than instead of it.
+
+      The step-down is also a loan rather than a ratchet now. It was permanent,
+      so one transient spike (a background tab compiling shaders, a thermal
+      blip, another app grabbing the GPU for a second) cost the visitor half
+      their frame rate for the remaining three minutes.
+    */
     if (costs.length === 60) {
-      const mean = costs.reduce((a, b) => a + b, 0) / costs.length;
+      let sum = 0;
+      for (let i = 0; i < 60; i++) sum += costs[i];
+      const mean = sum / 60;
+
+      // 1. Hopeless. Three seconds of >70ms is not worth watching at any rate.
       if (mean > 70) {
-        if (!slowSince) slowSince = performance.now();
-        if (performance.now() - slowSince > 3000) {
+        if (!slowSince) slowSince = now;
+        if (now - slowSince > 3000) {
           stop("too-slow");
           return;
         }
-      } else if (mean > 40) {
-        targetFps = 15;
-        slowSince = 0;
       } else {
         slowSince = 0;
+      }
+
+      // 2. Struggling. Halve the ask and re-derive the divisor from it.
+      if (mean > 40 && !steppedDown) {
+        steppedDown = true;
+        targetFps = 15;
+        recomputeDivisor();
+        fastSince = 0;
+      }
+
+      // 3. Recovered. Five seconds of headroom buys the frame rate back. The
+      //    window still holds pre-step-down samples for its first 60 detections
+      //    after the change, which is under four seconds at 15Hz, so the hold
+      //    is longer than the window's own memory on purpose.
+      if (steppedDown) {
+        if (mean < 30) {
+          if (!fastSince) fastSince = now;
+          if (now - fastSince > 5000) {
+            steppedDown = false;
+            targetFps = 24;
+            recomputeDivisor();
+            fastSince = 0;
+          }
+        } else {
+          fastSince = 0;
+        }
       }
     }
 
@@ -282,12 +435,21 @@ export async function startEngine({
   const v = video as VideoWithRVFC;
   let rvfcHandle = 0;
   let rafHandle = 0;
-  let lastDetectAt = 0;
+  let frameTick = 0;
 
-  const throttled = (mediaTime: number) => {
-    const now = performance.now();
-    if (now - lastDetectAt < 1000 / targetFps - 1) return;
-    lastDetectAt = now;
+  /**
+   * One camera frame arrived. Run inference on every `divisor`-th one.
+   *
+   * Counting frames rather than milliseconds is the whole fix: there is no
+   * clock here to beat against the camera's, so there is nothing to alias.
+   */
+  const paced = (mediaTime: number) => {
+    // Scrolled away. The video element keeps decoding, which is cheap and keeps
+    // media time monotonic; the wasm call, which is all of the cost, does not
+    // happen.
+    if (!visibleToUser) return;
+    if (++frameTick < divisor) return;
+    frameTick = 0;
     detect(mediaTime);
   };
 
@@ -295,18 +457,20 @@ export async function startEngine({
     const onVideoFrame = (_now: number, meta: { mediaTime: number }) => {
       if (stopped) return;
       rvfcHandle = v.requestVideoFrameCallback!(onVideoFrame);
-      throttled(meta.mediaTime);
+      paced(meta.mediaTime);
     };
     rvfcHandle = v.requestVideoFrameCallback(onVideoFrame);
   } else {
     // Firefox had no rVFC for a long time. currentTime is a coarser clock but
-    // it is monotonic, which is the only hard requirement.
+    // it is monotonic, which is the only hard requirement. The currentTime
+    // comparison is the frame-arrival edge, so the same integer divisor applies
+    // to exactly the same thing it does above: decoded camera frames.
     const onRaf = () => {
       if (stopped) return;
       rafHandle = requestAnimationFrame(onRaf);
       if (video.currentTime === lastMediaTime) return;
       lastMediaTime = video.currentTime;
-      throttled(video.currentTime);
+      paced(video.currentTime);
     };
     rafHandle = requestAnimationFrame(onRaf);
   }
@@ -335,14 +499,26 @@ export async function startEngine({
     if (stopped) return;
     const now = performance.now();
     if (now - startedAt > MAX_SESSION_MS) return stop("timeout");
+    if (hiddenSince && now - hiddenSince > HIDDEN_MS) return stop("hidden");
+    if (!stream.active) return stop("stream-ended");
+
+    // Off screen. Everything below this point asks a question about the person
+    // in front of the camera, and none of it can be answered while we are not
+    // looking: inference is paused, so "no pose was found" is a statement about
+    // us rather than about them. Letting the idle timer accrue here landed a
+    // scroll to the Register as "Nobody there", which is both wrong and rude.
+    if (!visibleToUser) {
+      lastPoseAt = now;
+      if (offscreenSince && now - offscreenSince > OFFSCREEN_MS) return stop("offscreen");
+      return;
+    }
+
     if (hasPose && now - lastPoseAt > IDLE_NO_POSE_MS) return stop("idle");
     // Nothing found yet: say so, rather than showing a live camera and a
     // figure that is inexplicably still moving on its own.
     if (!hasPose && now - startedAt > 2500) {
-      onCoach("Step into frame so the camera can see you");
+      emitCoach("Step into frame so the camera can see you");
     }
-    if (hiddenSince && now - hiddenSince > HIDDEN_MS) return stop("hidden");
-    if (!stream.active) return stop("stream-ended");
   }, 1000);
 
   function stop(reason: StopReason = "user") {
@@ -360,7 +536,12 @@ export async function startEngine({
     video.srcObject = null;
     stopNetworkWatch();
     telemetry.fps = 0;
-    onCoach(null);
+    // These three describe a RUNNING session. Leaving the last one's delegate
+    // and cost sitting in the store would put stale numbers behind an idle
+    // readout the moment anything else chose to render them.
+    telemetry.inferenceMs = 0;
+    telemetry.delegate = null;
+    emitCoach(null);
     if (reason !== "user") onAutoStop(reason);
   }
 
@@ -375,11 +556,23 @@ export async function startEngine({
       return true;
     },
     stop,
+    setVisible(next: boolean) {
+      if (next === visibleToUser) return;
+      visibleToUser = next;
+      offscreenSince = next ? 0 : performance.now();
+      // Coming back into view restarts the idle clock. It was paused, not
+      // running, so the alternative is a session that gets stopped for being
+      // idle a fraction of a second after the visitor scrolls back to it.
+      if (next) lastPoseAt = performance.now();
+    },
     get fps() {
       return fps;
     },
     get hasPose() {
       return hasPose;
+    },
+    get generation() {
+      return generation;
     },
   };
 }

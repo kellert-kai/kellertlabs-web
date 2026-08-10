@@ -80,10 +80,16 @@ export function PoseConsentDialog({
             The video never leaves your browser. No upload, no server, no recording.
           </Point>
           <Point>Everything runs in this tab. Close it and it is gone.</Point>
+          {/*
+            "of model" was under-counting by a third: the first activation
+            fetches the weights AND the wasm runtime that executes them, and the
+            wasm is 3.28 MB of the 8.3. The sentence names both, because the
+            number a visitor sees in their own network panel is the total.
+          */}
           <Point>
             {expensiveConnection
-              ? `We will download about ${modelBytesLabel} of model, and you appear to be on a slow or metered connection.`
-              : `We will download about ${modelBytesLabel} of model the first time.`}
+              ? `We will download about ${modelBytesLabel}, the pose model and the engine that runs it, and you appear to be on a slow or metered connection.`
+              : `We will download about ${modelBytesLabel} the first time, the pose model and the engine that runs it.`}
           </Point>
           {isIOS() ? <Point>iOS asks for permission every time you load the page.</Point> : null}
           {underpowered ? (

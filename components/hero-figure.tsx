@@ -44,6 +44,29 @@ const subscribeNever = () => () => {};
 const BLEND_MS = 600;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
+/**
+ * How long a fully live figure keeps redrawing after the last new detection.
+ *
+ * The trail's decay constant is 45ms, so by 250ms there is under half a percent
+ * of the previous frame left and the next canvas would be pixel-identical to
+ * this one. Past that point, with no new landmarks and nothing left to fade, a
+ * draw is a full-canvas composite that changes nothing.
+ */
+const TRAIL_TAIL_MS = 250;
+
+/**
+ * Draw cadence cap for the autonomous figure, in seconds.
+ *
+ * 1/80 rather than the 1/60 it is trying to enforce, deliberately. rAF hands
+ * back a dt that jitters either side of the refresh interval, so a threshold
+ * set at exactly 1/60 rejects about half the frames of a genuine 60Hz display
+ * and halves it to 30. A threshold comfortably below the interval it means to
+ * admit lets 60Hz through untouched, folds 120Hz to 60 and 144Hz to 72. The
+ * loop is authored at human speed and gains nothing from 120 draws a second,
+ * and every one of them is a full-canvas composite.
+ */
+const MIN_DRAW_DT = 1 / 80;
+
 export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -91,6 +114,15 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
   const engineRef = useRef<PoseEngine | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const blendRef = useRef({ from: 0, to: 0, startedAt: 0 });
+  /*
+    The render effect's gate check, exposed so the camera handler can run it the
+    instant the engine exists. Both things that need it happen in that one gap:
+    the engine has to be told whether the hero is on screen, and under reduced
+    motion the loop only starts at all once there is a live engine to drive it.
+    The store's "live" transition fires from inside startEngine, one microtask
+    before engineRef is assigned, so it cannot do either job on its own.
+  */
+  const syncRef = useRef<(() => void) | null>(null);
 
   const applyState = useCallback((next: EngineState) => setState(next), []);
 
@@ -111,6 +143,9 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
     let introStart = 0;
     let running = false;
     let loopTime = 0;
+    let drawAcc = 0;
+    let lastGeneration = -1;
+    let lastGenerationAt = 0;
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
@@ -123,8 +158,6 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
       loopTime += dt;
       if (!introStart) introStart = now;
 
-      player.sample(loopTime, idleFrame);
-
       // `blend` is 0 for pure autonomous, 1 for pure live. The figure BECOMES
       // the visitor over 600ms rather than cutting to them, which is a small
       // amount of code and most of what makes the moment feel expensive.
@@ -135,23 +168,62 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
           : Math.min(1, (now - b.startedAt) / BLEND_MS);
       const blend = b.from + (b.to - b.from) * easeOut(raw);
 
-      const engine = engineRef.current;
-      const haveLive = blend > 0 && engine ? engine.sample(liveFrame) : false;
+      // Asked as `hasPose` rather than by calling sample(): sample() writes 132
+      // floats, and at blend 0 nothing would ever read them.
+      const engine = blend > 0 ? engineRef.current : null;
+      const haveLive = engine !== null && engine.hasPose;
 
-      if (!haveLive || blend <= 0) {
+      if (engine && haveLive && blend >= 1) {
+        /*
+          Fully live. The autonomous rig is not touched here at all.
+
+          It used to be solved on every tick and then thrown away, because the
+          sample call sat above the branch: sixteen joint angles through the
+          whole kinematic chain, 120 times a second, producing a frame that the
+          very next line replaced with the camera's. Roughly 4000 dead
+          allocations a second underneath the wasm, which is a GC sawtooth in
+          exactly the place a GC sawtooth is most visible.
+        */
+        const generation = engine.generation;
+        if (generation !== lastGeneration) {
+          lastGeneration = generation;
+          lastGenerationAt = now;
+        } else if (now - lastGenerationAt > TRAIL_TAIL_MS) {
+          // No new detection, and the trail has finished decaying. The next
+          // canvas would be identical to this one, so do not paint it.
+          return;
+        }
+        engine.sample(liveFrame);
+        drawAcc = 0;
+        renderer.draw(liveFrame, { mode: "live", intro: 1, dt });
+        return;
+      }
+
+      // Idle, or crossing between the two. Capped near 60Hz, see MIN_DRAW_DT.
+      // Trail decay and the fit smoothing are both time-constant based, so
+      // handing them the accumulated dt makes a change of cadence invisible.
+      drawAcc += dt;
+      if (drawAcc < MIN_DRAW_DT) return;
+      const drawDt = drawAcc;
+      drawAcc = 0;
+
+      player.sample(loopTime, idleFrame);
+
+      if (!engine || !haveLive) {
         renderer.draw(idleFrame, {
           mode: "idle",
           intro: Math.min(1, (now - introStart) / 1400),
-          dt,
+          dt: drawDt,
         });
         return;
       }
 
+      engine.sample(liveFrame);
       lerpFrame(idleFrame, liveFrame, blend, outFrame);
       // Colour arrives with the movement: the site gains its only live colour
       // at the moment the visitor becomes the evidence.
       const mode: RenderMode = blend > 0.5 ? "live" : "idle";
-      renderer.draw(outFrame, { mode, intro: 1, dt });
+      renderer.draw(outFrame, { mode, intro: 1, dt: drawDt });
     };
 
     const start = () => {
@@ -172,29 +244,45 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
     renderer.resize();
     renderer.draw(idleFrame, { mode: "idle", intro: 1, dt: 0 });
 
-    // Under reduced motion that single composed frame is the whole render. A
-    // slowed loop is not the same thing as no motion. The camera button stays
-    // enabled: mirroring your own body is self-initiated motion, not the
-    // unrequested motion the preference targets.
-    if (renderer.reducedMotion) {
-      const onLive = () => {
-        if (telemetry.state === "live" && engineRef.current) start();
-      };
-      const poll = window.setInterval(onLive, 500);
-      return () => {
-        window.clearInterval(poll);
-        stop();
-        renderer.destroy();
-      };
-    }
-
-    // Two independent gates. BOTH must be open for the loop to run, and each is
-    // tracked separately: an earlier version restarted on `visibilitychange`
-    // without re-checking intersection, so returning to the tab would spin the
-    // loop with the figure scrolled far off screen.
+    // Gates. ALL of them must be open for the loop to run, and each is tracked
+    // separately: an earlier version restarted on `visibilitychange` without
+    // re-checking intersection, so returning to the tab would spin the loop
+    // with the figure scrolled far off screen.
     let onScreen = false;
     let visible = !document.hidden;
-    const sync = () => (onScreen && visible ? start() : stop());
+
+    const sync = () => {
+      // The engine is gated on the same two facts as the loop, and it is by far
+      // the more expensive of the two. Only drawing was gated before, so a
+      // visitor reading the Register was still paying for wasm inference on a
+      // figure a page and a half above them.
+      engineRef.current?.setVisible(onScreen && visible);
+
+      // Read live, not captured at mount, so toggling the OS setting takes
+      // effect immediately rather than at the next mount.
+      //
+      // Under reduced motion the single composed frame is the whole render: a
+      // slowed loop is not the same thing as no motion. The one exception is
+      // the visitor's own camera, which is self-initiated motion rather than
+      // the unrequested kind the preference targets. That made the loop's third
+      // gate, and it used to be a 500ms poll that nothing ever closed: the loop
+      // started when the camera went live and then ran forever, animating the
+      // autonomous figure at full rate for exactly the audience that asked for
+      // no animation.
+      const reduced = renderer.reducedMotion;
+      const want = onScreen && visible && (!reduced || telemetry.state === "live");
+      if (want) return start();
+
+      const wasRunning = running;
+      stop();
+      // Stopping mid-crossfade would freeze the canvas on a half blended pose,
+      // which under reduced motion is the only frame that visitor ever sees.
+      if (wasRunning && reduced) {
+        composedStillFrame(idleFrame);
+        renderer.draw(idleFrame, { mode: "idle", intro: 1, dt: 0 });
+      }
+    };
+    syncRef.current = sync;
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -212,9 +300,15 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
     };
     document.addEventListener("visibilitychange", onVis);
 
+    // State transitions rather than a poll. There are about five a session, and
+    // two of them (live, idle) are exactly the reduced-motion loop's edges.
+    const unsubscribe = subscribe(sync);
+
     return () => {
+      syncRef.current = null;
       stop();
       io.disconnect();
+      unsubscribe();
       document.removeEventListener("visibilitychange", onVis);
       renderer.destroy();
     };
@@ -246,7 +340,7 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
       // getUserMedia is the FIRST await in this handler, deliberately. A denial
       // then costs zero bytes, and iOS Safari still recognises the click as the
       // gesture that authorised it. Loading the model first, as most tutorials
-      // do, spends 9MB of someone's data before asking whether they wanted it.
+      // do, spends 8.3MB of someone's data before asking whether they wanted it.
       stream = await requestCamera();
     } catch (error) {
       setFailure(describeError(error));
@@ -276,7 +370,11 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
         },
       });
       engineRef.current = engine;
-      // startEngine flips to "live" itself once the inference loop is running.
+      // startEngine flips to "live" itself once the inference loop is running,
+      // which happens one microtask before this assignment. Re-running the gate
+      // check here is what hands the fresh engine its visibility, and what
+      // starts the loop for a reduced-motion visitor.
+      syncRef.current?.();
     } catch {
       stopStream(stream);
       streamRef.current = null;
@@ -344,7 +442,11 @@ export function HeroFigure({ placeholder }: { placeholder?: React.ReactNode }) {
         open={dialogOpen}
         onConfirm={onConfirm}
         onCancel={() => setDialogOpen(false)}
-        modelBytesLabel="9 MB"
+        // Measured over the wire on first activation: 5.05 MB of weights plus
+        // 3.28 MB of wasm, so 8.3 MB, not the 9 MB this used to claim. The
+        // dialog's sentence names both halves, because "of model" was only ever
+        // true of the smaller one.
+        modelBytesLabel="8 MB"
         expensiveConnection={hints.expensive}
         underpowered={hints.underpowered}
       />
@@ -370,6 +472,12 @@ const AUTO_STOP: Partial<Record<StopReason, CameraFailure>> = {
     kind: "unknown",
     title: "Camera turned off",
     body: "You left this tab for a minute, so the camera stopped.",
+    retryable: true,
+  },
+  offscreen: {
+    kind: "unknown",
+    title: "Camera turned off",
+    body: "You scrolled away, so the camera turned itself off.",
     retryable: true,
   },
   "too-slow": {

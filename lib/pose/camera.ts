@@ -9,8 +9,8 @@
  * The ordering rule that matters most lives in the caller, not here:
  * getUserMedia must be the FIRST await in the click handler. Denial then costs
  * zero bytes, and iOS Safari still recognises the user gesture. Every tutorial
- * downloads the model first, which spends 9MB of someone's data before asking
- * whether they wanted this.
+ * downloads the model first, which spends 8.3MB of someone's data (weights plus
+ * the wasm runtime) before asking whether they wanted this.
  */
 
 export type CameraFailure = {

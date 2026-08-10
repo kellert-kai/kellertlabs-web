@@ -24,16 +24,34 @@ import { BONES, N, type Frame } from "@/lib/pose/skeleton";
  * One-euro varies its cutoff with speed. Slow movement gets heavy smoothing,
  * fast movement gets almost none, so rest is steady and strikes are sharp.
  *
- * Parameters are in normalized units (landmarks are 0..1):
- *   minCutoff 1.0 Hz  smoothing at rest. Lower is calmer and laggier.
- *   beta      0.007   the one to tune. Raise toward 0.02 if a fast jab lags.
- *   dCutoff   1.0 Hz  smoothing of the speed estimate itself.
+ * DO THE UNITS BEFORE TOUCHING beta. This is where the lag came from.
+ *
+ * The cutoff is `minCutoff + beta * |speed|`, and speed here is in NORMALIZED
+ * units per second, because the landmarks are 0..1 across the frame. A hand
+ * crossing the whole frame in half a second moves at about 2 units/s. A hand
+ * that is merely gesturing is well under 1. So for the speed term to be worth
+ * anything, beta has to be large enough that multiplying it by a number around
+ * 1 to 3 moves the cutoff by WHOLE HERTZ.
+ *
+ * The value shipped first was 0.007, which is the figure the one-euro paper
+ * quotes for input measured in PIXELS, where speeds run to hundreds. At 0..1 it
+ * is roughly 100x too small: a full-speed jab raised the cutoff from 1.0 Hz to
+ * 1.014 Hz. Speed adaptation was therefore not merely weak, it was absent, and
+ * the filter was a fixed 1 Hz low-pass on every landmark, which is about 170 ms
+ * of lag on everything. That is the whole "SUPER LAGGY" complaint in one
+ * constant, and no amount of render work could have hidden it.
+ *
+ *   minCutoff 1.7 Hz  smoothing at rest (~95 ms). Lower is calmer and laggier.
+ *   beta      0.5     a 2 units/s hand now asks for 2.7 Hz, a fast one for 3+.
+ *   dCutoff   1.0 Hz  smoothing of the speed estimate itself. Its job is to
+ *                     keep a single noisy sample from spiking the cutoff, so it
+ *                     stays slow on purpose.
  */
 export type OneEuroParams = { minCutoff: number; beta: number; dCutoff: number };
 
 export const DEFAULT_ONE_EURO: OneEuroParams = {
-  minCutoff: 1.0,
-  beta: 0.007,
+  minCutoff: 1.7,
+  beta: 0.5,
   dCutoff: 1.0,
 };
 
@@ -62,11 +80,15 @@ export function createPoseFilter(params: OneEuroParams = DEFAULT_ONE_EURO) {
     /**
      * Filters `frame` in place.
      *
-     * `dt` MUST be the real interval between the two frames, taken from the
-     * video frame callback's media time. Assuming a constant 1/30 is the
-     * classic one-euro bug: webcam frame rate genuinely varies with light and
-     * load, so a fixed dt makes the filter behave differently on every machine
-     * and differently in a bright room than a dim one.
+     * `dt` MUST be the real interval between the two DETECTIONS, in seconds.
+     * The engine measures it as the gap between `performance.now()` at the
+     * previous accepted detection and at this one, which is deliberately not
+     * the video's media time: media time is the interval between camera FRAMES,
+     * and inference does not run on every frame. Assuming a constant 1/30 is
+     * the classic one-euro bug: both the webcam's frame rate (light, load) and
+     * our own detection rate (the frame divisor, the watchdog's step-down)
+     * genuinely vary, so a fixed dt makes the filter behave differently on
+     * every machine and differently in a bright room than a dim one.
      */
     apply(frame: Frame, dt: number) {
       if (dt <= 0) return;

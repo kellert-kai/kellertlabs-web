@@ -92,8 +92,42 @@ const HEAD_POINTS = new Set<number>([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 /** Below this confidence a landmark is not drawn at a confident weight. */
 const VIS_FLOOR = 0.5;
 
-/** Only the N fastest joints get a glow. shadowBlur is genuinely expensive. */
+/** Only the N fastest joints get a glow. A glow is not free even pre-rendered. */
 const MAX_GLOW_JOINTS = 6;
+
+/**
+ * The glow, pre-rendered once instead of blurred six times a frame.
+ *
+ * `shadowBlur` was the most expensive primitive in this file by a distance:
+ * every filled arc carrying one costs the compositor an offscreen surface and a
+ * real gaussian, and up to six of them landed per frame at display rate. The
+ * sprite below IS that gaussian, computed on a resize and then drawn with
+ * drawImage, which is a blit.
+ *
+ * The stops are derived rather than eyeballed, so the figure looks the same:
+ * canvas defines shadowBlur as two sigma, so a blur of 3.5r is sigma = 1.75r,
+ * and the blurred image of a disc of radius r is very close to a gaussian of
+ * that sigma with peak alpha r^2 / (2 sigma^2) = 0.163. Each stop below is
+ * exp(-d^2 / 2 sigma^2) scaled by that peak, sampled across a sprite of radius
+ * 5r, which is where the tail has fallen under half a percent.
+ */
+const GLOW_SPRITE_SCALE = 5;
+const GLOW_STOPS: ReadonlyArray<readonly [number, number]> = [
+  [0, 0.163],
+  [0.15, 0.149],
+  [0.3, 0.113],
+  [0.45, 0.071],
+  [0.6, 0.037],
+  [0.75, 0.016],
+  [0.9, 0.006],
+  [1, 0],
+];
+
+/** Palette entries are literal 6-digit hex, so this parse cannot be surprised. */
+function withAlpha(hex: string, a: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
 export type Renderer = {
   draw(frame: Frame, opts: DrawOptions): void;
@@ -109,6 +143,38 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 
   let cssW = 0;
   let cssH = 0;
+  let dpr = 1;
+
+  /*
+    Per-frame allocation is a bug in this file, not a style preference: the
+    canvas loop runs at display rate on the same thread as wasm inference, and
+    a GC pause there is a visibly dropped frame. Everything the draw needs is
+    allocated once, here.
+  */
+  // Scratch for mid(), which writes into a caller-owned tuple precisely so the
+  // caller can own one. Three call sites were handing it a fresh `[0, 0]`.
+  const midA: [number, number] = [0, 0];
+  const midB: [number, number] = [0, 0];
+  // Fixed-size selection buffer for the glow cut, holding the largest few
+  // velocities in descending order. The previous line copied all 33 into a new
+  // array and sorted it, to read ONE element off the result.
+  const topVel = new Float32Array(MAX_GLOW_JOINTS + 1);
+  const TOP_LAST = MAX_GLOW_JOINTS;
+
+  // Ground gradient, cached. Its endpoints are the pelvis, which drifts by a
+  // fraction of a pixel per frame, so it was a fresh CanvasGradient plus four
+  // colour stops every frame to draw one hairline. Rebuilt only once the span
+  // has actually moved: both ends of this gradient are transparent, so a
+  // pixel and a half of slack between the anchor and the line is invisible.
+  let groundGrad: CanvasGradient | null = null;
+  let groundGradX = 0;
+  let groundGradHalf = 0;
+  let groundGradColour = "";
+
+  // The pre-rendered glow, and what it was built for.
+  let glowCanvas: HTMLCanvasElement | null = null;
+  let glowRadius = 0;
+  let glowColour = "";
 
   // Smoothed fit transform. Recomputing the figure's bounding box every frame
   // and fitting it exactly would make the figure "breathe" as limbs extend, so
@@ -157,7 +223,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     // ask the GPU for four times the fill rate. Lifted from the sibling's
     // interactive-grid.tsx, which learned this the expensive way.
     const budget = Math.sqrt(8_000_000 / (cssW * cssH));
-    const dpr = Math.max(0.67, Math.min(window.devicePixelRatio || 1, budget, 2));
+    dpr = Math.max(0.67, Math.min(window.devicePixelRatio || 1, budget, 2));
     const bw = Math.round(cssW * dpr);
     const bh = Math.round(cssH * dpr);
 
@@ -180,6 +246,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     fitInit = false;
     hasPrev = false; // pixel-space velocities are meaningless across a resize
+    groundGrad = null; // its endpoints are about to move a long way
+    glowCanvas = null; // the sprite is rendered at device pixels for crispness
 
     // dt 0 so the fit snaps to the new geometry rather than easing in from the
     // old one.
@@ -261,6 +329,40 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     return Math.max(0, v / VIS_FLOOR) ** 2;
   }
 
+  /**
+   * The glow sprite for a given joint radius and palette, built on demand.
+   *
+   * Rebuilt on a 10% radius drift rather than on any change at all: jointR
+   * tracks the SMOOTHED fit transform, so it moves continuously while the
+   * figure does, and rebuilding on every change would only move the cost from
+   * shadowBlur to createRadialGradient. A soft halo drawn a few percent off its
+   * ideal size is not a thing anyone can see; a gaussian per joint per frame is.
+   */
+  function glowSprite(jointR: number, colour: string): HTMLCanvasElement | null {
+    const wanted = jointR * GLOW_SPRITE_SCALE;
+    if (glowCanvas && glowColour === colour && Math.abs(wanted - glowRadius) <= glowRadius * 0.1) {
+      return glowCanvas;
+    }
+
+    const size = Math.max(2, Math.ceil(wanted * 2 * dpr));
+    const sprite = document.createElement("canvas");
+    sprite.width = size;
+    sprite.height = size;
+    const g = sprite.getContext("2d");
+    if (!g) return null;
+
+    const half = size / 2;
+    const grad = g.createRadialGradient(half, half, 0, half, half, half);
+    for (const [stop, a] of GLOW_STOPS) grad.addColorStop(stop, withAlpha(colour, a));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+
+    glowCanvas = sprite;
+    glowRadius = wanted;
+    glowColour = colour;
+    return sprite;
+  }
+
   function strokeBone(f: Frame, bone: Bone, width: number, alpha: number, progress: number) {
     const [a, b] = bone;
     const x1 = px(f, a);
@@ -329,7 +431,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     // --- Ground -------------------------------------------------------------
     // Without a ground plane the figure floats and instantly reads as a sticker.
     const groundY = Math.max(py(f, L.L_FOOT), py(f, L.R_FOOT), py(f, L.L_ANKLE), py(f, L.R_ANKLE));
-    const pelvis = mid(f, L.L_HIP, L.R_HIP, [0, 0]);
+    const pelvis = mid(f, L.L_HIP, L.R_HIP, midA);
     const pelvisX = pelvis[0] * fitScale + fitX;
 
     // A short segment centred under the figure, not a full-width rule. Drawn
@@ -337,13 +439,23 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     // canvas, which on this page is the headline.
     const groundHalf = figH * 0.5;
     const gy = Math.round(groundY) + 0.5;
-    const grad = ctx!.createLinearGradient(pelvisX - groundHalf, 0, pelvisX + groundHalf, 0);
-    grad.addColorStop(0, "transparent");
-    grad.addColorStop(0.25, pal.ground);
-    grad.addColorStop(0.75, pal.ground);
-    grad.addColorStop(1, "transparent");
+    if (
+      !groundGrad ||
+      groundGradColour !== pal.ground ||
+      Math.abs(pelvisX - groundGradX) > 1.5 ||
+      Math.abs(groundHalf - groundGradHalf) > 1.5
+    ) {
+      groundGrad = ctx!.createLinearGradient(pelvisX - groundHalf, 0, pelvisX + groundHalf, 0);
+      groundGrad.addColorStop(0, "transparent");
+      groundGrad.addColorStop(0.25, pal.ground);
+      groundGrad.addColorStop(0.75, pal.ground);
+      groundGrad.addColorStop(1, "transparent");
+      groundGradX = pelvisX;
+      groundGradHalf = groundHalf;
+      groundGradColour = pal.ground;
+    }
     ctx!.globalAlpha = 1;
-    ctx!.strokeStyle = grad;
+    ctx!.strokeStyle = groundGrad;
     ctx!.lineWidth = 1;
     ctx!.beginPath();
     ctx!.moveTo(pelvisX - groundHalf, gy);
@@ -410,7 +522,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     if (headP > 0 && f.vis[L.NOSE] > 0.2) {
       const earSpan = dist(f, L.L_EAR, L.R_EAR) * fitScale;
       const r = Math.max(jointR * 1.6, (earSpan || figH * 0.14) * 0.72);
-      const c = mid(f, L.L_EAR, L.R_EAR, [0, 0]);
+      const c = mid(f, L.L_EAR, L.R_EAR, midA);
       const hx = (c[0] || f.xy[L.NOSE * 2]) * fitScale + fitX;
       const hy = (c[1] || f.xy[L.NOSE * 2 + 1]) * fitScale + fitY;
       const tilt = Math.atan2(
@@ -419,7 +531,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       );
 
       // Neck, from the shoulder midpoint up to the head.
-      const neck = mid(f, L.L_SHOULDER, L.R_SHOULDER, [0, 0]);
+      const neck = mid(f, L.L_SHOULDER, L.R_SHOULDER, midB);
       ctx!.globalAlpha = 0.9 * headP;
       ctx!.lineWidth = lineW;
       ctx!.beginPath();
@@ -443,11 +555,28 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     // --- Joints -------------------------------------------------------------
     // Glow is restricted to the fastest few joints. Velocity-driven emphasis is
     // what makes the figure feel alive; glowing all 33 looks like a Christmas
-    // tree and costs real frame time (shadowBlur is expensive).
+    // tree and costs real frame time.
+    //
+    // The cut is the (MAX_GLOW_JOINTS + 1)-th largest velocity, found by an
+    // insertion pass over a seven-slot buffer. Reading the same element off a
+    // full descending sort of a copied array gives the identical number and
+    // costs an allocation and an O(n log n) sort every frame.
     let glowCut = Infinity;
+    let sprite: HTMLCanvasElement | null = null;
     if (hasPrev && !reduced) {
-      const sorted = Array.from(vel).sort((a, b) => b - a);
-      glowCut = Math.max(sorted[Math.min(MAX_GLOW_JOINTS, N - 1)] ?? 0, figH * 0.006);
+      topVel.fill(0);
+      for (let i = 0; i < N; i++) {
+        const v = vel[i];
+        if (v <= topVel[TOP_LAST]) continue;
+        let j = TOP_LAST;
+        while (j > 0 && topVel[j - 1] < v) {
+          topVel[j] = topVel[j - 1];
+          j--;
+        }
+        topVel[j] = v;
+      }
+      glowCut = Math.max(topVel[TOP_LAST], figH * 0.006);
+      sprite = glowSprite(jointR, pal.joint);
     }
 
     // Idle draws twelve major joints; live draws all 33, which is both more
@@ -461,15 +590,19 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       const p = boneProgress(intro, Math.floor((i / N) * BONES.length));
       if (p <= 0) continue;
       const d = depth(f, i);
-      const glow = hasPrev && !reduced && vel[i] >= glowCut;
-      ctx!.shadowBlur = glow ? jointR * 3.5 : 0;
-      ctx!.shadowColor = glow ? pal.joint : "transparent";
-      ctx!.globalAlpha = d.a * (f.vis[i] >= VIS_FLOOR ? 1 : f.vis[i] / VIS_FLOOR) * p;
+      const alpha = d.a * (f.vis[i] >= VIS_FLOOR ? 1 : f.vis[i] / VIS_FLOOR) * p;
+      const jx = px(f, i);
+      const jy = py(f, i);
+      ctx!.globalAlpha = alpha;
+      // Halo first, then the dot on top of it, which is the order and the
+      // alpha shadowBlur applied to the same two things.
+      if (sprite && vel[i] >= glowCut) {
+        ctx!.drawImage(sprite, jx - glowRadius, jy - glowRadius, glowRadius * 2, glowRadius * 2);
+      }
       ctx!.beginPath();
-      ctx!.arc(px(f, i), py(f, i), jointR * d.w, 0, Math.PI * 2);
+      ctx!.arc(jx, jy, jointR * d.w, 0, Math.PI * 2);
       ctx!.fill();
     }
-    ctx!.shadowBlur = 0;
     ctx!.globalAlpha = 1;
 
     if (opts.overlay) {
