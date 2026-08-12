@@ -172,8 +172,8 @@ caused by the reader: scroll position, hover, press, or the camera. Nothing
 loops beside text that is merely being read. Every section demonstrates its
 own claim with the same body, the chalk figure: that is what the vignette
 system is for, one figure moved only by the reader's own scroll, hover,
-press or toggle, section after section. The Vision pin remains the page's
-only pin. The camera remains the only source of `--color-live`.
+press or toggle, section after section. The camera remains the only source
+of `--color-live`.
 
 **Amended 2026-08-11,** replacing the earlier "exactly three moving things"
 budget. That budget conflated quantity with discipline: it counted moving
@@ -182,15 +182,56 @@ always about ambient decoration, not a headcount, and a reader-caused
 demonstration instrument does not become wallpaper by existing in a sixth
 section instead of a third.
 
+### The scroll changes character as the reader descends
+
+Added 2026-08-11. The page is a journey, not a stack: vertical hero, Mission
+scrubbed by scroll, the register **pinned and travelling horizontally**,
+Vision's pin, the plate arriving under a lens, About motionless. Three rules
+hold it together.
+
+**Panels dwell, they do not drift.** The horizontal chapter holds each panel
+still for the first and last 35% of its transition and moves through the
+middle 30% on a smoothstep, so about three quarters of the chapter is a fully
+seated, fully readable panel. Mapping travel linearly to scroll is the obvious
+thing and it is wrong for text: a headline with its left third sheared off
+reads as broken, not as moving. The progress fill stays linear while the seat
+eases, deliberately, because a fill that froze through every dwell would be
+telling the reader that a third of their scrolling did nothing.
+
+**A format change must not cost an argument.** The four register rows are
+identical so the three OPEN lines and the one SHIPPING line are directly
+comparable, and horizontal travel destroys that by never showing two rows at
+once. The rail index therefore prints each line's status for the whole
+chapter. If a future format takes a comparison away, it owes the reader a
+replacement rather than a shrug.
+
+**A fixed overlay exists only while it is being caused.** The traveling
+figure crosses every piece of content eventually, because no corner of a
+scrolling page is permanently empty; it printed its step count straight
+through a section's ledger fact. Moving the box is not a fix. It walks while
+the reader scrolls and withdraws about a second after they stop, which is
+when they start reading. Anything else fixed to the viewport owes the same.
+
+There are now **two pins**, the register rail and Vision. Both are strict
+enhancements: below `lg`, under reduced motion, without JavaScript, or when a
+measured fit guard says the tallest panel will not fit its viewport, each one
+renders as the ordinary vertical stack. The rail refuses at 1024x700 by about
+15px rather than clipping. A pin that cannot fall back is not a pin, it is a
+trap.
+
 ### Reduced motion
 
 Lenis is never constructed. Reveals render final state. The hero figure freezes
 to one composed held pose, not to a blank canvas and not to a spinner: a frozen
-figure is a diagram, an empty canvas is a bug. The Vision pin is **removed
-entirely**, not slowed, and renders as four stacked static frames; a pinned
-scroll sequence with no unpinned fallback is an accessibility failure, not a
-preference. The camera button stays **enabled**, because mirroring your own body
-is self-initiated motion, not the unrequested motion the preference targets.
+figure is a diagram, an empty canvas is a bug. Both pins are **removed
+entirely**, not slowed: Vision renders as four stacked static frames and the
+register returns to its vertical stack. A pinned scroll sequence with no
+unpinned fallback is an accessibility failure, not a preference. Every section
+vignette renders its server-drawn SVG twin, captioned with a value that is true
+of the pose being shown, and the traveling figure and the click marks do not
+exist at all; their chunk is never fetched. The camera button stays **enabled**,
+because mirroring your own body is self-initiated motion, not the unrequested
+motion the preference targets.
 
 The renderer listens to `matchMedia` itself rather than reading a React hook,
 because it lives outside React and the OS setting must take effect live.
