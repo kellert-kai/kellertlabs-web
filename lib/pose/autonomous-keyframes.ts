@@ -1,4 +1,5 @@
-import type { Pose } from "@/lib/pose/rig";
+import { solve, type Pose } from "@/lib/pose/rig";
+import { L, createFrame } from "@/lib/pose/skeleton";
 
 /**
  * The autonomous loop: one body demonstrating range, 16.98 seconds long.
@@ -42,6 +43,114 @@ export const NEUTRAL: Pose = {
 };
 
 const p = (over: Partial<Pose>): Pose => ({ ...NEUTRAL, ...over });
+
+/**
+ * The two contact poses of the walk, pulled out and named for two reasons: the
+ * cycle uses the left one twice (its last keyframe IS its first, which is what
+ * makes SEGMENTS.walk wrap without a seam), and STRIDE_LENGTH is solved from
+ * both. The rest of the gait is authored inline in KEYFRAMES below.
+ *
+ * The walk is read as three-quarter, not head-on. A gait is sagittal, and this
+ * file's opening note is that sagittal movement foreshortens into nothing from
+ * the front: a head-on walk is a figure marching on the spot with no stride to
+ * measure at all. Turning the body puts the scissor in the picture plane, which
+ * is the only thing that makes STRIDE_LENGTH a real number rather than a wish.
+ *
+ * The consequence to expect, and not to "fix": the two contacts are NOT mirror
+ * images on screen, even though every angle in them is. The pelvis is 0.09 wide,
+ * so a lead leg either departs from the hip on its own side, an open scissor
+ * whose ankles land 0.319 apart, or from the hip across the body, a crossed one
+ * that lands 0.139 apart. That is the projection of a three-quarter view rather
+ * than a limp, and it is exactly why STRIDE_LENGTH has to be solved from both
+ * contacts instead of doubled from one.
+ *
+ * Arms swing contralateral, but the swing is carried by foreshortening and
+ * depth rather than by angle, which is the same trick the jab uses. An in-plane
+ * arm swing cannot express opposition here at all: forward is +x for BOTH arms,
+ * so a left arm going back and a right arm going forward move the two hands the
+ * same way across the frame and the figure flaps instead of walking. Arm reach
+ * is 0.318 against a 0.15 shoulder span, so any swing wide enough to separate
+ * the hands drags both of them across the pelvis. lArmScale/rArmScale plus z say
+ * it without the tangle: the forward arm is short, bent and near, the trailing
+ * arm long, straight and far.
+ *
+ * rootY is solved rather than styled. The ground line is held at y 0.937, the
+ * ankle height of NEUTRAL, so the walker stands on the same floor as every other
+ * figure on the site. Splayed legs reach less far down than straight ones, so
+ * the pelvis drops at contact and rises at passing on its own; the 0.012 bob
+ * that falls out is a consequence of the leg angles rather than a number anyone
+ * picked. It also caps the stride, because a longer step needs a wider splay and
+ * a wider splay bobs like a hop.
+ *
+ * `lean` stays 0 throughout. Its sign is documented backwards in rig.ts, where
+ * step(180 + lean) sends a positive lean toward -x, and no keyframe above uses
+ * it, so a walk cycle is not the place to find that out.
+ */
+const WALK_CONTACT_LEFT: Pose = p({
+  rootY: 0.514,
+  roll: 1,
+  headTilt: -1,
+  lThigh: 15,
+  lShin: 13,
+  lFoot: 22, // lead heel down, toe up
+  rThigh: -13,
+  rShin: -20,
+  rFoot: -26, // trail heel lifted, pushing off
+  lUpper: 8,
+  lFore: 9,
+  lArmScale: 0.99,
+  rUpper: -4,
+  rFore: -22,
+  rArmScale: 0.84,
+  z: {
+    L_KNEE: -0.06,
+    L_ANKLE: -0.1,
+    R_KNEE: 0.06,
+    R_ANKLE: 0.1,
+    R_ELBOW: -0.1,
+    R_WRIST: -0.24,
+    R_INDEX: -0.28,
+    L_WRIST: 0.12,
+    L_INDEX: 0.14,
+  },
+});
+
+/**
+ * Contact with the right leg leading: the crossed scissor described above.
+ *
+ * Every angle is the exact mirror of the pose above, roles swapped, and rootY is
+ * the same. All of the on-screen difference between the two contacts is the
+ * pelvis, and that is the whole argument for solving STRIDE_LENGTH instead of
+ * doubling one step: identical joint angles do not make identical steps here.
+ */
+const WALK_CONTACT_RIGHT: Pose = p({
+  rootY: 0.514,
+  roll: -1,
+  headTilt: 1,
+  rThigh: 15,
+  rShin: 13,
+  rFoot: 22,
+  lThigh: -13,
+  lShin: -20,
+  lFoot: -26,
+  rUpper: -8,
+  rFore: -9,
+  rArmScale: 0.99,
+  lUpper: 4,
+  lFore: 22,
+  lArmScale: 0.84,
+  z: {
+    R_KNEE: -0.06,
+    R_ANKLE: -0.1,
+    L_KNEE: 0.06,
+    L_ANKLE: 0.1,
+    L_ELBOW: -0.1,
+    L_WRIST: -0.24,
+    L_INDEX: -0.28,
+    R_WRIST: 0.12,
+    R_INDEX: 0.14,
+  },
+});
 
 /**
  * Squat angles are solved, not guessed, so the ankles stay planted while the
@@ -259,7 +368,63 @@ export const KEYFRAMES: Pose[] = [
     zBase: -0.02,
     z: { L_ELBOW: -0.14, L_WRIST: -0.24, R_ELBOW: -0.12, R_WRIST: -0.22 },
   }),
-  NEUTRAL,
+  NEUTRAL, // <- LOOP_END_KEYFRAME. The hero's loop wraps HERE and never reads on.
+
+  // --- Walk. Outside the loop above, and the only thing down here. It drives
+  //     the traveling figure, which steps forward as the reader scrolls down,
+  //     backward as they scroll up, and stands still when they stop. Reachable
+  //     only through SEGMENTS.walk; see WALK_CONTACT_LEFT for how it is built
+  //     and why the two contacts look different from each other.
+  //
+  //     Four phases, the standard cycle: contact, passing, contact, passing,
+  //     then back to the first contact. 1.16 s end to end, which is two steps in
+  //     1.16 s, or 103 steps per minute. Unhurried walking pace.
+  WALK_CONTACT_LEFT,
+  // Passing, left leg supporting. The swing knee comes through under its own hip
+  // (thigh forward, shin tucked back by the same angle, so the ankle lands
+  // almost directly below the hip) and clears the floor by 0.009. The pelvis is
+  // at its high point over a near-straight stance leg, and drops toward the
+  // swing side, which is what a pelvis does in single support.
+  p({
+    rootY: 0.502,
+    roll: 2.5,
+    lThigh: 1,
+    lShin: 0,
+    rThigh: 14,
+    rShin: -14,
+    rFoot: 6, // swing foot dorsiflexed for clearance
+    lUpper: 6,
+    lFore: 15,
+    lArmScale: 0.92,
+    rUpper: -6,
+    rFore: -15,
+    rArmScale: 0.92,
+    z: { R_KNEE: -0.08, R_ANKLE: -0.06 },
+  }),
+  WALK_CONTACT_RIGHT,
+  // Passing, right leg supporting. Only the stance leg mirrors the pose above.
+  // The swing leg does NOT: forward is +x for whichever leg is swinging, so both
+  // passes carry the same thigh 14 / shin -14 and flipping their signs here
+  // would step the figure backward every second stride. The arms being identical
+  // in both is correct on its own terms: passing is where an arm swing crosses
+  // through neutral, so it is the one phase with nothing to tell apart.
+  p({
+    rootY: 0.502,
+    roll: -2.5,
+    rThigh: -1,
+    rShin: 0,
+    lThigh: 14,
+    lShin: -14,
+    lFoot: 6,
+    lUpper: 6,
+    lFore: 15,
+    lArmScale: 0.92,
+    rUpper: -6,
+    rFore: -15,
+    rArmScale: 0.92,
+    z: { L_KNEE: -0.08, L_ANKLE: -0.06 },
+  }),
+  WALK_CONTACT_LEFT, // the wrap target, the identical object, so there is no seam
 ];
 
 /**
@@ -273,6 +438,16 @@ export const DURATIONS: number[] = [
   0.75, 0.55, 0.5, 0.6, 0.8, // press
   0.7, 0.75, 0.65, 0.85, // lunge
   0.85, 0.28, 0.16, 0.2, 0.34, 1.6, // guard, jab, recover, hold
+  // The hero's loop ends on the line above, at LOOP_END_KEYFRAME, and its 16.98
+  // seconds are the sum of exactly those durations. Nothing below is reachable
+  // from a loop time.
+  //
+  // The 0.9 is a bridge, neutral into the first contact, and it is never played
+  // by anything: no player crosses the boundary. It is here so at() stays
+  // defined across the whole array and so the walk's window opens strictly after
+  // the wrap rather than exactly on it.
+  0.9,
+  0.29, 0.29, 0.29, 0.29, // walk: contact, passing, contact, passing
 ];
 
 type Bezier = readonly [number, number, number, number];
@@ -287,6 +462,17 @@ const SNAP: Bezier = [0.2, 0.85, 0.25, 1]; // explode, then hard decelerate
 const RECOVER: Bezier = [0.45, 0.05, 0.35, 1]; // pull back through extension
 const SINE: Bezier = [0.37, 0, 0.63, 1]; // breath and settle
 const EASE: Bezier = [0.33, 0, 0.24, 1]; // general purpose
+/**
+ * Near linear, corners rounded only enough to hide the direction change.
+ *
+ * A walk is the one movement here with no accents in it. Every ease above parks
+ * velocity at zero on arrival, which is right for a body settling or a punch
+ * landing and wrong for a gait: at four keyframes per cycle it puts four
+ * hesitations in every stride and the figure marches. Entry and exit slope here
+ * are 0.86 rather than SINE's 0, so the cycle keeps moving through its own
+ * keyframes.
+ */
+const GAIT: Bezier = [0.35, 0.3, 0.65, 0.7];
 
 export const EASES: Bezier[] = [
   SINE, SINE, SINE,
@@ -294,22 +480,54 @@ export const EASES: Bezier[] = [
   EASE, EASE, RECOVER, EASE, SINE,
   EASE, RECOVER, EASE, SINE,
   EASE, COIL, SNAP, RECOVER, EASE, SINE,
+  EASE, // the unplayed bridge
+  GAIT, GAIT, GAIT, GAIT, // walk
 ];
-
-export const LOOP_SECONDS = DURATIONS.reduce((a, b) => a + b, 0);
 
 /** Cumulative time at the start of keyframe k: sum of the first k durations. */
 const at = (k: number) => DURATIONS.slice(0, k).reduce((a, b) => a + b, 0);
 
-export type SegmentName = "breathe" | "squat" | "press" | "lunge" | "jab";
+/**
+ * Where the hero's loop ends, as a keyframe index.
+ *
+ * KEYFRAMES is append-only and everything upstream is indexed by position, so
+ * new movements can only ever be added past the end. The hero, though, plays the
+ * WHOLE array by time, so an appended movement would silently join its loop:
+ * the figure crossing the headline would break into a walk two thirds of the way
+ * through. This constant is the boundary that stops that. The loop is keyframes
+ * 0..22 and the 22 transitions between them, and the player wraps at
+ * LOOP_SECONDS rather than at the length of the array.
+ *
+ * It is deliberately both counts at once, which holds because the timeline
+ * starts at keyframe 0: the index of the wrapping keyframe, and the number of
+ * transitions the hero plays. autonomous.ts relies on the second reading.
+ */
+export const LOOP_END_KEYFRAME = 22;
+
+/** The hero's cycle: 16.98 s. Must not grow when keyframes are appended. */
+export const LOOP_SECONDS = at(LOOP_END_KEYFRAME);
 
 /**
- * Named windows into the loop, derived from DURATIONS rather than hardcoded so
- * they stay correct if a duration above changes. Each boundary lands on
- * keyframe 3, 7, 12, 16, 17 or 21, and those keyframes are either NEUTRAL (3,
- * 7, 12, 16) or the identical guard pose (17 and 21), so every segment starts
- * and ends on the same pose. That means `start + u*span` with u wrapped into
- * 0..1 loops cleanly, with no jump at the seam.
+ * The whole authored array, hero loop plus everything parked past it. Nothing
+ * plays this end to end; it exists so a caller can tell the two apart, and so
+ * the gap between it and LOOP_SECONDS is visible rather than implied.
+ */
+export const TIMELINE_SECONDS = at(KEYFRAMES.length - 1);
+
+export type SegmentName = "breathe" | "squat" | "press" | "lunge" | "jab" | "walk";
+
+/**
+ * Named windows into the timeline, derived from DURATIONS rather than hardcoded
+ * so they stay correct if a duration above changes. Each boundary lands on
+ * keyframe 3, 7, 12, 16, 17, 21, 23 or 27, and those keyframes are either
+ * NEUTRAL (3, 7, 12, 16), the identical guard pose (17 and 21) or the identical
+ * WALK_CONTACT_LEFT object (23 and 27), so every segment starts and ends on the
+ * same pose. That means `start + u*span` with u wrapped into 0..1 loops cleanly,
+ * with no jump at the seam.
+ *
+ * Four of the five are windows into the hero's loop. "walk" is not: it opens
+ * after LOOP_SECONDS, which is the only reason the hero can carry a gait in its
+ * keyframe array without ever playing one.
  */
 export const SEGMENTS: Record<SegmentName, { start: number; span: number }> = {
   breathe: { start: at(0), span: at(3) - at(0) },
@@ -317,4 +535,45 @@ export const SEGMENTS: Record<SegmentName, { start: number; span: number }> = {
   press: { start: at(7), span: at(12) - at(7) },
   lunge: { start: at(12), span: at(16) - at(12) },
   jab: { start: at(17), span: at(21) - at(17) },
+  // Keyframes 23 to 27, which is past LOOP_END_KEYFRAME: the only way in is
+  // this window. Both ends are the identical WALK_CONTACT_LEFT object, so the
+  // same start-and-end-on-one-pose rule holds and the cycle wraps clean.
+  walk: { start: at(23), span: at(27) - at(23) },
 };
+
+/**
+ * How far one full walk cycle carries the figure, in the units rootX is in.
+ *
+ * SOLVED from the two contact poses, not typed. At a contact both feet are on
+ * the floor, so the gap between the ankles is that step; a cycle is two steps,
+ * and the two are not the same size (see WALK_CONTACT_LEFT: one scissor opens
+ * from the near hips, the other crosses). Doubling either one lands nearly 40%
+ * out, and it would go on being wrong silently the moment anyone retouched a
+ * thigh angle. Solving it keeps the number true of the rig, which is the bar for
+ * anything this site is willing to set in mono.
+ *
+ * The gait itself walks on the spot: rootX never moves. A consumer translating
+ * the figure multiplies completed cycles by this.
+ */
+const ankleSpread = (pose: Pose): number => {
+  const f = solve(pose, createFrame());
+  return Math.abs(f.xy[L.L_ANKLE * 2] - f.xy[L.R_ANKLE * 2]);
+};
+
+export const STRIDE_LENGTH = ankleSpread(WALK_CONTACT_LEFT) + ankleSpread(WALK_CONTACT_RIGHT);
+
+/**
+ * The same distance in torso lengths, hip line to shoulder line, also measured
+ * off a solved frame. Normalized units are the honest ones for moving the rig,
+ * but they mean nothing to a reader; torsos is a number a person can picture.
+ */
+const TORSO_LENGTH = (() => {
+  const f = solve(NEUTRAL, createFrame());
+  const hipX = (f.xy[L.L_HIP * 2] + f.xy[L.R_HIP * 2]) / 2;
+  const hipY = (f.xy[L.L_HIP * 2 + 1] + f.xy[L.R_HIP * 2 + 1]) / 2;
+  const shX = (f.xy[L.L_SHOULDER * 2] + f.xy[L.R_SHOULDER * 2]) / 2;
+  const shY = (f.xy[L.L_SHOULDER * 2 + 1] + f.xy[L.R_SHOULDER * 2 + 1]) / 2;
+  return Math.hypot(shX - hipX, shY - hipY);
+})();
+
+export const STRIDE_LENGTH_TORSOS = STRIDE_LENGTH / TORSO_LENGTH;

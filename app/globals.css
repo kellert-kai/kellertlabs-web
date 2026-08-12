@@ -631,5 +631,333 @@ a {
    * its four states render as four stacked static frames in document order. A
    * pinned scroll sequence with no unpinned fallback is an accessibility
    * failure, not a preference.
+   *
+   * The register rail is removed on the same terms, and by the same reasoning.
+   * Its rules are named in its own block at the end of this file rather than
+   * here, because the block that switches it ON is the block that has to say
+   * what happens when it does not.
    */
 }
+
+/* ============================================================================
+   THE REGISTER RAIL. The page's one horizontal chapter.
+   components/register.tsx, components/vignettes/rail-mount.tsx, rail.tsx
+
+   The register's four rows stop stacking and travel sideways as one pinned
+   chapter, driven by nothing but the reader's own scroll position. The page
+   runs vertical, turns, and returns to vertical.
+
+   READ THIS FIRST: everything below except .rail-row's own rule is behind
+   [data-rail="on"] AND a min-width query, and nothing sets that attribute
+   except a driver that has already mounted, measured, and satisfied three
+   preconditions. The DEFAULT here is not "the rail, degraded". The default is
+   the vertical stack, byte for byte what this section rendered before the rail
+   existed, and it is what the server sends, what a phone keeps, what a
+   reduced-motion reader keeps, and what a viewport too short to hold a whole
+   row falls back to. The enhancement is additive or it is nothing.
+
+   Three preconditions, each with its own reason to exist:
+
+     1. >= 64rem wide. Enforced twice, once in rail-mount.tsx and once by the
+        media query below, so a stale attribute can never pin a phone. A
+        register row does not fit a narrow viewport at any type size, and a
+        pinned horizontal chapter on a phone is a hostage situation.
+     2. prefers-reduced-motion is not reduce. The driver is never mounted, so
+        the chunk is never even fetched.
+     3. The tallest row FITS the pinned viewport, measured, not assumed. A
+        pinned panel whose content overflows is content the reader cannot
+        reach: the box is overflow:hidden and the page scroll is spoken for.
+        That is the worst failure this pattern has and it is invisible on the
+        machine it was built on. The 200px of chrome the guard reserves is
+        exactly the padding declared below, and the two must move together.
+
+   No cards, no boxes, no background changes. The panels are separated by the
+   same hairline that separated the rows, which under the rail lines up across
+   the four of them and reads as one rule drawn over the whole chapter.
+   ========================================================================== */
+
+@layer components {
+
+/*
+ * The row, in the layout it has always had.
+ *
+ * A component class rather than the `border-t border-line py-[...]` utilities
+ * it used to be, because Tailwind utilities live in @layer utilities and
+ * outrank @layer components regardless of specificity. Left as utilities they
+ * would silently beat the rail's overrides below and every pinned panel would
+ * carry a stray top hairline and 80px of dead vertical space, with nothing
+ * erroring. This file already records that exact trap for the .type-* classes.
+ */
+.rail-row {
+  border-top: 1px solid var(--color-line);
+  padding-block: clamp(40px, 6vh, 80px);
+}
+
+.rail-row:first-child {
+  border-top-width: 0;
+}
+
+/*
+ * The index is drawn by the driver, so its markup can exist while the rail
+ * itself does not: the driver mounts, measures, and may then decide the tallest
+ * row will not fit and leave the register vertical. It describes a horizontal
+ * position, so with no horizontal chapter it describes nothing, and a stray
+ * "01 02 03 04" scale under a vertical stack is worse than no affordance. Off
+ * unless the rail is genuinely on.
+ */
+.rail-index {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+
+  /*
+   * The spacer. Its height is the chapter's scroll cost and is written by the
+   * driver as --rail-height, because it is a function of the viewport rather
+   * than a constant: 4.6 viewport heights, being one for the pin itself, 0.3
+   * of lead in, three of travel (one per panel transition, so the gesture and
+   * the result are the same size) and 0.3 of lead out.
+   */
+  [data-rail="on"] {
+    height: var(--rail-height);
+  }
+
+  /*
+   * The pinned viewport. 100svh rather than vh for the same reason the hero
+   * uses it. overflow:hidden is what clips the panels waiting off to the right,
+   * and it is also, quietly, a scroll container: see rail.tsx's focus handler,
+   * which puts its scrollLeft back to zero, because the browser will happily
+   * scroll a box it refuses to give the reader a scrollbar for.
+   *
+   * 72px above clears the fixed nav (56px) with 16px of breathing; 28px below
+   * the index. These paddings ARE the fit guard's budget, and rail.tsx reads
+   * the resulting box rather than restating them, so they can be tuned here
+   * without silently invalidating the guard.
+   */
+  [data-rail="on"] .rail-viewport {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    padding-block: 72px 28px;
+    overflow: hidden;
+  }
+
+  /*
+   * The track. ONE transform on ONE element, on the compositor, written from
+   * the shared ticker's frame. Never `left`, never a per-panel transform.
+   */
+  [data-rail="on"] .rail-track {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    transform: translate3d(var(--rail-x, 0px), 0, 0);
+    will-change: transform;
+  }
+
+  /*
+   * A panel is exactly one viewport wide, which is what makes the travel
+   * arithmetic (n - 1 viewports) exact rather than measured per panel.
+   *
+   * The top border is restored on the first panel too. Vertically the four
+   * rules were dividers and the first one would have been a lid; horizontally
+   * the four are contiguous and meet as a single hairline running the width of
+   * the chapter, so leaving a gap over panel 01 would break the one line the
+   * pinned layout gets to draw.
+   *
+   * Panels hang from that rule rather than centring in the pin, and the four
+   * rows are different heights so the two are not the same picture. The
+   * register's argument is that the rows are structurally identical and
+   * therefore directly comparable; centring each one in its own viewport puts
+   * "Line 01 / 04" at a different height in every panel and quietly throws that
+   * away, which is visible the moment two panels are on screen at once during a
+   * transition. Hanging them keeps every field in the same place all the way
+   * across the chapter, which is what the continuous hairline is promising.
+   */
+  [data-rail="on"] .rail-row {
+    display: flex;
+    flex: 0 0 100%;
+    flex-direction: column;
+    justify-content: flex-start;
+    border-top-width: 1px;
+    padding-block: 32px 0;
+  }
+
+  /*
+   * The row's entrance is settled, unconditionally, and this is deliberate
+   * rather than a shortcut. A panel's arrival is already caused by the reader:
+   * it slides in under their own scroll. A second 16px rise inside a viewport
+   * that is standing still would be motion nobody asked for. More importantly
+   * the reveal is gated on an IntersectionObserver whose horizontal margins are
+   * zero, so a panel parked three viewport widths to the right is genuinely not
+   * intersecting, and staking whether a panel is VISIBLE AT ALL on an
+   * intersection test inside a transformed overflow:hidden container is a bet
+   * this section does not need to take.
+   */
+  [data-rail="on"] .rail-row {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  /*
+   * The affordance. A hairline scale with one tick per line, each line's number
+   * and STATUS hanging beneath its tick, plus a filled portion tracking
+   * progress.
+   *
+   * The statuses are the load-bearing part. The register's argument is that the
+   * four rows are structurally identical and therefore directly comparable, and
+   * a horizontal chapter destroys that by never showing two rows at once. This
+   * line puts the comparison back: 01 OPEN, 02 OPEN, 03 RUNNING, 04 SHIPPING,
+   * on screen for the entire chapter, which is the table's whole conclusion.
+   * Mono is allowed because every value here is printed from lib/register.ts
+   * and appears again as real text in the row it names.
+   *
+   * Restraint is still the brief: no dots, no arrows, no autoplay, no drag to
+   * scrub. The reader needs to know where they are, what is left, and what the
+   * four lines say. Nothing else.
+   */
+  [data-rail="on"] .rail-index {
+    display: block;
+    position: relative;
+    flex: 0 0 auto;
+    margin-top: 32px;
+    padding-top: 14px;
+  }
+
+  [data-rail="on"] .rail-index-rule,
+  [data-rail="on"] .rail-index-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+
+  [data-rail="on"] .rail-index-rule {
+    background: var(--color-line);
+  }
+
+  /* Driven by scaleX from the driver's frame, so the fill costs a transform
+     rather than a width and never touches layout. */
+  [data-rail="on"] .rail-index-fill {
+    background: var(--color-chalk-3);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  /*
+   * Even columns rather than space-between. The labels are different widths
+   * ("01 OPEN" against "04 SHIPPING"), so distributing them by their own size
+   * puts the ticks at uneven intervals and the scale stops reading as a scale.
+   * One column per line, each label flush to its own tick, and the ticks land
+   * on quarters. grid-auto-flow rather than a fixed count, so the number of
+   * lines stays a property of lib/register.ts.
+   */
+  [data-rail="on"] .rail-index-marks {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  [data-rail="on"] .rail-mark {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 0.9em;
+  }
+
+  /* The tick, at the label's own left edge rather than its centre, because a
+     tick is marking where the line STARTS on the scale and the label reads left
+     to right from it. */
+  [data-rail="on"] .rail-mark::before {
+    content: "";
+    position: absolute;
+    top: -14px;
+    left: 0;
+    width: 1px;
+    height: 8px;
+    background: var(--color-chalk-3);
+  }
+
+  /* The number carries position: chalk while its panel is the one seated. */
+  [data-rail="on"] .rail-mark-n {
+    color: var(--color-chalk-3);
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  [data-rail="on"] .rail-mark[data-on] .rail-mark-n {
+    color: var(--color-chalk);
+  }
+
+  [data-rail="on"] .rail-mark[data-on]::before {
+    background: var(--color-chalk);
+  }
+
+  /*
+   * The status carries the line, and it does not change with scroll position:
+   * SHIPPING is true of line 04 wherever the reader happens to be standing.
+   * Weight and value only, never hue, and the same two steps the row itself
+   * uses (register.tsx: chalk at 600 against chalk-3 at 500). A status green
+   * here would break the one rule the whole palette exists to enforce.
+   */
+  [data-rail="on"] .rail-mark-status {
+    color: var(--color-chalk-3);
+  }
+
+  [data-rail="on"] .rail-mark[data-status="SHIPPING"] .rail-mark-status {
+    color: var(--color-chalk);
+    font-weight: 600;
+  }
+
+} /* @media (min-width: 64rem) */
+
+/*
+ * Reduced motion, named individually, matching this file's discipline.
+ *
+ * The rail is REMOVED, not slowed, exactly as the Vision pin is, and for the
+ * same reason: a pinned scroll sequence with no unpinned fallback is an
+ * accessibility failure rather than a preference. In practice the driver is
+ * never mounted at all under this preference, so nothing here should ever have
+ * anything to switch off. It is written anyway, because "should never" is doing
+ * a lot of work in a sentence about an attribute set by JavaScript, and the
+ * cost of being wrong is a reader who asked for no motion being pinned to a
+ * horizontally scrolling chapter with no way out.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    height: auto !important;
+  }
+
+  .rail-viewport {
+    position: static !important;
+    display: block !important;
+    height: auto !important;
+    padding-block: 0 !important;
+    overflow: visible !important;
+  }
+
+  .rail-track {
+    display: block !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  /* Back to the vertical stack: dividers between rows, a lid on none of them. */
+  .rail-row {
+    display: block !important;
+    padding-block: clamp(40px, 6vh, 80px) !important;
+  }
+
+  .rail-row:first-child {
+    border-top-width: 0 !important;
+  }
+
+  /* The index describes a horizontal position that no longer exists. */
+  .rail-index {
+    display: none !important;
+  }
+}
+
+} /* @layer components */

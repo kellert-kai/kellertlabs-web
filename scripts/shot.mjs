@@ -188,8 +188,41 @@ try {
     console.log(typeof result.value === "string" ? result.value : JSON.stringify(result.value, null, 1));
   }
 
+  // --at <y> scrolls to a document offset and captures the VIEWPORT there,
+  // which is the only way to photograph a pinned section.
+  //
+  // Everything else here captures beyond the viewport, so the clip rectangle is
+  // in document space and the page is rendered as though it were never
+  // scrolled. A `position: sticky` element then photographs at its natural
+  // offset, unpinned, which is precisely the state a pinned chapter is not in
+  // when the reader sees it. The page now has two of those (the register rail
+  // and the vision sequence), so a tool that cannot show them is a tool that
+  // cannot review the page.
+  //
+  // Lenis owns the scroll position and writes its own value back every frame,
+  // so a bare scrollTo is reverted before the capture. Its instance is not
+  // exported, but it animates the NATIVE scroll, which means stopping the wheel
+  // and setting scrollTop, then waiting for it to settle, lands where asked.
   const params = { format: "png", captureBeyondViewport: true };
-  if (args.clip) {
+  if (args.at !== undefined) {
+    const y = Number(args.at);
+    await send(ws, "Runtime.evaluate", {
+      expression: `(async () => {
+        window.scrollTo(0, ${y});
+        // Two frames for Lenis to notice, then settle, then confirm.
+        for (let i = 0; i < 60; i++) {
+          await new Promise((r) => requestAnimationFrame(r));
+          if (Math.abs(window.scrollY - ${y}) < 2) break;
+          window.scrollTo(0, ${y});
+        }
+        await new Promise((r) => setTimeout(r, 400));
+        return Math.round(window.scrollY);
+      })()`,
+      returnByValue: true,
+      awaitPromise: true,
+    }, sessionId);
+    params.captureBeyondViewport = false;
+  } else if (args.clip) {
     const [x, y, w, h] = String(args.clip).split(",").map(Number);
     params.clip = { x, y, width: w, height: h, scale: 1 };
     params.captureBeyondViewport = true;

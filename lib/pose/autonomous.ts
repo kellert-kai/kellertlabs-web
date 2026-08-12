@@ -2,14 +2,25 @@ import {
   DURATIONS,
   EASES,
   KEYFRAMES,
+  LOOP_END_KEYFRAME,
   LOOP_SECONDS,
   SEGMENTS,
+  STRIDE_LENGTH,
+  STRIDE_LENGTH_TORSOS,
+  TIMELINE_SECONDS,
   type SegmentName,
 } from "@/lib/pose/autonomous-keyframes";
 import { lerpPose, solve, type Pose } from "@/lib/pose/rig";
 import { createFrame, type Frame } from "@/lib/pose/skeleton";
 
-export { SEGMENTS, type SegmentName };
+export {
+  LOOP_SECONDS,
+  SEGMENTS,
+  STRIDE_LENGTH,
+  STRIDE_LENGTH_TORSOS,
+  TIMELINE_SECONDS,
+  type SegmentName,
+};
 
 /**
  * Plays the autonomous keyframe loop into a Frame.
@@ -57,19 +68,25 @@ function wrap01(u: number): number {
 }
 
 export type AutonomousPlayer = {
-  /** Write the pose at loop time `t` (seconds) into `out`. */
+  /** Write the pose at loop time `t` (seconds) into `out`. Loop only: `t` wraps
+   *  at LOOP_SECONDS, so this can never reach a segment parked past the end. */
   sample(t: number, out: Frame): Frame;
   /** The pose at loop time `t`, before it is solved into landmarks. */
   poseAt(t: number): Pose;
   /**
-   * The pose `u` of the way through a single named segment of the loop, with
-   * `u` wrapped into [0, 1) so any value loops. Every segment starts and ends
-   * on an identical pose (see SEGMENTS in autonomous-keyframes.ts), so this
-   * loops cleanly on its own without needing the rest of the sequence.
+   * The pose `u` of the way through a single named segment, with `u` wrapped
+   * into [0, 1) so any value loops. Every segment starts and ends on an
+   * identical pose (see SEGMENTS in autonomous-keyframes.ts), so this loops
+   * cleanly on its own without needing the rest of the sequence.
+   *
+   * Not every segment is inside the loop: "walk" sits past LOOP_END_KEYFRAME and
+   * this is the only way to play it. Which is the point, since the hero must not
+   * wander into a gait halfway through the headline.
    */
   poseAtSegment(name: SegmentName, u: number): Pose;
   /** `poseAtSegment`, solved into landmarks and written into `out`. */
   sampleSegment(name: SegmentName, u: number, out: Frame): Frame;
+  /** The hero's cycle, LOOP_SECONDS. Not the length of KEYFRAMES. */
   readonly duration: number;
 };
 
@@ -79,11 +96,26 @@ export function createAutonomousPlayer(): AutonomousPlayer {
   const frames = KEYFRAMES;
   const n = frames.length;
 
-  function poseAt(time: number): Pose {
-    let t = time % LOOP_SECONDS;
-    if (t < 0) t += LOOP_SECONDS;
+  /**
+   * Resolve a time on the authored timeline, reading at most `transitions`
+   * transitions and never wrapping.
+   *
+   * The bound is the whole point. KEYFRAMES is append-only, so anything added
+   * lives past the end of the hero's loop, and a player that simply ran the
+   * array would fold that new movement into the hero: the figure crossing the
+   * headline would break into a walk two thirds of the way through, which is a
+   * regression nobody would connect to a keyframe append. Passing the bound in
+   * means each caller states how much of the timeline it is entitled to, and the
+   * hero's answer never changes.
+   *
+   * Running off the end returns frames[transitions], the keyframe the last
+   * transition was heading for. For the hero that is keyframe 22, NEUTRAL, the
+   * same pose the old unbounded version fell through to.
+   */
+  function poseAtRaw(time: number, transitions: number): Pose {
+    let t = time;
 
-    for (let i = 0; i < DURATIONS.length; i++) {
+    for (let i = 0; i < transitions; i++) {
       const d = DURATIONS[i];
       if (t <= d) {
         const a = frames[i % n];
@@ -92,12 +124,23 @@ export function createAutonomousPlayer(): AutonomousPlayer {
       }
       t -= d;
     }
-    return frames[0];
+    return frames[transitions % n];
+  }
+
+  function poseAt(time: number): Pose {
+    let t = time % LOOP_SECONDS;
+    if (t < 0) t += LOOP_SECONDS;
+    // LOOP_SECONDS is the sum of the FIRST LOOP_END_KEYFRAME durations, not of
+    // the array, so this wrap is 0..16.98 no matter what gets appended below.
+    return poseAtRaw(t, LOOP_END_KEYFRAME);
   }
 
   function poseAtSegment(name: SegmentName, u: number): Pose {
     const seg = SEGMENTS[name];
-    return poseAt(seg.start + wrap01(u) * seg.span);
+    // Unwrapped, and reading the full timeline: a segment parked past the hero's
+    // boundary (walk) would otherwise be folded straight back into the loop by
+    // poseAt's modulo and play as something else entirely.
+    return poseAtRaw(seg.start + wrap01(u) * seg.span, DURATIONS.length);
   }
 
   return {

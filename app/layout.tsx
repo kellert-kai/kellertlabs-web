@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/analytics";
 import { SmoothScroll } from "@/components/motion";
 import { SiteFooter, SiteNav } from "@/components/site-chrome";
+import { PageFx } from "@/components/vignettes/page-fx-mount";
 import { fontVariables } from "@/app/fonts";
 import { JsonLd } from "@/lib/seo";
 import { DESCRIPTOR, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -81,6 +82,13 @@ export default function RootLayout({
           <div className="mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)]">
             <SiteFooter />
           </div>
+        {/* The two page-wide effects, both fixed overlays and both decoration:
+            the figure that walks down the page with the reader, and the
+            measured mark left wherever they click. Last in the body so they
+            paint over the page without a stacking context of their own, and
+            behind one lazy boundary so neither costs the entry anything but
+            this mount. */}
+        <PageFx />
         <Analytics />
       </body>
     </html>

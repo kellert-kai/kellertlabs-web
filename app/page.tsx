@@ -131,7 +131,17 @@ export default function Home() {
       </div>
 
       {/* ------------------------------------------------------------------
-          The product.
+          The product. The one thing on the page that shipped, and the first
+          step down from the horizontal chapter above it.
+
+          The plate arrives under a lens: scrubbed by its own scroll progress,
+          it opens from a narrower blank slide into exactly the measure of the
+          ledger rule printed here, the specimen resolves onto it, the product's
+          red hairline draws across the foot the way that rule draws, and the
+          mono colour label is written last. All of it is finished by progress
+          0.30 and the plate is centred at 0.50, so nothing is ever moving while
+          it is being read. The mapping lives in components/vignettes/arrival.tsx
+          and every resting value lives in components/specimen-plate.tsx.
       ------------------------------------------------------------------- */}
       <section className={`mt-[clamp(112px,16vh,224px)] ${SHELL}`}>
         <LedgerRule index="Product 01" fact="Shipping October 2026" />
@@ -140,6 +150,21 @@ export default function Home() {
 
       {/* ------------------------------------------------------------------
           About. Makes the solo founder read as deliberate, not as a shortfall.
+
+          DELIBERATELY UNANIMATED, and this is the decision, not the omission.
+          The page escalates to the pinned horizontal chapter, steps down to the
+          plate's scrubbed arrival, and has to come to rest here. Nothing on
+          this page is scrubbed by scroll except the vignettes, the pin and the
+          plate; this is the last section and the only one with no instrument in
+          it, which is precisely what makes it read as settling. Adding "one
+          restrained scroll-linked touch" would make the page's final gesture
+          another animation, and a section whose argument is that the studio is
+          quiet and small does not get to demonstrate that by moving.
+
+          The entrance grammar it already has is enough and is caused: the
+          ledger rule draws, the headline masks up per line, the body rises
+          16px, and then the page stops. If a future change wants motion here,
+          the question to answer first is what caused it. See DESIGN.md, Motion.
       ------------------------------------------------------------------- */}
       <section className={`mt-[clamp(112px,16vh,224px)] ${SHELL}`}>
         <LedgerRule fact={`1 person · ACN ${ACN}`} />

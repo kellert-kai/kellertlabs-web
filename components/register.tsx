@@ -1,6 +1,7 @@
 import { LedgerRule, MaskLines, Reveal } from "@/components/motion";
 import { PoseTelemetry } from "@/components/pose-telemetry";
 import { Vignette, type VignetteKind } from "@/components/vignettes/mount";
+import { Rail } from "@/components/vignettes/rail-mount";
 import { VignetteStatic } from "@/components/vignettes/static";
 import { REGISTER, type RegisterLine } from "@/lib/register";
 
@@ -41,11 +42,33 @@ export function Register() {
         </Reveal>
       </div>
 
-      <div className="mt-[clamp(48px,8vh,112px)]">
+      {/*
+        The four rows, and the one place on the page where the scroll changes
+        character. On a wide enough screen, and only there, they stop stacking
+        and travel sideways as one pinned chapter: see components/vignettes/
+        rail-mount.tsx for the gating and rail.tsx for the mechanic.
+
+        This is an addition, not a layout. Rail renders three wrappers that
+        carry no styles of their own until its driver has mounted, measured and
+        turned the rail on, so the server output and every case that fails a
+        precondition are the vertical stack this section has always been.
+
+        The statuses go down with the children because the rail owes this table
+        something back. Read as a stack, the four rows are directly comparable
+        and the reader counts three OPEN against one SHIPPING for themselves;
+        read as a pinned chapter, no two rows are ever on screen together and
+        that count is gone. The rail index prints all four statuses for the
+        whole chapter, which is the comparison restored in one line rather than
+        the format abandoned.
+      */}
+      <Rail
+        statuses={REGISTER.map((line) => line.status)}
+        className="mt-[clamp(48px,8vh,112px)]"
+      >
         {REGISTER.map((line, i) => (
           <Row key={line.id} line={line} index={i} />
         ))}
-      </div>
+      </Rail>
     </section>
   );
 }
@@ -85,10 +108,19 @@ function Row({ line, index }: { line: RegisterLine; index: number }) {
     them aside for it would have cut each field to about 185px, and three
     columns of body copy at 185px is not a layout, it is a column of hyphens.
   */
+  /*
+    The row's rule and rhythm are a component class rather than the utilities
+    they used to be, and that is a cascade decision rather than a tidying one.
+    Tailwind utilities live in @layer utilities, which outranks @layer
+    components no matter the specificity, so a `border-t py-[...]` here would
+    silently beat the rail's own border and padding overrides and the pinned
+    panels would carry a stray hairline and 80px of dead vertical space. Same
+    trap the .type-* classes record at the top of globals.css.
+  */
   return (
     <Reveal
       as="section"
-      className="border-t border-line py-[clamp(40px,6vh,80px)] first:border-t-0"
+      className="rail-row"
       delay={Math.min(index, 3) * 0.06}
     >
       <div className="grid gap-x-8 gap-y-10 lg:grid-cols-12">

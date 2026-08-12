@@ -38,6 +38,10 @@ import { add, type Tick } from "./ticker";
  *   3. Chalk only. Mode is always "idle". `--color-live` means something is
  *      being measured on your body right now, and an autonomous figure is a
  *      claim, not a measurement.
+ *   4. A click on the figure plays its movement through a cycle and lets it
+ *      settle. Here rather than in four files, on the existing play weight
+ *      rather than on a second mechanism, and as an enhancement: the button
+ *      beside the figure is still the control. See DEMO_PLAY_SECONDS.
  */
 
 /** Seconds for the bone-by-bone entrance, once, when the figure first appears. */
@@ -48,6 +52,39 @@ const INTRO_SECONDS = 1.2;
  * hover decelerates the movement to a stop rather than freezing it mid rep.
  */
 const PLAY_TAU = 0.1;
+
+/**
+ * Click to demonstrate: how long a click on the FIGURE holds the movement on.
+ *
+ * Measured in play time, not wall time, which is what makes it a cycle rather
+ * than a countdown. `playTime` accumulates at the eased weight, so a demo that
+ * starts from a standstill gets its full run and the seconds spent ramping in
+ * are not charged against it.
+ *
+ * Four seconds because that is the longest period any of the four vignettes
+ * has: mma loops the jab over `jab.span * 4` = 3.92s, fitness runs a rep over
+ * `squat.span * tempo` = up to 3.54s, health cycles the lunge over
+ * `lunge.span` = 2.95s. Every one of them therefore completes at least one
+ * whole cycle before the weight is released and the movement settles out of it
+ * on the same eased decay as a hover leaving. The glue cannot ask a vignette
+ * how long its own cycle is without a second mechanism in four files it does
+ * not own, and the point of doing this once, here, is that there is only one.
+ *
+ * The demo is expressed as a VIRTUAL PRESS rather than as a forced play target,
+ * so it arrives through the path every vignette already documents for touch and
+ * for the keyboard: mma runs its loop from the play clock, fitness starts a
+ * set, health drives the lunge. Forcing the weight alone would have been
+ * overridden by three of the four, which call setPlayTarget every frame, and
+ * would have frozen the mma scrub instead of playing it. The real button's
+ * state is untouched: it is still the control, and its aria-pressed still says
+ * only what the reader set it to.
+ *
+ * The mission vignette is scrubbed by scroll position and reads neither the
+ * weight nor the press, so a click there does nothing, which is correct. Its
+ * cause is the scroll, and inventing a second one for it would be the thing
+ * this constant exists to avoid.
+ */
+const DEMO_PLAY_SECONDS = 4;
 
 export type VignetteControl = {
   /**
@@ -196,6 +233,17 @@ export function VignetteCanvas({
     box.addEventListener("pointermove", onMove);
     box.addEventListener("pointerleave", onLeave);
 
+    /* ---------------------------------------------------------------- demo */
+
+    // Play time at which the current demonstration ends. See
+    // DEMO_PLAY_SECONDS. `click` and not `pointerdown`, so a thumb dragging the
+    // page past a figure on a phone does not start one.
+    let demoUntil = -1;
+    const onClick = () => {
+      demoUntil = api.playTime + DEMO_PLAY_SECONDS;
+    };
+    box.addEventListener("click", onClick);
+
     // Hover capability is read live rather than cached at mount, matching the
     // renderer's own matchMedia handling: a tablet with a keyboard case
     // attached flips this without a reload.
@@ -214,9 +262,14 @@ export function VignetteCanvas({
 
     const onFrame = (tk: Tick) => {
       // Play weight first, so `drive` sees the value it will be drawn with.
-      const target = playTarget ?? (api.hovering || pressedRef.current ? 1 : 0);
+      // A running demonstration is a press the reader made with a click, so it
+      // is ORed into the button's state and beats a target the vignette set for
+      // itself on the previous frame. Both, not either: the weight is what
+      // three of the four read, the press is what mma reads.
+      const demo = api.playTime < demoUntil;
+      const target = demo ? 1 : (playTarget ?? (api.hovering || pressedRef.current ? 1 : 0));
       playTarget = null;
-      api.pressed = pressedRef.current;
+      api.pressed = pressedRef.current || demo;
       api.play += (target - api.play) * (1 - Math.exp(-tk.dt / PLAY_TAU));
       if (target === 0 && api.play < 0.0005) api.play = 0;
       api.playTime += tk.dt * api.play;
@@ -278,6 +331,7 @@ export function VignetteCanvas({
       box.removeEventListener("pointerenter", onEnter);
       box.removeEventListener("pointermove", onMove);
       box.removeEventListener("pointerleave", onLeave);
+      box.removeEventListener("click", onClick);
       hoverMq.removeEventListener("change", onHoverMq);
       renderer.destroy();
     };
