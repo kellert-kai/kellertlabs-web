@@ -1,4 +1,5 @@
 import { LedgerRule } from "@/components/motion";
+import { LEGAL_DOCS, legalPath } from "@/lib/legal";
 import {
   ACN,
   CONTACT_EMAIL,
@@ -48,8 +49,14 @@ export function SiteNav() {
 }
 
 /**
- * One rule, three lines, no columns. No social row, no back to top, no form.
+ * One rule, four lines, no columns. No social row, no back to top, no form.
  * Everything here is checkable, which is why it is all set in mono.
+ *
+ * The fourth line is the legal register, added 2026-08-19 at Kai's call: the six
+ * documents of the /legal centre listed in full rather than behind one "Legal"
+ * link, matching the darce.app footer. It is driven off LEGAL_DOCS so it can
+ * never drift from the documents that actually exist, and it is a wrapping mono
+ * row, not a column, so it stays inside the footer's form.
  */
 export function SiteFooter() {
   return (
@@ -72,10 +79,14 @@ export function SiteFooter() {
             <a key="m" href={`mailto:${CONTACT_EMAIL}`} className="hover:text-chalk">
               {CONTACT_EMAIL}
             </a>,
-            <a key="p" href="/privacy" className="hover:text-chalk">
-              Privacy
-            </a>,
           ]}
+        />
+        <Record
+          items={LEGAL_DOCS.map((d) => (
+            <a key={d.slug} href={legalPath(d.slug)} className="hover:text-chalk">
+              {d.shortTitle}
+            </a>
+          ))}
         />
       </div>
     </footer>

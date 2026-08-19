@@ -100,6 +100,41 @@ figure plus its telemetry (something happening right now). Claims are colourless
 - **Never ship a register row without a STATUS and a falsifier.** If a new line
   cannot state what would close it, it is not ready to be on the page.
 
+## Legal centre (added 2026-08-19)
+
+Six documents under `/legal` (hub at `app/legal/page.tsx`): `terms`, `privacy`,
+`disclaimer`, `acceptable-use`, `cookies`, `eula`. Same six titles as the DARCE
+product centre at darce.app/legal, but **scoped to the studio and this website**,
+not the product.
+
+- Content is authored as data (block arrays with `[[cross-link]]` tokens) in the
+  page files; `lib/legal.ts` is the registry (doc list, `COMPANY`, helpers) and
+  `components/legal.tsx` is the renderer. That renderer is **native to this site's
+  achromatic system** (type-* classes, ledger rule, `border-line`/`bg-panel`
+  callouts, no colour), NOT a copy of DARCE's `components/legal.tsx`, which is all
+  brand-red / paper-card / Anton. Do not import from the DARCE repo here.
+- **Deliberately not a clone of darce.app's stack.** This is a brochure site with
+  no accounts, no forms, no sale, and an in-browser camera demo, so each doc
+  describes that. The **EULA and product terms defer to darce.app** rather than
+  restating them: the DARCE app carries its own ToS/Privacy/EULA at
+  darce.app/legal, and duplicating them here would create two conflicting sets of
+  product terms for the same entity. One source of truth per product.
+- `EFFECTIVE_DATE` in `lib/legal.ts` is a **fixed, hand-bumped constant**,
+  deliberately NOT the build-time `RECORD_REVISED` the footer uses: a legal
+  document that changes date on every deploy reads as unmaintained. Bump it by
+  hand when a document's content actually changes.
+- Routing: the old standalone `/privacy` page was removed and **308-redirects to
+  `/legal/privacy`** (rule in `next.config.ts`); the sitemap is home + `/legal`
+  only (the site still never grows an SEO surface); the footer now lists **all
+  six documents** as a fourth wrapping mono row (driven off `LEGAL_DOCS` in
+  `site-chrome.tsx`), replacing the single "Privacy" link. That fourth line is a
+  deliberate exception to the footer's "three lines" form, made at Kai's call on
+  2026-08-19 to match the darce.app footer.
+- **These are unreviewed drafts.** `COMPANY.abn` and `COMPANY.postalAddress` in
+  `lib/legal.ts` are `TODO`s (`ABN_DISPLAY` falls back to the ACN until the ABN is
+  filled). Have an AU lawyer review before relying on them. The no-dash copy rule
+  above applies to every rendered string in these docs.
+
 ## Camera and privacy (non-negotiable)
 
 The hero requests camera access. The published claim is that nothing leaves the

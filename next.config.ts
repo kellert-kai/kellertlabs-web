@@ -44,6 +44,14 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     return [
+      // The privacy policy moved under the legal centre when the other five
+      // documents were added. Keep the old standalone URL working: it is the
+      // one legal path that was public and may be linked or bookmarked.
+      {
+        source: "/privacy",
+        destination: "/legal/privacy",
+        permanent: true,
+      },
       // kellertlabs.com is canonical. The www -> apex redirect is configured at
       // the Vercel edge (Settings -> Domains), which is faster than doing it
       // here because it never invokes the app. This rule only covers the Vercel
