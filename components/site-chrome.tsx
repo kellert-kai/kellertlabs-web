@@ -42,7 +42,7 @@ function FooterColumn({
               {...(external ? { rel: "noopener" } : null)}
               className="type-footer-link"
             >
-              {label}
+              <span>{label}</span>
             </a>
           </li>
         ))}

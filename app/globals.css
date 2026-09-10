@@ -370,7 +370,24 @@ body {
  * the page besides the bar, and a link a reader is meant to use should not be
  * set at the value reserved for fine print.
  */
+/*
+ * Footer links, placed as in the Youi footer Kai supplied and drawn to the
+ * thick, round-capped chevron he sent after it (2026-09-10). At rest the
+ * column is flush left; on hover the label slides right and the chevron fades
+ * in where it was, in full chalk, which on the white footer is black. It
+ * points right, at the link: beside a link a down chevron reads as a dropdown.
+ *
+ * It is an SVG MASK on an empty box, coloured by background, because a glyph
+ * is only as heavy as its font drew it; the empty box also leaves a screen
+ * reader nothing to announce. Only transform and opacity move, and the link's
+ * own box never changes size, so the hover triggers no layout, which DESIGN.md
+ * bans. The label is its own span because translating the link would carry
+ * the chevron with it, and the hover half is gated on a real hover so a tap on
+ * a phone does not leave one stuck on.
+ */
 .type-footer-link {
+  position: relative;
+  display: inline-block;
   font-family: var(--font-sans);
   font-size: clamp(0.9375rem, 0.4vw + 0.85rem, 1.0625rem);
   line-height: 1.2;
@@ -379,8 +396,51 @@ body {
   transition: color var(--dur-2) var(--ease-out);
 }
 
-.type-footer-link:hover {
+.type-footer-link > span {
+  display: inline-block;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.type-footer-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  /* Centred in the 1.2em line box. */
+  top: 0.2em;
+  width: 0.54em;
+  height: 0.8em;
+  background-color: var(--color-chalk);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 21'%3E%3Cpath d='M3.5 3.5 10.5 10.5 3.5 17.5' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 21'%3E%3Cpath d='M3.5 3.5 10.5 10.5 3.5 17.5' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0;
+  transform: translateX(-0.35em);
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.type-footer-link:focus-visible {
   color: var(--color-chalk);
+}
+.type-footer-link:focus-visible > span {
+  transform: translateX(1.15em);
+}
+.type-footer-link:focus-visible::before {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .type-footer-link:hover {
+    color: var(--color-chalk);
+  }
+  .type-footer-link:hover > span {
+    transform: translateX(1.15em);
+  }
+  .type-footer-link:hover::before {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* One focus treatment for the whole site. Chalk, not live-teal: focus is a UI
@@ -644,6 +704,13 @@ a {
   .ledger-line {
     transform: scaleX(1) !important;
     transition: none !important;
+  }
+
+  /* The footer chevron still appears, because it says which link is under the
+     pointer, but it arrives without sliding. */
+  .type-footer-link > span,
+  .type-footer-link::before {
+    transition: none;
   }
 
   /*

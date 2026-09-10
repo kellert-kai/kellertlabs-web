@@ -69,6 +69,21 @@ three words as a sentence on the left, then Studio (darce.app, Email) and
 Documents (printed from `LEGAL_DOCS`, so it cannot drift), then a mono identity
 line under a hairline. No social row, no back to top, no form.
 
+**Footer links carry a hover chevron**, placed as in the Youi footer Kai
+supplied and drawn to the thick, round-capped chevron he sent after it
+(2026-09-10). At rest the column is flush left; on hover the label slides right
+by 1.15em and the chevron fades in where it was, in full chalk, which on the
+white footer is black. It points RIGHT, at the link, although the reference was
+drawn pointing down: beside a link a down chevron reads as a dropdown. It is an
+SVG mask on an empty box rather than a glyph, because a glyph is only as heavy
+as its font drew it, and the empty box leaves a screen reader nothing to
+announce. It moves only transform and opacity, and the link's own box never
+changes size, so the hover triggers no layout: measured, the box and the
+document width are identical before and after. The hover half is gated on
+`(hover: hover)` so a tap cannot leave one stuck on a phone, and keyboard focus
+shows the same state. Under reduced motion it appears without sliding, and
+because that page stays graphite the chevron is chalk on dark there.
+
 ## Motion
 
 **The scroll, added 2026-09-09.** The page's one animation, and the one
