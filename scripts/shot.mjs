@@ -18,6 +18,7 @@
  *   node scripts/shot.mjs --w 390 --h 844 --out mobile.png
  *   node scripts/shot.mjs --reduced-motion --out reduced.png
  *   node scripts/shot.mjs --clip 0,2000,1440,900 --out crop.png
+ *   node scripts/shot.mjs --dpr 2 --out retina.png
  */
 
 import { spawn } from "node:child_process";
@@ -39,6 +40,9 @@ const width = Number(args.w ?? 1440);
 const height = Number(args.h ?? 900);
 const out = args.out ?? ".impeccable/review/desktop.png";
 const settle = Number(args.settle ?? 2500);
+/* The canvas work snaps its dots to device pixels, so 1x and 2x are genuinely
+   different pictures and Kai reads the page on a retina screen. */
+const dpr = Number(args.dpr ?? 1);
 const port = 9222 + Math.floor(Number(args.port ?? 0));
 
 let nextId = 1;
@@ -141,7 +145,7 @@ try {
   await send(ws, "Network.enable", {}, sessionId);
   await send(ws, "Network.setCacheDisabled", { cacheDisabled: true }, sessionId);
   await send(ws, "Emulation.setDeviceMetricsOverride",
-    { width, height, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
+    { width, height, deviceScaleFactor: dpr, mobile: width < 768 }, sessionId);
 
   if (args["reduced-motion"]) {
     await send(ws, "Emulation.setEmulatedMedia",

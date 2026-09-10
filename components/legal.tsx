@@ -106,7 +106,7 @@ function Bullet() {
 function Block({ block, k }: { block: LegalBlock; k: string }) {
   if ("sub" in block) {
     return (
-      <h3 className="type-title mt-8 mb-1 text-chalk" style={{ fontSize: "1.0625rem" }}>
+      <h3 className="type-subhead mt-8 mb-1">
         {renderInline(block.sub, k)}
       </h3>
     );
@@ -179,7 +179,7 @@ export function LegalArticle({
   return (
     <main
       id="main"
-      className="mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)] pt-32 pb-[clamp(80px,12vh,160px)]"
+      className="page-top mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)] pb-[clamp(80px,12vh,160px)]"
     >
       {/* breadcrumb */}
       <Link
@@ -221,43 +221,57 @@ export function LegalArticle({
               </li>
             ))}
           </ul>
-          <p
-            className="mt-5 text-chalk-3"
-            style={{ fontSize: "0.8125rem", lineHeight: 1.6 }}
-          >
+          <p className="type-note mt-5">
             This summary is for convenience only and is not part of the agreement. The full
             text below governs.
           </p>
         </div>
       )}
 
-      {/* table of contents */}
-      <nav
-        aria-label="Contents"
-        className="mt-12 max-w-[68ch] border-t border-b border-line py-6"
-      >
-        <p className="type-label text-chalk-3">Contents</p>
-        <ol className="mt-4 flex list-none flex-col gap-2">
-          {sections.map((s, idx) => (
-            <li key={s.id}>
-              <a
-                href={`#${s.id}`}
-                className="group flex gap-4 text-chalk-2 transition-colors duration-200 hover:text-chalk"
-              >
-                <span className="type-ledger shrink-0 text-chalk-3">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-                <span className="underline-offset-[0.22em] group-hover:underline">
-                  {s.heading}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      {/*
+        Contents and body share one grid from lg, which is what lets the contents
+        stick. These documents are the longest reading on the site and this is
+        the only navigational aid they have; as a block halfway up the page it
+        was only useful before the reader started, which is the one moment they
+        do not yet know what they are looking for.
 
-      {/* body */}
-      <div className="mt-14 flex flex-col gap-14">
+        Below lg it is an ordinary bordered block in the flow, in its original
+        position and document order, so the small screen is unchanged and the
+        rail is a pure enhancement. `self-start` is load-bearing: a grid item
+        stretches to its row by default, and a stretched sticky element has no
+        room to move in. The max-height keeps a long contents list scrollable
+        rather than letting it run past the bottom of the viewport.
+
+        top-[90px] clears the bar's 74px lower edge with 16px, the same figure
+        the register rail reserves.
+      */}
+      <div className="mt-12 lg:grid lg:grid-cols-12 lg:gap-8">
+        <nav
+          aria-label="Contents"
+          className="max-w-[68ch] border-t border-b border-line py-6 lg:sticky lg:top-[90px] lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:max-h-[calc(100svh-120px)] lg:max-w-none lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-t-0 lg:border-l lg:py-0 lg:pl-6"
+        >
+          <p className="type-label text-chalk-3">Contents</p>
+          <ol className="mt-4 flex list-none flex-col gap-2">
+            {sections.map((s, idx) => (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  className="group flex gap-4 text-chalk-2 transition-colors duration-200 hover:text-chalk"
+                >
+                  <span className="type-ledger shrink-0 text-chalk-3">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="underline-offset-[0.22em] group-hover:underline">
+                    {s.heading}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {/* body */}
+        <div className="mt-14 flex flex-col gap-14 lg:col-span-9 lg:col-start-1 lg:row-start-1 lg:mt-0">
         {sections.map((s, idx) => (
           <section
             key={s.id}
@@ -277,6 +291,7 @@ export function LegalArticle({
             </div>
           </section>
         ))}
+        </div>
       </div>
 
       {/* contact */}

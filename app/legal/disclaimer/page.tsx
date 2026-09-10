@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 };
 
 const intro = [
-  `${COMPANY.name} is a research studio. What we publish on this site is research and general information about human performance, and a demonstration of our work. It is not professional, medical, or coaching advice, and it is not a substitute for a qualified professional who can assess you in person.`,
+  `${COMPANY.name} is a research studio. What the studio publishes on this site is research and general information, and a demonstration of its work. It is not professional, medical, or coaching advice, and it is not a substitute for a qualified professional who can assess you in person.`,
   `This Disclaimer forms part of our [[Terms of Use]]. Please read it before you rely on anything on this site.`,
 ];
 
 const keyPoints = [
-  "What we publish is general information and early research, not advice tailored to you.",
+  "What the studio publishes is general information and early research, not advice tailored to you.",
   "The movement demonstration is an approximation running in your browser, not a clinical measurement or a diagnosis.",
   "Some of the research positions on this site describe work that is not yet built. They are claims, not products.",
   "Movement and training carry risk. If you act on anything here, you do so at your own risk, under proper supervision.",

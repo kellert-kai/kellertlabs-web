@@ -6,10 +6,12 @@
 
    The governing rule of this design system, and the reason it is achromatic:
    the site states four research positions, three of which have nothing built
-   behind them. Those are claims, and claims are colourless. The only two
-   coloured objects on the entire site are the two pieces of real evidence:
-   the DARCE specimen plate (something shipped) and the live mirrored figure
-   plus its telemetry (something happening on your body, right now).
+   behind them. Those are claims, and claims are colourless. There is now
+   exactly ONE coloured object on the site, and it is the only piece of real
+   evidence: the live mirrored figure and its telemetry, something happening on
+   your body, right now. The DARCE specimen plate was the second and was removed
+   2026-08-30 at Kai's call, which makes the rule stricter rather than weaker.
+   The page is fully achromatic until the visitor turns the camera on.
 
    Separation from DARCE is systematic, not a swapped hex:
      cold neutrals (OKLCH hue ~248)  vs  DARCE's warm bone (hue ~87)
@@ -33,21 +35,12 @@
   --color-chalk-2: #a8aeb3; /* secondary. ~ 8.8:1  AAA */
   --color-chalk-3: #7b8288; /* tertiary.  ~ 5.0:1  AA at all sizes */
 
-  /* --- EVIDENCE 1: live measurement --------------------------------------
+  /* --- THE EVIDENCE: live measurement. The only colour on the site. ------
      Appears ONLY while the camera is running: the mirrored figure's joints and
      the live telemetry numerals. Never used for a static element, a button, a
      border, or a hover state. If it is on screen, something is being measured. */
   --color-live: #3ee8c8; /* ~12.7:1 on void. AAA */
   --color-live-dim: #2bb9a0; /* trailing skeleton segments, decay */
-
-  /* --- EVIDENCE 2: quoted product colour ---------------------------------
-     DARCE's own tokens, borrowed on purpose and framed as a specimen. These
-     appear ONLY inside components/specimen-plate.tsx. The colour is quoted;
-     the typography is not. Anton never appears on this site. */
-  --color-specimen-bone: #f3efe6;
-  --color-specimen-ink: #141210;
-  --color-specimen-red: #c5302a; /* marks and large text only */
-  --color-specimen-red-text: #8a1b16; /* ~8.1:1 on bone, red as a readable word */
 
   /* --- Typefaces ---------------------------------------------------------- */
   /* next/font already appends a metric-matched "Archivo Fallback";
@@ -171,11 +164,28 @@ body {
  * longest word: the longest line. Solving for the word is what clipped
  * "UNRECORDED." to "UNRECORD" on a 1440px screen.
  *
- * Measured in the real faces, in em:
- *   display-1 (wdth 118 / wght 640)   "performance"       9.16   <- binding
+ * Measured in the real faces, in em. Re-measured 2026-09-01 when the headline
+ * changed from "human performance" to "on-device intelligence":
+ *   display-1 (wdth 118 / wght 640)   "intelligence"      8.46   <- binding
  *                                     "A research"        7.59
- *   display-2 (wdth 114 / wght 620)   "goes unrecorded."  11.81  <- binding
- *                                     "Four readings."     9.59
+ *                                     "studio for"        7.11
+ *                                     "on-device"         6.47
+ *   display-2 (wdth 114 / wght 620)   "goes unrecorded."  11.81  <- binding (historical)
+ *                                     "not the quick one." 11.66 (retired 2026-09-09)
+ *                                     "shown not said."   10.05  <- widest live line
+ *                                     "Three shipping."    9.70  (widest derivable)
+ *                                     "No shortcuts,"      9.22
+ *                                     "the problem."       8.34
+ *   Re-measured 2026-09-09, same method, for the concept rewrite: every live
+ *   display-2 line sits under the 11.81 the clamp was solved for.
+ *
+ * The old binding line was "performance" at 9.16em, and the sizes below were
+ * solved against it. "intelligence" is NARROWER, so the headline had 8% of
+ * slack it was not using and the sizes grew to take it back. Measured, not
+ * estimated: a hidden span carrying .type-display-1 at font-size 100px,
+ * measured after document.fonts.ready, width divided by 100. That method
+ * reproduces the old 9.16 for "performance" exactly, which is why it is
+ * trustworthy for the new number.
  *
  * Expanded type runs far wider per character than the usual rule of thumb, so
  * every size below is solved rather than chosen:
@@ -190,10 +200,12 @@ body {
 }
 
 /* Below lg the hero stacks and the headline is full-bleed.
-     vw 9.5 -> at a 320px viewport, 30.4px x 9.16em = 278px, inside the 280px
-     measure. 9.6vw overran it by 1px. */
+     vw 10.3 -> at a 320px viewport, 32.96px x 8.46em = 279px, inside the 280px
+     measure. The cap: 1336px of content at 1512 divided by 8.46em is 157.9px,
+     so 9.8rem (156.8px) sits just under it. Both were 9.5vw / 9.1rem while the
+     binding line was the wider "performance". */
 .type-display-1 {
-  font-size: clamp(1.75rem, 9.5vw, 9.1rem);
+  font-size: clamp(1.75rem, 10.3vw, 9.8rem);
   line-height: 0.84;
   /* -0.04em is the floor and reads tight at this size. -0.035 holds the mass
      without the R and E starting to touch. */
@@ -212,11 +224,14 @@ body {
 /* From lg BOTH display sizes move into a 7 of 12 column, which is narrower than
    the full width they had at 1023px. The available width steps DOWN at this
    breakpoint, so no single vw function can serve both sides of it.
-   Solved against the same binding lines: 9.16em for display-1, 11.81em for
+   Solved against the same binding lines: 8.46em for display-1, 11.81em for
    display-2, against a 7-column measure of 527px at 1024 and 763px at 1512. */
 @media (min-width: 64rem) {
+  /* 7 of 12 columns: 527px at 1024, 763px at 1512.
+     527 / 8.46 = 62.3px at 1024 -> 6.0vw. 763 / 8.46 = 90.2px -> 5.6rem.
+     Were 5.5vw / 5.1rem against the wider old binding line. */
   .type-display-1 {
-    font-size: clamp(1.75rem, 5.5vw, 5.1rem);
+    font-size: clamp(1.75rem, 6.0vw, 5.6rem);
   }
   .type-display-2 {
     font-size: clamp(1.45rem, 4.3vw, 3.9rem);
@@ -274,8 +289,9 @@ body {
 /*
  * No `white-space: nowrap` here. It belongs to the ledger RULE's two anchored
  * facts, which sit either side of a flexing hairline, and it is applied there.
- * Setting it on every .type-ledger pushed the specimen plate's eyebrow 82px
- * past a 390px viewport and gave the whole page horizontal scroll on mobile.
+ * Setting it on every .type-ledger once pushed a long ledger line 82px past a
+ * 390px viewport and gave the whole page horizontal scroll on mobile. The
+ * element that happened to is gone; the rule it proved is not.
  */
 .type-ledger {
   font-size: var(--text-ledger);
@@ -311,6 +327,61 @@ body {
   color: var(--color-chalk-3);
 }
 
+
+/*
+ * A subheading inside long-form prose. Between .type-title and body.
+ *
+ * This existed as `className="type-title" style={{ fontSize: "1.0625rem" }}` at
+ * its one call site in components/legal.tsx, which is exactly the thing the
+ * type system exists to stop: a size that no token knows about, invisible to
+ * every other call site, and unreachable from a media query.
+ */
+.type-subhead {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  letter-spacing: -0.008em;
+  font-weight: 600;
+  color: var(--color-chalk);
+}
+
+/*
+ * The footnote. Smaller than body, quieter, and never a measurement, so sans
+ * rather than mono. Also lifted out of an inline style in legal.tsx.
+ */
+.type-note {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--color-chalk-3);
+}
+
+/*
+ * Footer column links.
+ *
+ * Sans, not mono. The footer's columns list sections and documents, and a
+ * section name is not a countable fact; mono there would be the technical
+ * costume the mono rule exists to keep out. The identity line at the foot of
+ * the same component IS mono, because an ACN and a revision date are exactly
+ * what mono is for. The two sit ten pixels apart and the distinction is the
+ * whole point.
+ *
+ * chalk-2 at rest rather than chalk-3: these are the only navigational links on
+ * the page besides the bar, and a link a reader is meant to use should not be
+ * set at the value reserved for fine print.
+ */
+.type-footer-link {
+  font-family: var(--font-sans);
+  font-size: clamp(0.9375rem, 0.4vw + 0.85rem, 1.0625rem);
+  line-height: 1.2;
+  letter-spacing: -0.004em;
+  color: var(--color-chalk-2);
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.type-footer-link:hover {
+  color: var(--color-chalk);
+}
 
 /* One focus treatment for the whole site. Chalk, not live-teal: focus is a UI
    state, not a measurement. */
@@ -382,6 +453,113 @@ a {
    move, and repeating it would collapse the distinction between the two brands.
    ========================================================================== */
 
+/* ============================================================================
+   SECTION RHYTHM. Three steps, not one constant.
+
+   Added 2026-08-30. Every section used to be separated by the identical
+   clamp(112px, 16vh, 224px), written inline at six call sites. That is a
+   spacing value, not a rhythm: the page already escalates from a vertical hero
+   into two pinned chapters and then comes to rest, and a constant gap says
+   nothing about which of those the reader is about to hit.
+
+   The step is chosen by what the NEXT section does, not by where it falls:
+
+     .section-step           two reading sections in a row. The old value,
+                             unchanged, so the default rhythm is exactly what
+                             it always was.
+     .section-step-approach  the next section opens into a pin. The rail and
+                             Vision both buy their own lead-in (the rail spends
+                             0.3 of a viewport on it), so a full gap on top of
+                             that is the same air paid for twice.
+     .section-step-rest      the reader has just come off a pin. A pinned
+                             chapter ends with a full viewport of content still
+                             seated, and dropping straight into the next
+                             headline at the normal gap reads as a jump cut.
+
+   Applied: Mission step, Register approach, Vision approach, Product rest,
+   Studio rest, footer rest. Compress into the instruments, open out after them.
+
+   These are component classes rather than inline utilities for the reason this
+   file records twice already, and for one more: a rhythm expressed as six
+   copies of one arbitrary clamp cannot be changed, only found and replaced.
+   ========================================================================== */
+
+/*
+ * The first element on a route, clearing the floating bar.
+ *
+ * Every page except the home hero opens directly under the nav, whose lower
+ * edge is 74px. This was a hardcoded `pt-32` at the two /legal call sites; it
+ * becomes a token here because the routing split adds several more pages that
+ * all need the identical clearance, and six copies of one magic number is how
+ * a bar that changes height quietly starts clipping headlines.
+ *
+ * The floor is 112px, which clears the 62px mobile bar with room; the cap is
+ * 176px so a tall screen does not open on an empty band.
+ */
+.page-top {
+  padding-top: clamp(112px, 14vh, 176px);
+}
+
+.section-step {
+  margin-top: clamp(112px, 16vh, 224px);
+}
+
+.section-step-approach {
+  margin-top: clamp(64px, 10vh, 128px);
+}
+
+.section-step-rest {
+  margin-top: clamp(160px, 22vh, 320px);
+}
+
+/* ============================================================================
+   Liquid glass. The navigation bar, and nothing else.
+
+   Added 2026-08-30 at Kai's call, and it is a deliberate exception to the
+   "never a gradient, glass, backdrop-blur, a shadow" rule this file otherwise
+   holds. The reasoning, so a future reader does not treat it as drift:
+
+   The nav is the only object on the site that floats over content it does not
+   own, including a figure that moves. The alternatives are an opaque band,
+   which paints a lid across the top of a full-bleed page, or no ground at all,
+   which is what the site had and which loses the wordmark against chalk type.
+   Blur is the treatment that keeps it legible without claiming a surface.
+
+   The colour doctrine is untouched: this is graphite, a white hairline at 10%
+   and chalk type. No --color-live, no hue at all. Colour is still reserved for
+   the one piece of evidence, and the camera is the only thing that spends it.
+
+   SCOPE: .glass is for the nav pill. It is not a licence to glass a card, a
+   panel, the footer or the telemetry readout. If a second
+   call site appears, that is the signal the exception has become a system and
+   the doctrine needs rewriting rather than quietly ignoring.
+   ========================================================================== */
+
+.glass {
+  /*
+   * The ground lives HERE and not in a bg-[rgba(...)] utility at the call site,
+   * and that is the layering trap this file already documents once, in the type
+   * system above. These rules sit in @layer components; Tailwind utilities sit
+   * in @layer utilities and beat every layered rule regardless of specificity.
+   * A `bg-` utility on the pill would therefore win against the @supports
+   * fallback below, and the no-backdrop-filter path would silently render a 58%
+   * transparent bar with the headline reading straight through it. Keeping both
+   * backgrounds in the same class and off the call site makes that unreachable.
+   */
+  background: color-mix(in srgb, var(--color-void) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Firefox shipped backdrop-filter behind a flag for years and some hardened
+   configurations still disable it. Without this the bar is a 58% transparent
+   pill with chalk type reading straight through to the headline behind it. */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass {
+    background: color-mix(in srgb, var(--color-void) 94%, transparent);
+  }
+}
+
 .ledger-line {
   flex: 1;
   height: 1px;
@@ -434,139 +612,7 @@ a {
   clip-path: inset(0 0 -8% 0);
 }
 
-/* ============================================================================
-   Specimen plate analysis marks (components/specimen-plate.tsx).
-
-   A restrained annotation drawn over the plate on hover or focus: a
-   strike-arc path, three ticks and a label chip, all `pathLength="1"` so the
-   dash math never depends on the drawn geometry. The hook is the plate's own
-   `.group` class, already on its outbound link, so hovering anywhere on the
-   plate draws them on, not only the small area they occupy.
-
-   Named individually so the reduced-motion block below can refer to them by
-   name, matching this file's own discipline.
-   ========================================================================== */
-
-.specimen-mark {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset var(--dur-5) var(--ease-out);
 }
-
-.specimen-mark-tick-2 {
-  transition-delay: var(--dur-2);
-}
-
-.specimen-mark-tick-3 {
-  transition-delay: var(--dur-3);
-}
-
-.specimen-mark-label {
-  opacity: 0;
-  transition: opacity var(--dur-4) var(--ease-out);
-  transition-delay: var(--dur-3);
-}
-
-.group:hover .specimen-mark,
-.group:focus-visible .specimen-mark {
-  stroke-dashoffset: 0;
-}
-
-.group:hover .specimen-mark-label,
-.group:focus-visible .specimen-mark-label {
-  opacity: 1;
-}
-
-/* No pointer that can hover, so no gesture would ever draw the marks on.
-   They render fully drawn at rest instead of staying permanently hidden. */
-@media (hover: none) {
-  .specimen-mark {
-    stroke-dashoffset: 0;
-    transition: none;
-  }
-
-  .specimen-mark-label {
-    opacity: 1;
-    transition: none;
-  }
-}
-
-/* ============================================================================
-   The position fold (components/register.tsx).
-
-   A native <details> inside the register's <dd>. Native rather than built out
-   of state, because the browser already gives this away for free: keyboard
-   operation, find-in-page expanding the closed copy, and working with
-   JavaScript off. None of that is worth trading for an animation, and there is
-   no animation here on purpose. The fold is instant. A height transition on a
-   paragraph the reader just asked to read is motion nobody caused.
-
-   The default marker is replaced rather than left alone: the disclosure
-   triangle is a browser's typeface, not this one's. What replaces it is a mono
-   "+" in the margin, rotated 45 degrees when open, and a dotted underline on
-   the summary. Two affordances rather than one because the summary is a full
-   sentence set in body type, and a sentence that looks exactly like the
-   paragraph beside it does not read as a control.
-
-   Focus is not styled here. `summary` is already named in the site's one
-   focus-visible rule above, and a second treatment would be a second design.
-   ========================================================================== */
-
-.position-fold > summary {
-  position: relative;
-  padding-left: 1.5em;
-  cursor: pointer;
-  /* Both are needed: `list-style` covers Chrome and Firefox, the pseudo
-     element below covers Safari, which still ships ::-webkit-details-marker. */
-  list-style: none;
-  text-decoration: underline dotted var(--color-chalk-3);
-  text-underline-offset: 0.28em;
-  text-decoration-thickness: 1px;
-  transition: text-decoration-color var(--dur-2) var(--ease-out);
-}
-
-.position-fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-.position-fold > summary:hover {
-  text-decoration-color: var(--color-chalk);
-}
-
-/* Absolutely positioned rather than a flex child, so the rotation below cannot
-   move the baseline of the sentence it sits beside. */
-.position-fold > summary::before {
-  content: "+";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1em;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  line-height: inherit;
-  color: var(--color-chalk-3);
-  transition: color var(--dur-2) var(--ease-out);
-}
-
-.position-fold > summary:hover::before {
-  color: var(--color-chalk);
-}
-
-/* A rotated plus is a cross. No transition: the fold is instant, and a marker
-   that animates while the paragraph appears instantly is two speeds. */
-.position-fold[open] > summary::before {
-  transform: rotate(45deg);
-}
-
-/* Aligned with the summary's text rather than its marker, so the open fold
-   reads as one indented block instead of two columns. */
-.position-fold > p {
-  margin-top: 0.75rem;
-  padding-left: 1.5em;
-}
-
-} /* @layer components */
 
 /* ============================================================================
    Reduced motion.
@@ -600,23 +646,7 @@ a {
     transition: none !important;
   }
 
-  /* The specimen plate's analysis marks (specimen-plate.tsx) render already
-     drawn, unconditionally, for the same reason the reveals above do:
-     correctness cannot depend on a hover or focus gesture the reader may
-     never make. */
-  .specimen-mark,
-  .specimen-mark-label {
-    transition: none !important;
-  }
-  .specimen-mark {
-    stroke-dashoffset: 0 !important;
-  }
-  .specimen-mark-label {
-    opacity: 1 !important;
-  }
-
   /*
-   * The hero figure is handled in lib/pose/renderer.ts, not here: it freezes to
    * one composed held pose rather than to a blank canvas or a spinner. A frozen
    * figure is a diagram; an empty canvas reads as a bug. The renderer listens to
    * matchMedia directly (it lives outside React) so toggling the OS setting
@@ -639,325 +669,158 @@ a {
    */
 }
 
+
+/* .glass backgrounds are color-mix() of --color-void since 2026-09-09, so the
+   capsule follows the scroll fade's palette remap below. */
+
 /* ============================================================================
-   THE REGISTER RAIL. The page's one horizontal chapter.
-   components/register.tsx, components/vignettes/rail-mount.tsx, rail.tsx
+   THE SCROLL FADE (app/page.tsx, components/scroll-fade.tsx).
 
-   The register's four rows stop stacking and travel sideways as one pinned
-   chapter, driven by nothing but the reader's own scroll position. The page
-   runs vertical, turns, and returns to vertical.
+   One number, --p, written onto <html> by the reader's scroll. Each word fades
+   over its own slice of it, in order, and once the last word has gone --bg
+   takes the entire palette from graphite to chalk by remapping the colour
+   tokens themselves, so the footer and the nav follow without knowing.
 
-   READ THIS FIRST: everything below except .rail-row's own rule is behind
-   [data-rail="on"] AND a min-width query, and nothing sets that attribute
-   except a driver that has already mounted, measured, and satisfied three
-   preconditions. The DEFAULT here is not "the rail, degraded". The default is
-   the vertical stack, byte for byte what this section rendered before the rail
-   existed, and it is what the server sends, what a phone keeps, what a
-   reduced-motion reader keeps, and what a viewport too short to hold a whole
-   row falls back to. The enhancement is additive or it is nothing.
-
-   Three preconditions, each with its own reason to exist:
-
-     1. >= 64rem wide. Enforced twice, once in rail-mount.tsx and once by the
-        media query below, so a stale attribute can never pin a phone. A
-        register row does not fit a narrow viewport at any type size, and a
-        pinned horizontal chapter on a phone is a hostage situation.
-     2. prefers-reduced-motion is not reduce. The driver is never mounted, so
-        the chunk is never even fetched.
-     3. The tallest row FITS the pinned viewport, measured, not assumed. A
-        pinned panel whose content overflows is content the reader cannot
-        reach: the box is overflow:hidden and the page scroll is spoken for.
-        That is the worst failure this pattern has and it is invisible on the
-        machine it was built on. The 200px of chrome the guard reserves is
-        exactly the padding declared below, and the two must move together.
-
-   No cards, no boxes, no background changes. The panels are separated by the
-   same hairline that separated the rows, which under the rail lines up across
-   the four of them and reads as one rule drawn over the whole chapter.
+   These overrides sit outside every @layer on purpose: Tailwind emits the
+   tokens on :root inside @layer theme, and an unlayered rule on html wins the
+   cascade at equal specificity. Reduced motion pins --p and --bg to zero here
+   and the script never writes, so the two cannot disagree.
    ========================================================================== */
 
-@layer components {
-
-/*
- * The row, in the layout it has always had.
- *
- * A component class rather than the `border-t border-line py-[...]` utilities
- * it used to be, because Tailwind utilities live in @layer utilities and
- * outrank @layer components regardless of specificity. Left as utilities they
- * would silently beat the rail's overrides below and every pinned panel would
- * carry a stray top hairline and 80px of dead vertical space, with nothing
- * erroring. This file already records that exact trap for the .type-* classes.
- */
-.rail-row {
-  border-top: 1px solid var(--color-line);
-  padding-block: clamp(40px, 6vh, 80px);
+html {
+  --p: 0;
+  --bg: 0;
+  --color-void: color-mix(in oklab, #08090a calc((1 - var(--bg)) * 100%), #f2f4f5);
+  --color-panel: color-mix(in oklab, #101214 calc((1 - var(--bg)) * 100%), #e9ecee);
+  --color-raised: color-mix(in oklab, #16191b calc((1 - var(--bg)) * 100%), #dfe3e6);
+  --color-line: color-mix(in oklab, #212528 calc((1 - var(--bg)) * 100%), #d3d7da);
+  --color-line-lit: color-mix(in oklab, #2e3337 calc((1 - var(--bg)) * 100%), #c1c6ca);
+  --color-chalk: color-mix(in oklab, #f2f4f5 calc((1 - var(--bg)) * 100%), #08090a);
+  --color-chalk-2: color-mix(in oklab, #a8aeb3 calc((1 - var(--bg)) * 100%), #3a3f44);
+  --color-chalk-3: color-mix(in oklab, #7b8288 calc((1 - var(--bg)) * 100%), #5c636a);
 }
 
-.rail-row:first-child {
-  border-top-width: 0;
+.fade-track {
+  /* Shortened from 500svh 2026-09-09: the words go, and the zoom lands, in
+     appreciably less scrolling. */
+  height: 360svh;
+}
+.fade-stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 100svh;
 }
 
-/*
- * The index is drawn by the driver, so its markup can exist while the rail
- * itself does not: the driver mounts, measures, and may then decide the tallest
- * row will not fit and leave the register vertical. It describes a horizontal
- * position, so with no horizontal chapter it describes nothing, and a stray
- * "01 02 03 04" scale under a vertical stack is worse than no affordance. Off
- * unless the rail is genuinely on.
- */
-.rail-index {
-  display: none;
-}
 
-@media (min-width: 64rem) {
-
-  /*
-   * The spacer. Its height is the chapter's scroll cost and is written by the
-   * driver as --rail-height, because it is a function of the viewport rather
-   * than a constant: 4.6 viewport heights, being one for the pin itself, 0.3
-   * of lead in, three of travel (one per panel transition, so the gesture and
-   * the result are the same size) and 0.3 of lead out.
-   */
-  [data-rail="on"] {
-    height: var(--rail-height);
-  }
-
-  /*
-   * The pinned viewport. 100svh rather than vh for the same reason the hero
-   * uses it. overflow:hidden is what clips the panels waiting off to the right,
-   * and it is also, quietly, a scroll container: see rail.tsx's focus handler,
-   * which puts its scrollLeft back to zero, because the browser will happily
-   * scroll a box it refuses to give the reader a scrollbar for.
-   *
-   * 72px above clears the fixed nav (56px) with 16px of breathing; 28px below
-   * the index. These paddings ARE the fit guard's budget, and rail.tsx reads
-   * the resulting box rather than restating them, so they can be tuned here
-   * without silently invalidating the guard.
-   */
-  [data-rail="on"] .rail-viewport {
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    height: 100svh;
-    padding-block: 72px 28px;
-    overflow: hidden;
-  }
-
-  /*
-   * The track. ONE transform on ONE element, on the compositor, written from
-   * the shared ticker's frame. Never `left`, never a per-panel transform.
-   */
-  [data-rail="on"] .rail-track {
-    display: flex;
-    flex: 1 1 auto;
-    min-height: 0;
-    transform: translate3d(var(--rail-x, 0px), 0, 0);
-    will-change: transform;
-  }
-
-  /*
-   * A panel is exactly one viewport wide, which is what makes the travel
-   * arithmetic (n - 1 viewports) exact rather than measured per panel.
-   *
-   * The top border is restored on the first panel too. Vertically the four
-   * rules were dividers and the first one would have been a lid; horizontally
-   * the four are contiguous and meet as a single hairline running the width of
-   * the chapter, so leaving a gap over panel 01 would break the one line the
-   * pinned layout gets to draw.
-   *
-   * Panels hang from that rule rather than centring in the pin, and the four
-   * rows are different heights so the two are not the same picture. The
-   * register's argument is that the rows are structurally identical and
-   * therefore directly comparable; centring each one in its own viewport puts
-   * "Line 01 / 04" at a different height in every panel and quietly throws that
-   * away, which is visible the moment two panels are on screen at once during a
-   * transition. Hanging them keeps every field in the same place all the way
-   * across the chapter, which is what the continuous hairline is promising.
-   */
-  [data-rail="on"] .rail-row {
-    display: flex;
-    flex: 0 0 100%;
-    flex-direction: column;
-    justify-content: flex-start;
-    border-top-width: 1px;
-    padding-block: 32px 0;
-  }
-
-  /*
-   * The row's entrance is settled, unconditionally, and this is deliberate
-   * rather than a shortcut. A panel's arrival is already caused by the reader:
-   * it slides in under their own scroll. A second 16px rise inside a viewport
-   * that is standing still would be motion nobody asked for. More importantly
-   * the reveal is gated on an IntersectionObserver whose horizontal margins are
-   * zero, so a panel parked three viewport widths to the right is genuinely not
-   * intersecting, and staking whether a panel is VISIBLE AT ALL on an
-   * intersection test inside a transformed overflow:hidden container is a bet
-   * this section does not need to take.
-   */
-  [data-rail="on"] .rail-row {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  /*
-   * The affordance. A hairline scale with one tick per line, each line's number
-   * and STATUS hanging beneath its tick, plus a filled portion tracking
-   * progress.
-   *
-   * The statuses are the load-bearing part. The register's argument is that the
-   * four rows are structurally identical and therefore directly comparable, and
-   * a horizontal chapter destroys that by never showing two rows at once. This
-   * line puts the comparison back: 01 OPEN, 02 OPEN, 03 RUNNING, 04 SHIPPING,
-   * on screen for the entire chapter, which is the table's whole conclusion.
-   * Mono is allowed because every value here is printed from lib/register.ts
-   * and appears again as real text in the row it names.
-   *
-   * Restraint is still the brief: no dots, no arrows, no autoplay, no drag to
-   * scrub. The reader needs to know where they are, what is left, and what the
-   * four lines say. Nothing else.
-   */
-  [data-rail="on"] .rail-index {
-    display: block;
-    position: relative;
-    flex: 0 0 auto;
-    margin-top: 32px;
-    padding-top: 14px;
-  }
-
-  [data-rail="on"] .rail-index-rule,
-  [data-rail="on"] .rail-index-fill {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-  }
-
-  [data-rail="on"] .rail-index-rule {
-    background: var(--color-line);
-  }
-
-  /* Driven by scaleX from the driver's frame, so the fill costs a transform
-     rather than a width and never touches layout. */
-  [data-rail="on"] .rail-index-fill {
-    background: var(--color-chalk-3);
-    transform: scaleX(0);
-    transform-origin: left;
-  }
-
-  /*
-   * Even columns rather than space-between. The labels are different widths
-   * ("01 OPEN" against "04 SHIPPING"), so distributing them by their own size
-   * puts the ticks at uneven intervals and the scale stops reading as a scale.
-   * One column per line, each label flush to its own tick, and the ticks land
-   * on quarters. grid-auto-flow rather than a fixed count, so the number of
-   * lines stays a property of lib/register.ts.
-   */
-  [data-rail="on"] .rail-index-marks {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-  }
-
-  [data-rail="on"] .rail-mark {
-    position: relative;
-    display: flex;
-    align-items: baseline;
-    gap: 0.9em;
-  }
-
-  /* The tick, at the label's own left edge rather than its centre, because a
-     tick is marking where the line STARTS on the scale and the label reads left
-     to right from it. */
-  [data-rail="on"] .rail-mark::before {
-    content: "";
-    position: absolute;
-    top: -14px;
-    left: 0;
-    width: 1px;
-    height: 8px;
-    background: var(--color-chalk-3);
-  }
-
-  /* The number carries position: chalk while its panel is the one seated. */
-  [data-rail="on"] .rail-mark-n {
-    color: var(--color-chalk-3);
-    transition: color var(--dur-2) var(--ease-out);
-  }
-
-  [data-rail="on"] .rail-mark[data-on] .rail-mark-n {
-    color: var(--color-chalk);
-  }
-
-  [data-rail="on"] .rail-mark[data-on]::before {
-    background: var(--color-chalk);
-  }
-
-  /*
-   * The status carries the line, and it does not change with scroll position:
-   * SHIPPING is true of line 04 wherever the reader happens to be standing.
-   * Weight and value only, never hue, and the same two steps the row itself
-   * uses (register.tsx: chalk at 600 against chalk-3 at 500). A status green
-   * here would break the one rule the whole palette exists to enforce.
-   */
-  [data-rail="on"] .rail-mark-status {
-    color: var(--color-chalk-3);
-  }
-
-  [data-rail="on"] .rail-mark[data-status="SHIPPING"] .rail-mark-status {
-    color: var(--color-chalk);
-    font-weight: 600;
-  }
-
-} /* @media (min-width: 64rem) */
-
-/*
- * Reduced motion, named individually, matching this file's discipline.
- *
- * The rail is REMOVED, not slowed, exactly as the Vision pin is, and for the
- * same reason: a pinned scroll sequence with no unpinned fallback is an
- * accessibility failure rather than a preference. In practice the driver is
- * never mounted at all under this preference, so nothing here should ever have
- * anything to switch off. It is written anyway, because "should never" is doing
- * a lot of work in a sentence about an attribute set by JavaScript, and the
- * cost of being wrong is a reader who asked for no motion being pinned to a
- * horizontally scrolling chapter with no way out.
- */
 @media (prefers-reduced-motion: reduce) {
-  .rail {
-    height: auto !important;
+  html {
+    --p: 0 !important;
+    --bg: 0 !important;
   }
-
-  .rail-viewport {
-    position: static !important;
-    display: block !important;
-    height: auto !important;
-    padding-block: 0 !important;
-    overflow: visible !important;
+  .fade-track {
+    height: auto;
   }
-
-  .rail-track {
-    display: block !important;
-    transform: none !important;
-    will-change: auto !important;
-  }
-
-  /* Back to the vertical stack: dividers between rows, a lid on none of them. */
-  .rail-row {
-    display: block !important;
-    padding-block: clamp(40px, 6vh, 80px) !important;
-  }
-
-  .rail-row:first-child {
-    border-top-width: 0 !important;
-  }
-
-  /* The index describes a horizontal position that no longer exists. */
-  .rail-index {
-    display: none !important;
+  .fade-stage {
+    position: static;
+    min-height: 100svh;
   }
 }
 
-} /* @layer components */
+/* ============================================================================
+   THE WORDS (app/page.tsx, components/words-canvas.tsx).
+
+   The h1 is real text and the canvas paints cells exactly where it sits, so
+   the h1 is sized to the width the cells take: the widest word, MOTIVATION,
+   measures 7.18em in this face, and the cells span the shell's full measure.
+   That rule is unlayered and beats .type-display-1's clamp on purpose.
+   ========================================================================== */
+
+.words {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  /* The stage, not the canvas, carries the pointer listeners: the canvas is
+     inert so it never swallows a click, and the stage is the full viewport,
+     which is the area a cursor crosses on its way to the words. */
+  touch-action: pan-y;
+}
+.words h1 {
+  /* CENTRED AND SMALL, at Kai's call, 2026-09-09. `fit-content` plus auto
+     margins is what centres it, and it is also load-bearing for the canvas:
+     the cells are laid out on THIS BOX, so it has to be the text's box and
+     not the container's. With a block h1 a smaller font left the cells at
+     full width under a smaller h1.
+
+     The fraction is of the shell measure, divided by 7.18em, the widest
+     word's width in this face (MOTIVATION). Below lg the words take 82% of
+     a measure that is already narrow; from lg, 42%. */
+  width: fit-content;
+  margin-inline: auto;
+  /* Centred as a block AND line by line, so the shorter words sit under the
+     middle of the longest rather than flush with its left edge. The canvas
+     centres each word's cells the same way. */
+  text-align: center;
+  font-size: calc((min(100vw, 1512px) - 2 * clamp(20px, 4.5vw, 88px)) * 0.82 / 7.18);
+}
+@media (min-width: 64rem) {
+  .words h1 {
+    font-size: calc((min(100vw, 1512px) - 2 * clamp(20px, 4.5vw, 88px)) * 0.42 / 7.18);
+  }
+}
+.words-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.words[data-words="ready"] h1 {
+  /* Not display:none: the words stay in the accessibility tree and the
+     document, they simply stop painting under the cells that replaced them. */
+  visibility: hidden;
+}
+
+/* ============================================================================
+   THE CLOSING WORDMARK (components/wordmark.tsx).
+
+   The page opens with the name in type and closes with it built from a grid of
+   cells that the reader's pointer can scatter. Since 2026-09-09 it sits on a
+   page the scroll fade has turned white, so its cells are drawn in the
+   CURRENT chalk, which is near-black by then; see wordmark-canvas.tsx.
+
+   The server-rendered text is the real content and the canvas is decoration
+   over it. The text is hidden only once the canvas has actually painted, by the
+   data-canvas attribute the renderer sets, so there is no window in which the
+   studio's name is missing: no-JS keeps the text, a slow chunk keeps the text,
+   and a failed chunk keeps the text.
+   ========================================================================== */
+
+.wordmark {
+  position: relative;
+}
+
+.wordmark-text {
+  /* Sized to fill the measure the canvas will occupy, so the swap does not
+     move the page. The mask is 333 by 44, and the type is set to land close
+     enough that the section height barely changes. */
+  font-size: clamp(2rem, 13vw, 11rem);
+  line-height: 0.9;
+  text-align: center;
+}
+
+.wordmark[data-canvas="ready"] .wordmark-text {
+  /* Not display:none: the text stays in the accessibility tree and in the
+     document, it simply stops painting under the canvas that replaced it. */
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+}
+
+.wordmark-canvas {
+  width: 100%;
+}

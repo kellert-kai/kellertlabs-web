@@ -40,7 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-
 # perf artifacts
 /.lighthouseci
 /lh-*.json
@@ -52,8 +51,7 @@ SECRET.local
 # impeccable review captures (regenerate with scripts/shot.mjs)
 /.impeccable
 
-# MediaPipe wasm is copied from the pinned npm package at build time
-# (scripts/sync-pose-assets.mjs). The MODEL under models/ is committed, because
-# it has no npm source and a build-time fetch would make deploys depend on
-# Google's CDN being up.
-/public/pose/*/wasm/
+
+# Source photographs for the philosophy plates, which left the site on
+# 2026-09-09. Kept on disk, never in the repo.
+/.portrait-src

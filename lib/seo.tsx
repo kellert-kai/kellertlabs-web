@@ -1,4 +1,4 @@
-import { ACN, CONTACT_EMAIL, LEGAL_NAME, SITE_NAME, SITE_URL } from "@/lib/site";
+import { ACN, CONTACT_EMAIL, LEGAL_NAME, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 /**
  * Structured data. Rendered through one component so escaping is uniform.
@@ -18,8 +18,9 @@ export function organizationSchema() {
         legalName: LEGAL_NAME,
         url: SITE_URL,
         email: CONTACT_EMAIL,
-        description:
-          "A research studio for human performance. Movement, measured on the device already in the room.",
+        // "its home page", not "this page": this is Organization-level structured
+        // data rendered into every route by the root layout. See app/layout.tsx.
+        description: SITE_DESCRIPTION,
         foundingDate: "2026-08-08",
         identifier: [{ "@type": "PropertyValue", propertyID: "ACN", value: ACN }],
         address: { "@type": "PostalAddress", addressCountry: "AU" },

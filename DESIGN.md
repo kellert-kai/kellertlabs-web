@@ -1,248 +1,224 @@
 # DESIGN.md — Kellert Labs
 
-The visual system. Product truth lives in PRODUCT.md; agent operating rules live
-in CLAUDE.md. Tokens are implemented in `app/globals.css`'s `@theme` block,
-which is the machine-readable source of truth for every value below.
+Rewritten 2026-09-09, when the site became one page of three words. The
+long-form doctrine this replaced (the figure, the register rail, the plates,
+the statue, the wordmark, the motion budget) is preserved in the archive
+beside the repo, `../backups/web-before-three-words-2026-09-09-1846.tgz`.
 
 ## The idea, in one line
 
-**Chalk on graphite. Colour is reserved for evidence.**
-
-## The governing rule
-
-The site states four research positions, three of which have nothing built.
-Those are **claims, and claims are colourless.** The only two coloured objects
-on the entire site are the two pieces of real evidence:
-
-1. **The DARCE specimen plate** — something shipped. Quoted product colour.
-2. **The live mirrored figure and its telemetry** — something happening on your
-   body, right now. `--color-live`, and only while the camera is running.
-
-Everything else is chalk on graphite. This is what makes the achromatic
-direction an argument rather than a mood: the palette enforces the honesty
-framing. When the camera turns on, the site gains colour because the visitor has
-just become the evidence.
-
-## Separation from DARCE
-
-The studio must not look like its product. The separation is systematic across
-the whole system, not one swapped hex:
-
-| | Kellert Labs | DARCE |
-|---|---|---|
-| Neutrals | cold, OKLCH hue ~248 | warm bone, hue ~87 |
-| Display face | Archivo, **expanded** (wdth 108-118) | Anton, **ultra-condensed** |
-| Canonical mode | dark, pinned, no toggle | light |
-| Accent | none | one red `#C5302A` |
-| Signature move | the ledger rule | mono uppercase eyebrow |
-
-DARCE's brand guide states the studio is "surfaced only where it adds
-credibility" and bans glass on web. The studio inherits that ban.
+Chalk on graphite. Three words in expanded type, and nothing to distract from
+them.
 
 ## Colour
 
-Full token set in `app/globals.css`.
+**Achromatic, with exactly one exception, added 2026-09-09 at Kai's call.**
+MOTIVATION and DISCIPLINE are struck through in red and OBSESSION is not, and
+that mark is the page's whole argument. It is the only colour on the site.
 
-Against `--color-void`: chalk 17.5:1 (AAA), chalk-2 8.8:1 (AAA), chalk-3 5.0:1
-(AA at all sizes), live 12.7:1 (AAA).
+The rule this replaces was a flat ban with a different exception: colour was
+reserved for evidence, and the one coloured object was the live camera figure,
+which left with the pose engine. So rather than pretend the ban still holds,
+the rule is now: **colour appears once, and only to carry meaning that the
+type cannot.** A second use means this rule needs rewriting again rather than
+stretching. `#e8342a` on `--color-void` measures 4.5:1, comfortably past the
+3:1 a non-text graphic needs, and it never meets the white page because both
+struck words are gone long before the palette turns.
 
-Against `--color-specimen-bone`, which is the only light surface on the site and
-therefore the easiest one to get wrong: every label on the plate is an ink
-`color-mix`, and the mixes are 74% and above. Measured in the browser: 9.3:1 to
-13.2:1. Earlier values of 50% and 55% measured under 4.0:1 and failed the floor
-for small text. Any new text on the plate must be measured, not eyeballed:
-ink at 55% looks perfectly readable on a large screen and is not.
 
-**Never introduce** a third colour, an accent, a status green, a warning amber,
-a gradient as decoration, glass, backdrop-blur, a shadow, a texture, or a card.
-Status is communicated achromatically, by value and weight rather than hue: the
-MMA row's `SHIPPING` is chalk at 600, the three `OPEN` rows are chalk-3 at 500.
-
-That signal depends on a cascade detail worth stating once. The `.type-*`
-classes live in **`@layer components`**, and must stay there. Unlayered CSS
-outranks every layer regardless of specificity, so while these rules sat
-unlayered they silently beat every Tailwind utility applied alongside them:
-`type-ledger text-chalk` rendered chalk-3, which erased this status signal
-entirely, greyed the nav wordmark, and killed the hover state on all three
-footer links. Nothing errored.
-
-The specimen tokens (`--color-specimen-*`) may appear **only** inside
-`components/specimen-plate.tsx`. On that plate the colour is quoted but the
-typography is not: Anton never appears on this site, and neither does torn
-paper, grain, or `.paper-card`. Kellert Labs' own Archivo and Instrument Sans on
-DARCE's bone reads instantly as "the studio describing the product", which turns
-the constraint into the design idea.
+Achromatic. Tokens in `app/globals.css`: `--color-void` #08090a (page),
+`--color-panel`, `--color-raised`, `--color-line` hairlines, and the chalk
+scale `--color-chalk` #f2f4f5 (17.5:1 on void), `--color-chalk-2`, `--color-chalk-3`.
+Never introduce a third colour, an accent, a gradient, a texture or a card.
 
 ## Type
 
-Archivo (display, expanded) / Instrument Sans (body) / IBM Plex Mono (data).
+Archivo, with the expanded `wdth` axis as the basis of the separation from
+DARCE's condensed Anton, which never appears here. Every size is a `.type-*`
+class in `globals.css` with its `font-variation-settings` bundled in, never
+stacked utilities.
 
-**Always use the `.type-*` classes, never stacked utilities.** Archivo's
-expanded width is the entire basis of the separation from Anton, and
-`font-variation-settings` cannot be expressed as a Tailwind theme token.
-Declaring `axes: ["wdth"]` in next/font only makes the axis *available*; it does
-not set it. Left to utilities the display type silently renders at wdth 100 /
-wght 400 and the art direction quietly does not happen. This already occurred
-once during the build.
+`.type-display-1` and `.type-display-2` are `nowrap` and their line breaks are
+authored, so the longest LINE must fit at every viewport. The clamps were
+solved against a binding line of 8.46em (display-1) and 11.81em (display-2).
+"Motivation" measures 7.18em, "Discipline" 6.42, "Obsession" 6.89, so the
+three words sit under the clamp with slack. Measure before changing a word: a
+hidden span in the class at `font-size:100px` after `document.fonts.ready`,
+width / 100.
 
-Display line breaks are **authored**, never automatic, so `.type-display-1` and
-`.type-display-2` set `text-wrap: nowrap` at every width. There is no release
-breakpoint: instead the sizes are solved so the longest line always fits.
-
-The binding constraint is the longest **line**, not the longest word. Measured
-in the real faces: `performance` 9.16em, `goes unrecorded.` 11.81em. Both ends
-of each clamp are bounded by it, including the cap, because the shell stops
-growing at 1512px while the padding keeps growing to 88px, so available width
-*decreases* on very wide screens. display-2 additionally needs a breakpoint-aware
-size, because it moves from full-bleed to 7 of 12 columns at `lg`, where the
-available width steps down.
-
-`.type-display-3` carries the register's questions, which are sentences. It
-wraps and balances, and must never inherit that nowrap.
-
-### The signature move: the ledger rule
-
-Every section opens with one full-bleed hairline carrying two facts, the rule
-broken around them:
-
-```
-01 ─────────────────────────────────────────────  THE MISSION
-```
-
-Then the display headline, flush left. Nothing else. It replaces decoration with
-an index and makes the page scan like a lab logbook. The mono eyebrow is banned.
+The ledger rule (`LedgerRule` in `components/motion.tsx`) is the signature
+move: two mono facts anchoring a hairline. Mono is reserved for things that are
+true and countable.
 
 ## Layout
 
-12 columns, gutter 24px / 32px at ≥1024. Container `max-width: 1512px`, padding
-`clamp(20px, 4.5vw, 88px)`. Breakpoints 480 / 768 / 1024 / 1280 / 1600. Spacing
-scale 4 8 12 16 24 32 48 64 96 128 176 240, nothing off-ramp. Section rhythm
-`clamp(112px, 16vh, 224px)`. Hero is `100svh`, not `vh`, so mobile browser
-chrome never clips the figure. Body copy never exceeds 68 characters.
+One page: the h1 fills the first viewport, then the footer. `SHELL` in
+`lib/site.ts` is the 1512px measure with its responsive gutter, shared by the
+page, the legal centre and the footer. Section spacing goes through
+`.section-step`, `.section-step-approach` and `.section-step-rest`.
 
-**Sections are separated by the ledger rule and space. That is the entire
-mechanism.** No cards, no boxes, no background changes, no dividers. The single
-exception on the whole site is the specimen plate, and it is an exception
-precisely so that it lands.
+## Chrome
 
-Corner radius is 0 everywhere except the two interactive controls, which get 2px.
+The nav is a floating glass capsule (`components/site-nav.tsx`): the name, and
+the one outbound link, darce.app, in the slot where darce.app puts its CTA.
+Glass and shadow are permitted on floating chrome only, achromatic, one blur
+value, with the 10% white hairline, never on body content.
 
-## The figure
-
-The protagonist. Canvas 2D, 33-landmark BlazePose vocabulary shared by the
-autonomous and live modes so the handoff is a blend rather than a swap.
-
-Treatment: two-pass mass and line (a filled torso quad plus faint limb strokes
-under crisp 2.4px bones), z-depth mapped to stroke width and alpha, bone alpha
-gated on landmark visibility, a short gradient-faded ground line with a soft
-contact ellipse, and velocity-driven glow on at most six joints.
-
-Twelve major joints when idle; all 33 only in live mode. Every landmark drawn as
-a dot is the visual signature of an unedited MediaPipe sample and buries the
-line work. **Resist the rainbow skeleton.**
-
-The figure overlaps the headline rather than sitting beside it. Boxing them into
-separate columns shrinks both and makes the page look templated.
+The footer (`components/site-chrome.tsx`) is a colophon: the mark and the
+three words as a sentence on the left, then Studio (darce.app, Email) and
+Documents (printed from `LEGAL_DOCS`, so it cannot drift), then a mono identity
+line under a hairline. No social row, no back to top, no form.
 
 ## Motion
 
-Tokens `--dur-1` through `--dur-6` and three eases in `globals.css`.
+**The scroll, added 2026-09-09.** The page's one animation, and the one
+thing that moves on it. The three words are dot-matrix cells on a canvas,
+baked from the display face by `scripts/make-word-masks.mjs` into
+`lib/words.ts` (canvas cannot render Archivo's width axis; `lib/wordmark.ts`
+records the measurement). As the reader scrolls, MOTIVATION pixelates: its
+cells scatter along a hashed direction and fade, and the red strike through it
+scatters with them, because the strike is cells too. DISCIPLINE does the same.
+OBSESSION then expands about the middle letter of the word, its middle S,
+exponentially, until that stroke is wider than the screen and the screen is
+chalk. The palette goes graphite to chalk underneath during the last stretch,
+so the stage unpins onto a page the letter already painted, and the KELLERT
+wordmark and the footer sit on white, the wordmark's cells drawn in the
+current chalk, which by then is near-black.
 
-Entrance grammar, once per section: rule draws (scaleX from left) → headline
-masks up via clip-path, **per line, never per letter** → lede and body rise 16px.
+It is a pure function of scroll position. `components/scroll-fade.tsx`
+writes one number, `--p`, onto `<html>` and dispatches it as an event;
+`components/words-canvas.tsx` paints from it, once per change, and holds no
+frame while idle. The ranges live once, in `lib/timeline.ts`: hold to 0.05,
+MOTIVATION 0.05 to 0.26, DISCIPLINE 0.24 to 0.45, the zoom 0.47 to 0.75, the
+palette 0.75 to 0.90, on a 360svh track. Both the track and the ranges were
+cut on 2026-09-09 at Kai's call, so read them from the file rather than from
+any number quoted elsewhere. The zoom anchor and the
+scale that consumes the screen are derived at layout, never
+typed. The anchor is the letter's DEEPEST INTERIOR POINT, found with a
+distance transform, and the scale is solved so the solid ink around it reaches
+the furthest corner of the viewport. Both of those are corrections: anchoring
+on the longest ink run across the letter's middle row put it on the S's
+diagonal, and magnifying a diagonal shows the staircase of its own edge, so
+the end of the zoom was blocks rather than a letter; and solving against the
+wider half of the width left the corners uncovered once the words were
+centred. Measured, the screen is 99% solid at 0.73 and 100% at 0.75, which is
+where the palette starts to turn. The h1 is real text under the canvas,
+`fit-content` with auto margins so its box is the text's box and centred, and
+the canvas lays its cells on that box: 42% of the measure from `lg`, 82%
+below it (Kai's call, 2026-09-09). Hidden by visibility once the canvas has
+painted. Under reduced
+motion the track is one viewport, the words rest as cells, and the page
+stays graphite.
 
-**No animation library.** framer-motion was here and was removed after
-measurement: LazyMotion with domAnimation still shipped the layout `projection`
-engine this page never uses, taking the bundle 22KB over budget for four effects
-that are CSS transitions. `components/motion.tsx` is now an IntersectionObserver
-flipping one `data-inview` attribute, with the animation expressed as CSS in
-`globals.css`. That is also the better engineering: CSS transitions run on the
-compositor, while a JS animation library runs on the same main thread as wasm
-pose inference.
+**The pointer works through the zoom, because the zoom is a canvas transform
+and the cursor has to be mapped back through it.** The letter grows by
+`ctx.scale`, so the coordinates the simulation works in stop being the ones
+the reader is pointing at, and the cursor was pushing whatever happened to sit
+at that spot in untransformed space. That is why the effect appeared to die
+partway in (Kai, 2026-09-10). The cursor is now mapped back through the
+transform, and the radius and the force are divided by the same factor, so the
+wake keeps one size ON SCREEN while the letter grows underneath it. The rest
+thresholds are measured in screen pixels for the same reason, or the loop would
+sleep on a motion the zoom is magnifying into view.
 
-The observer uses an effectively unbounded top `rootMargin`. An element that
-skips the viewport between two rendered frames, on an anchor jump or a restored
-scroll position, is never observed as intersecting, so its callback never fires
-and its content stays at opacity 0 permanently. Extending the root upward makes
-"already scrolled past" an intersecting state. A `<noscript>` block in the root
-layout forces the settled state, so the page is never blank without JavaScript.
+What replaces the old fade is a taper on **how many cells are left in the
+wake**, which is the thing that actually decides whether there is anything to
+stir. Measured at 1440: the zoom runs to 162.8x, taking a cell from 2.5px on
+screen to 407px. Full strength while two or more cells fit the wake's radius,
+nothing left by half a cell, which lands the end at about 85% of the zoom
+rather than a third of the way in. Past that the cursor would be sliding one
+enormous block, which is the glitch, not the effect.
 
-**Motion is caused, never ambient.** Every moving element on the page is
-caused by the reader: scroll position, hover, press, or the camera. Nothing
-loops beside text that is merely being read. Every section demonstrates its
-own claim with the same body, the chalk figure: that is what the vignette
-system is for, one figure moved only by the reader's own scroll, hover,
-press or toggle, section after section. The camera remains the only source
-of `--color-live`.
+**The pointer pushes a cell from where it IS, not from where it started.**
+That reads as pedantry and is not: the scroll throws a cell up to forty cells
+from its home, and the first version measured the pointer's distance against
+the home, so running a cursor through the drifting cloud did nothing while the
+empty space the words came from stirred cells a hundred pixels away. Kai
+caught it on 2026-09-10. The throw is now part of the distance, one number
+(`scatter`) is written onto the cells and read by both the paint and the
+pointer so the two cannot disagree, and the push radius widens with the
+scatter, because loose cells should take a wider wake than a settled word.
+Verified with the cursor parked 120 CSS px above the nearest cell's home,
+beyond the 108 px radius, where the old rule could move nothing: about 3,600
+pixels changed, essentially the whole local population of the cloud.
 
-**Amended 2026-08-11,** replacing the earlier "exactly three moving things"
-budget. That budget conflated quantity with discipline: it counted moving
-elements instead of asking what caused them to move. The real rule was
-always about ambient decoration, not a headcount, and a reader-caused
-demonstration instrument does not become wallpaper by existing in a sixth
-section instead of a third.
+A parked cursor is not idle motion. The cells settle against a force that is
+not moving, and the loop then stops: measured 2026-09-09 on the production
+build, the frame rate falls to zero about three and a half seconds after the
+pointer stops, and stays there. That settle is longer than it looks, so a
+sleep test with a four second window will read as a loop that never stops.
 
-### The scroll changes character as the reader descends
+**The letters, and why a word is not one bitmap.** Every word is assembled
+from shared per letter bitmaps at whole cell offsets, both at bake time and
+again in the renderer when the grid coarsens for a narrow screen. That is the
+answer to a real defect Kai photographed on 2026-09-09: the two S's of
+OBSESSION were visibly different shapes, and stems that should have been a
+straight run of cells carried a one cell jog. The cause was thresholding each
+WORD on one grid anchored at the word's left edge, so a letter was quantised
+against wherever the shaper happened to put it. Three things fix it and all
+three are load bearing.
 
-Added 2026-08-11. The page is a journey, not a stack: vertical hero, Mission
-scrubbed by scroll, the register **pinned and travelling horizontally**,
-Vision's pin, the plate arriving under a lens, About motionless. Three rules
-hold it together.
+- **Columns are counted from each letter's own ink edge, rows from a datum
+  shared by every letter.** The first makes a letter reproducible, the second
+  keeps the flat topped letters on one cap line.
+- **Letter positions round to whole cells.** It costs at most half a cell of
+  tracking, a fraction of a pixel on screen, and it is what lets the renderer
+  coarsen a letter rather than a word.
+- **The resting picture is snapped to whole device pixels.** A dot is a few
+  pixels square; drawn at a fractional offset it is antialiased into a soft
+  blob, and no two letters were softened alike. The words are composed by
+  blitting one crisp sprite per letter, so a repeated letter is identical down
+  to the pixel and not merely down to the cell.
+- **The CELL is a whole number of device pixels, and the master grid is
+  resampled at a fractional step to suit it.** This is the reverse of the
+  obvious order and it is the fix for a moire Kai photographed on 2026-09-10.
+  Deriving the cell from the box gives a pitch like 5.09 device pixels, and
+  rounding each dot onto that pitch drops a pixel every eleventh column:
+  measured at 1440, the gaps ran 1,1,1,1,1,2,1,1,1,1,1,1 in BOTH directions,
+  and a seam every eleven dots reads as a plaid laid over the type. Fixing the
+  cell at `ceil(MIN_CELL * dpr)` device pixels makes every dot and every gap
+  identical, and costs at most one cell of word width against the h1 box.
+  Measured after: 201 dots of 4 pixels and 200 gaps of 1, with no other value
+  in either axis.
+- **A cell in MOTION is snapped too, not just a resting one.** The two paths
+  have to agree: a resting word is blitted from its sprite, but the moment the
+  pointer displaces a cell the renderer draws it cell by cell, and drawing at a
+  fractional offset antialiases the dot across the pixels it straddles, which
+  spreads its ink and dims it. Cells the cursor had touched went visibly grey
+  beside their untouched neighbours, and it read as the dots changing colour
+  under the pointer (Kai, 2026-09-10). Motion quantised to a device pixel is
+  invisible at this size. Measured after: the whole canvas carries exactly two
+  shades, chalk and strike red, both at full alpha, at rest and under a cursor
+  alike.
+- **`dpr` is clamped at 3, not 2.** A 2x screen at 110% browser zoom reports
+  2.2, and drawing at 2 hands the browser a canvas to rescale, which undoes
+  every snapped edge above.
 
-**Panels dwell, they do not drift.** The horizontal chapter holds each panel
-still for the first and last 35% of its transition and moves through the
-middle 30% on a smoothstep, so about three quarters of the chapter is a fully
-seated, fully readable panel. Mapping travel linearly to scroll is the obvious
-thing and it is wrong for text: a headline with its left third sheared off
-reads as broken, not as moving. The progress fill stays linear while the seat
-eases, deliberately, because a fill that froze through every dwell would be
-telling the reader that a third of their scrolling did nothing.
+Verified from the rendered pixels rather than from the code: at 1440 every
+repeated letter across the three words is pixel identical to its twin, 0 of
+3185 differing for the O's of MOTIVATION, 0 of 1176 for the I's of DISCIPLINE,
+0 of 3575 and 0 of 6050 for the O's and S's of OBSESSION. The bake also runs
+at 900px rather than 480, which puts about 53 pixels in a cell instead of 15,
+and that is most of why the strokes come out straight: the threshold is an
+area measurement and its precision is the number of samples.
 
-**A format change must not cost an argument.** The four register rows are
-identical so the three OPEN lines and the one SHIPPING line are directly
-comparable, and horizontal travel destroys that by never showing two rows at
-once. The rail index therefore prints each line's status for the whole
-chapter. If a future format takes a comparison away, it owes the reader a
-replacement rather than a shrug.
+The red strike is cells on the same grid as the letters it crosses, not a
+rectangle over them. It pixelates with the word on the scroll and it is pushed
+aside by the pointer, which is what makes it belong to the drawing rather than
+sit on top of it. Kai's call, 2026-09-09.
 
-**A fixed overlay exists only while it is being caused.** The traveling
-figure crosses every piece of content eventually, because no corner of a
-scrolling page is permanently empty; it printed its step count straight
-through a section's ledger fact. Moving the box is not a fix. It walks while
-the reader scrolls and withdraws about a second after they stop, which is
-when they start reading. Anything else fixed to the viewport owes the same.
+The colour change works by remapping the colour tokens themselves on `html`,
+outside every `@layer`, so the nav and the footer follow without knowing.
 
-There are now **two pins**, the register rail and Vision. Both are strict
-enhancements: below `lg`, under reduced motion, without JavaScript, or when a
-measured fit guard says the tallest panel will not fit its viewport, each one
-renders as the ordinary vertical stack. The rail refuses at 1024x700 by about
-15px rather than clipping. A pin that cannot fall back is not a pin, it is a
-trap.
-
-### Reduced motion
-
-Lenis is never constructed. Reveals render final state. The hero figure freezes
-to one composed held pose, not to a blank canvas and not to a spinner: a frozen
-figure is a diagram, an empty canvas is a bug. Both pins are **removed
-entirely**, not slowed: Vision renders as four stacked static frames and the
-register returns to its vertical stack. A pinned scroll sequence with no
-unpinned fallback is an accessibility failure, not a preference. Every section
-vignette renders its server-drawn SVG twin, captioned with a value that is true
-of the pose being shown, and the traveling figure and the click marks do not
-exist at all; their chunk is never fetched. The camera button stays **enabled**,
-because mirroring your own body is self-initiated motion, not the unrequested
-motion the preference targets.
-
-The renderer listens to `matchMedia` itself rather than reading a React hook,
-because it lives outside React and the OS setting must take effect live.
+Lenis smooth scroll. Reveals are CSS transitions gated on an
+IntersectionObserver in `components/motion.tsx`, with a `<noscript>` block in
+the layout forcing the settled state. Motion is caused, never ambient: nothing
+loops beside text being read. Reduced motion: Lenis is never constructed and
+reveals render final state.
 
 ## Banned
 
-Custom cursors, page-load preloaders with percentage counters, a bouncing
-"scroll to explore" chevron, marquees, parallax on text, autoplaying audio,
-hover effects that trigger layout, scroll-jacking (Lenis smoothing is fine,
-wheel hijacking is not), stock fitness photography, gym b-roll, anatomical
-render cliches, glowing brains, particle-mesh faces, and any decorative element
-that animates while the reader is reading.
-
-The only human imagery on the site is the figure and one duotone portrait.
+Custom cursors, preloaders, a "scroll to explore" chevron, marquees, parallax
+on text, autoplaying audio, hover effects that trigger layout, scroll-jacking,
+stock photography, and any decorative element that animates while the reader
+is reading.

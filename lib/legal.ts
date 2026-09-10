@@ -54,9 +54,9 @@ export const COMPANY = {
  * a legal document that appears to change on every deploy reads as unmaintained.
  * Update both values by hand when the CONTENT of a document actually changes.
  */
-export const EFFECTIVE_DATE = "19 August 2026";
+export const EFFECTIVE_DATE = "9 September 2026";
 /** Same date, machine-readable — keep in sync. Drives <time dateTime>. */
-export const EFFECTIVE_DATE_ISO = "2026-08-19";
+export const EFFECTIVE_DATE_ISO = "2026-09-09";
 /** The site stamps dates with dots (19.08.2026). Derived so it cannot drift. */
 export const EFFECTIVE_DATE_DOT = EFFECTIVE_DATE_ISO.split("-").reverse().join(".");
 

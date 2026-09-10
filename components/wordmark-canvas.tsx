@@ -1,0 +1,360 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+import { WORDMARK, unpackWordmark } from "@/lib/wordmark";
+
+/**
+ * The dot-matrix wordmark, disturbed by the pointer.
+ *
+ * The lazy half. The mask, the cell loop and the simulation all live here;
+ * components/wordmark-mount.tsx is the only thing the entry bundle pays for.
+ *
+ * MOTION IS CAUSED. The word sits solid and silent until a pointer crosses it,
+ * scatters the cells it passes, and lets them spring back behind it. Nothing
+ * loops, nothing drifts, and the rAF loop STOPS as soon as every cell has
+ * settled, so an idle page runs no frames at all. That is the difference
+ * between an instrument that responds and a decoration that animates, which is
+ * the line DESIGN.md draws.
+ *
+ * It rests solid rather than scattered on purpose: this is the studio's name,
+ * and a visitor who never moves a mouse over it, or cannot, should still read
+ * it. Reduced motion and pointerless devices get exactly that and nothing else.
+ */
+export function WordmarkCanvas() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const canvas = canvasRef.current;
+    if (!wrap || !canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const host = wrap.closest<HTMLElement>(".wordmark") ?? wrap;
+
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+    const cells = unpackWordmark();
+    const { cols, rows } = WORDMARK;
+
+    /*
+      The canvas is BIGGER than the word, by PAD_CELLS on every side, because
+      scattered cells travel outward and a canvas sized to the artwork clips
+      them: the effect then runs perfectly and cannot be seen.
+    */
+    const PAD_CELLS = 15;
+    /*
+      The grid COARSENS on narrow screens. The mask is 333 cells wide, which on
+      a 375px phone is 1.1px per cell, and the dot texture that is the whole
+      point disappears into solid type. Blocks are OR'd rather than sampled, so
+      thin strokes thicken slightly instead of dropping out.
+    */
+    const MIN_CELL = 2.4;
+
+    /*
+      Simulation, tuned against captures of both states rather than by feel.
+
+      The two that matter are a CURSOR SWEPT across the word, which should tear
+      a letter into particles and leave a wake healing behind it, and a CURSOR
+      PARKED in the word, which settles to a standing void with the matrix piled
+      at its edges. The first pass was radius 16 and push 0.9, which was stable
+      and correct and produced a barely visible smear: measured, not felt, is
+      the only way to tell those apart.
+
+      RADIUS_CELLS is in CELLS, not pixels, so the field keeps its proportion to
+      the word when the grid coarsens on a narrow screen.
+
+      Note that a parked cursor always reaches equilibrium however hard it
+      pushes, because the falloff sends the force to zero at the rim while the
+      spring's pull keeps growing, so the two always cross. There is no setting
+      here that produces a cell trapped in a limit cycle, which is what would
+      otherwise stop the loop from ever sleeping.
+    */
+    const RADIUS_CELLS = 26;
+    const PUSH = 1.35;
+    const SPRING = 0.055;
+    const DAMP = 0.86;
+    /**
+     * When the loop may sleep, in CSS pixels, tested against the single most
+     * disturbed cell rather than an average.
+     *
+     * Two thresholds because a spring's velocity passes through zero at the top
+     * of every swing: a velocity-only test can stop the loop at the turning
+     * point with the word still bent. And a maximum rather than a mean because
+     * a mean is taken over every cell in the word while a pointer disturbs only
+     * a few hundred of them, so it reads as "settled" while the cells under the
+     * cursor are still visibly moving.
+     */
+    const REST_V = 0.05;
+    const REST_D = 0.15;
+
+    // Annotated, because WORDMARK is `as const` so cols/rows are literal types
+    // and these are reassigned when the grid coarsens.
+    let gCols: number = cols;
+    let gRows: number = rows;
+    let ink: number[] = [];
+    let jitter = new Float32Array(0);
+    let ox = new Float32Array(0);
+    let oy = new Float32Array(0);
+    let vx = new Float32Array(0);
+    let vy = new Float32Array(0);
+    let step = 1;
+
+    const buildGrid = (nextStep: number) => {
+      step = nextStep;
+      gCols = Math.ceil(cols / step);
+      gRows = Math.ceil(rows / step);
+      ink = [];
+      for (let gy = 0; gy < gRows; gy++) {
+        for (let gx = 0; gx < gCols; gx++) {
+          let on = 0;
+          for (let sy = 0; sy < step && !on; sy++) {
+            const y = gy * step + sy;
+            if (y >= rows) break;
+            for (let sx = 0; sx < step; sx++) {
+              const x = gx * step + sx;
+              if (x < cols && cells[y * cols + x]) { on = 1; break; }
+            }
+          }
+          if (on) ink.push(gy * gCols + gx);
+        }
+      }
+      ox = new Float32Array(ink.length);
+      oy = new Float32Array(ink.length);
+      vx = new Float32Array(ink.length);
+      vy = new Float32Array(ink.length);
+      jitter = new Float32Array(ink.length);
+      for (let n = 0; n < ink.length; n++) {
+        // A hash, not Math.random(), so a cell behaves identically on every
+        // resize and every visit. Gives each cell its own throw weight, which
+        // is what stops the disturbance looking like a clean circle.
+        let h = (ink[n] * 2654435761) >>> 0;
+        h ^= h >>> 15;
+        h = (h * 2246822519) >>> 0;
+        jitter[n] = 0.55 + (((h >>> 9) & 1023) / 1023) * 0.9;
+      }
+    };
+
+    let cssW = 0;
+    let cssH = 0;
+    let cell = 0;
+    let pad = 0;
+    let dpr = 1;
+
+    const resize = () => {
+      const r = wrap.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cssW = r.width;
+      const raw = cssW / (cols + PAD_CELLS * 2);
+      const want = Math.max(1, Math.ceil(MIN_CELL / raw));
+      if (want !== step || ink.length === 0) buildGrid(want);
+      cell = cssW / (gCols + PAD_CELLS * 2);
+      pad = cell * PAD_CELLS;
+      cssH = gRows * cell + pad * 2;
+      wrap.style.height = `${Math.round(cssH)}px`;
+      const bw = Math.round(cssW * dpr);
+      const bh = Math.round(cssH * dpr);
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    /*
+      Pointer position in CLIENT space, null when it is not over the wordmark.
+      Client rather than canvas space because the page scrolls under a cursor
+      that is not itself moving, and a canvas-space position captured at
+      pointermove goes stale the moment it does.
+    */
+    let cx: number | null = null;
+    let cy: number | null = null;
+    let visible = true;
+    let raf = 0;
+
+    /*
+      The cells are drawn in the page's CURRENT chalk, not a constant. By the
+      time a reader reaches this wordmark the scroll fade has taken the palette
+      to white, so chalk means near-black here. Mixed in sRGB from --bg, which
+      is a plain number, rather than parsed from the color-mix() the page uses,
+      because canvas colour parsing is the one place that string could fail.
+    */
+    const inkColour = () => {
+      const bg = Math.min(1, Math.max(0, Number.parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--bg"),
+      ) || 0));
+      const mix = (a: number, b: number) => Math.round(a + (b - a) * bg);
+      return `rgb(${mix(242, 8)}, ${mix(244, 9)}, ${mix(245, 10)})`;
+    };
+    let lastInk = "";
+
+    const paint = () => {
+      const dot = Math.max(1, cell * 0.72);
+      ctx.clearRect(0, 0, cssW, cssH);
+      ctx.fillStyle = inkColour();
+      for (let n = 0; n < ink.length; n++) {
+        const i = ink[n];
+        const gx = i % gCols;
+        const gy = (i - gx) / gCols;
+        const dispersed = Math.min(1, (Math.abs(ox[n]) + Math.abs(oy[n])) / (cell * 10));
+        // Thrown cells dim slightly, which is what reads as the word dissolving
+        // rather than merely rearranging.
+        ctx.globalAlpha = 1 - dispersed * 0.45;
+        ctx.fillRect(pad + gx * cell + ox[n], pad + gy * cell + oy[n], dot, dot);
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const tick = () => {
+      raf = 0;
+      const r = cell * RADIUS_CELLS;
+      const r2 = r * r;
+      const push = cell * PUSH;
+      let motion = 0;
+      let offset = 0;
+
+      let px = 0;
+      let py = 0;
+      if (cx !== null && cy !== null) {
+        const b = canvas.getBoundingClientRect();
+        px = cx - b.left;
+        py = cy - b.top;
+      }
+
+      for (let n = 0; n < ink.length; n++) {
+        const i = ink[n];
+        const gx = i % gCols;
+        const gy = (i - gx) / gCols;
+        const homeX = pad + gx * cell;
+        const homeY = pad + gy * cell;
+
+        if (cx !== null) {
+          const ax = homeX + ox[n] - px;
+          const ay = homeY + oy[n] - py;
+          const d2 = ax * ax + ay * ay;
+          if (d2 < r2) {
+            const d = Math.sqrt(d2) || 0.0001;
+            // Falloff squared: a soft edge, so the disturbance has no rim.
+            const f = (1 - d / r) ** 2 * push * jitter[n];
+            vx[n] += (ax / d) * f;
+            vy[n] += (ay / d) * f;
+          }
+        }
+
+        vx[n] = (vx[n] - ox[n] * SPRING) * DAMP;
+        vy[n] = (vy[n] - oy[n] * SPRING) * DAMP;
+        ox[n] += vx[n];
+        oy[n] += vy[n];
+        const v = Math.abs(vx[n]) + Math.abs(vy[n]);
+        if (v > motion) motion = v;
+        const o = Math.abs(ox[n]) + Math.abs(oy[n]);
+        if (o > offset) offset = o;
+      }
+
+      paint();
+
+      /*
+        Sleep as soon as nothing is CHANGING. An idle page must not hold a rAF
+        loop open, and a cursor parked motionless inside the wordmark is an idle
+        page: the cells reach equilibrium against a force that is not moving and
+        every frame after that draws the same picture. Both things that can
+        change it, the cursor moving and the page scrolling under it, wake the
+        loop themselves.
+      */
+      const moving = motion > REST_V;
+      const bent = offset > REST_D;
+      if (visible && (moving || (bent && cx === null))) {
+        raf = requestAnimationFrame(tick);
+      } else if (!moving && !bent && cx === null) {
+        // Snap the residue away on the last frame. The spring leaves a couple
+        // of tenths of a pixel behind when the loop stops, invisible on its own
+        // but enough that the word never returns to exactly the shape it was
+        // served in. One clear and one repaint makes the resting state
+        // genuinely identical every time.
+        settle();
+      }
+    };
+
+    const wake = () => {
+      if (!raf && visible) raf = requestAnimationFrame(tick);
+    };
+
+    const interactive = () => fine.matches && !still.matches;
+
+    const onMove = (e: PointerEvent) => {
+      if (!interactive()) return;
+      cx = e.clientX;
+      cy = e.clientY;
+      wake();
+    };
+    const onLeave = () => {
+      cx = null;
+      cy = null;
+      wake();
+    };
+    // A parked cursor plus a scrolling page is a moving cursor as far as the
+    // canvas is concerned, and no pointer event is fired for it.
+    const onScroll = () => {
+      if (cx !== null) wake();
+      // The palette changes with scroll; repaint only when the ink does.
+      const now = inkColour();
+      if (now !== lastInk) {
+        lastInk = now;
+        paint();
+      }
+    };
+
+    /** Reset to the resting word, cells home and pointer forgotten. */
+    const settle = () => {
+      ox.fill(0); oy.fill(0); vx.fill(0); vy.fill(0);
+      cx = null; cy = null;
+      paint();
+    };
+
+    resize();
+    paint();
+    host.dataset.canvas = "ready";
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      settle();
+    });
+    ro.observe(wrap);
+
+    // Never simulate off screen.
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) wake();
+      },
+      { rootMargin: "120px" },
+    );
+    io.observe(wrap);
+
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerleave", onLeave);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    still.addEventListener("change", settle);
+    fine.addEventListener("change", settle);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("scroll", onScroll);
+      still.removeEventListener("change", settle);
+      fine.removeEventListener("change", settle);
+      delete host.dataset.canvas;
+    };
+  }, []);
+
+  return (
+    <div ref={wrapRef} className="wordmark-canvas" aria-hidden="true">
+      <canvas ref={canvasRef} className="block h-full w-full" />
+    </div>
+  );
+}

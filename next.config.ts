@@ -19,24 +19,18 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          // LOAD-BEARING. The default Permissions-Policy allowlist for `camera`
-          // is already `self`, so omitting this header entirely also works. But
-          // the widely copy-pasted hardening value `camera=()` makes
-          // getUserMedia() reject with NotAllowedError, which is
-          // indistinguishable from the user clicking Block. Do not "tidy" this
-          // line into `camera=()`.
+          // No camera on this site since 2026-09-09, so every capability is off.
           {
             key: "Permissions-Policy",
-            value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
           },
-        ],
-      },
-      {
-        // Self-hosted MediaPipe wasm + model weights, versioned by path, so an
-        // immutable year-long cache is safe. Repeat visits pay zero bytes.
-        source: "/pose/:path*",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          // Only connect-src, on purpose: a full policy would have to enumerate
+          // Next's inline styles and scripts and fails silently toward a broken
+          // page, while this one fails toward a blocked request. 'self' covers
+          // Speed Insights, which posts to /_vercel/speed-insights on this
+          // origin. Kept from the camera era, when it stopped a third-party
+          // telemetry call baked into MediaPipe; it still costs nothing.
+          { key: "Content-Security-Policy", value: "connect-src 'self'" },
         ],
       },
     ];

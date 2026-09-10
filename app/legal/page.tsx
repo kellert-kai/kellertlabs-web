@@ -22,7 +22,7 @@ export default function LegalIndex() {
   return (
     <main
       id="main"
-      className="mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)] pt-32 pb-[clamp(80px,12vh,160px)]"
+      className="page-top mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)] pb-[clamp(80px,12vh,160px)]"
     >
       <LedgerRule fact={`Revised ${EFFECTIVE_DATE_DOT}`} />
 

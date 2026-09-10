@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from "next";
 
 import { Analytics } from "@/components/analytics";
 import { SmoothScroll } from "@/components/motion";
-import { SiteFooter, SiteNav } from "@/components/site-chrome";
-import { PageFx } from "@/components/vignettes/page-fx-mount";
+import { SiteFooter } from "@/components/site-chrome";
+import { SiteNav } from "@/components/site-nav";
 import { fontVariables } from "@/app/fonts";
 import { JsonLd } from "@/lib/seo";
-import { DESCRIPTOR, SITE_NAME, SITE_URL } from "@/lib/site";
+import { DESCRIPTOR, SITE_NAME, SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,8 +19,7 @@ export const metadata: Metadata = {
     default: `${SITE_NAME}. ${DESCRIPTOR}`,
     template: `%s · ${SITE_NAME}`,
   },
-  description:
-    "Kellert Labs makes movement measurable on hardware people already own, without sending a body to a server. Four open research lines, one shipping product.",
+  description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
@@ -30,16 +29,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: SITE_NAME,
     title: `${SITE_NAME}. ${DESCRIPTOR}`,
-    description:
-      "A research studio for human performance. Movement, measured on the device already in the room.",
+    description: SITE_DESCRIPTION,
   },
   twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
-  // The site is pinned dark. There is no theme toggle: the protagonist is a
-  // self-lit figure, and it reads as instrumentation on graphite and as clip art
-  // on paper.
+  // The site is pinned dark. There is no theme toggle.
   colorScheme: "dark",
   themeColor: "#08090A",
 };
@@ -59,19 +55,10 @@ export default function RootLayout({
       </head>
       <body className="bg-void text-chalk-2 antialiased">
         {/*
-          THESIS: a studio that publishes what would prove it wrong. Refuses the
-            capability-block page every studio site ships.
-          OWN-WORLD: chalk on graphite, achromatic. Colour is reserved for
-            evidence: the DARCE plate and the live figure, nothing else.
-            Archivo expanded against DARCE's condensed Anton.
-          STORY: this person measures movement, is honest about what is not
-            built, and just demonstrated it on the visitor's own body.
-          FIRST VIEWPORT: ledger rule of facts, full-bleed four-line headline,
-            animated figure overlapping it from the right. No CTA: there is
-            nothing to convert to.
-          FORM: the lab logbook. Extension of an established world.
-          FINISH: unreviewed and undocumented is unfinished; this build ends
-            with the finish review, the verdict, and DESIGN.md.
+          One page, three words, and the footer. Everything that used to be
+          here, the camera demonstration, the register, the quotations, the
+          statue, the wordmark, was removed on 2026-09-09 at Kai's call; the
+          working tree from that morning is archived beside the repo.
         */}
         <a href="#main" className="skip-link">
           Skip to content
@@ -82,13 +69,6 @@ export default function RootLayout({
           <div className="mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)]">
             <SiteFooter />
           </div>
-        {/* The two page-wide effects, both fixed overlays and both decoration:
-            the figure that walks down the page with the reader, and the
-            measured mark left wherever they click. Last in the body so they
-            paint over the page without a stacking context of their own, and
-            behind one lazy boundary so neither costs the entry anything but
-            this mount. */}
-        <PageFx />
         <Analytics />
       </body>
     </html>
