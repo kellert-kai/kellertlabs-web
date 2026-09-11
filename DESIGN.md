@@ -65,9 +65,15 @@ Glass and shadow are permitted on floating chrome only, achromatic, one blur
 value, with the 10% white hairline, never on body content.
 
 The footer (`components/site-chrome.tsx`) is a colophon: the mark and the
-three words as a sentence on the left, then Studio (darce.app, Email) and
-Documents (printed from `LEGAL_DOCS`, so it cannot drift), then a mono identity
-line under a hairline. No social row, no back to top, no form.
+three words as a sentence on the left, then Studio (darce.app, Instagram and
+Facebook, which replaced Email on 2026-09-11) and Documents (printed from
+`LEGAL_DOCS`, so it cannot drift), then a mono identity line under a hairline.
+The social accounts are plain text links in that column, from `SOCIAL` in
+`lib/site.ts`, never a row of icons, and there is no back to top and no form.
+Every Studio link leaves the site, so all three open a new tab (Kai,
+2026-09-11) and tell a screen reader so; the Documents stay in the same tab.
+They carry `noopener` but not `noreferrer`, so darce.app still sees where a
+visit came from.
 
 **Footer links carry a hover chevron**, placed as in the Youi footer Kai
 supplied and drawn to the thick, round-capped chevron he sent after it

@@ -28,6 +28,22 @@ export const SITE_DESCRIPTION =
 export const CONTACT_EMAIL = "kai@kellertlabs.com";
 
 /** The only outbound link on the site. */
+/**
+ * The studio's own social accounts, in the order the footer lists them.
+ * Checked live in a real browser on 2026-09-11 (a script cannot check either:
+ * Instagram serves logged-out requests the same shell whether or not an
+ * account exists, and Facebook refuses scripted requests outright).
+ *
+ * Facebook is linked by its NUMERIC Page URL because facebook.com/kellertlabs
+ * still resolves to "This content isn't available": Facebook withholds a
+ * username until a new Page has activity. Swap it once that name is claimed,
+ * and check it resolves before shipping.
+ */
+export const SOCIAL = [
+  { label: "Instagram", href: "https://www.instagram.com/kellertlabs/" },
+  { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61593461696765" },
+] as const;
+
 export const PRODUCT = {
   name: "DARCE",
   href: "https://darce.app",

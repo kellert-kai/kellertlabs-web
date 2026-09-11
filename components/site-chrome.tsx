@@ -2,12 +2,12 @@ import { LedgerRule } from "@/components/motion";
 import { LEGAL_DOCS, legalPath } from "@/lib/legal";
 import {
   ACN,
-  CONTACT_EMAIL,
   DESCRIPTOR,
   LEGAL_NAME,
   PRODUCT,
   RECORD_REVISED,
   SITE_NAME,
+  SOCIAL,
 } from "@/lib/site";
 
 /**
@@ -39,10 +39,19 @@ function FooterColumn({
           <li key={href}>
             <a
               href={href}
-              {...(external ? { rel: "noopener" } : null)}
+              // Leaving the studio's own page is a detour, not a departure, so
+              // the outbound Studio links open a new tab (Kai, 2026-09-11).
+              // noopener without noreferrer, so darce.app still sees where a
+              // visit came from.
+              {...(external ? { target: "_blank", rel: "noopener" } : null)}
               className="type-footer-link"
             >
-              <span>{label}</span>
+              {/* The screen reader note sits INSIDE the label, so the label's
+                  slide rule, which matches direct child spans, never sees it. */}
+              <span>
+                {label}
+                {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
+              </span>
             </a>
           </li>
         ))}
@@ -102,7 +111,7 @@ export function SiteFooter() {
             heading="Studio"
             links={[
               { href: PRODUCT.href, label: PRODUCT.name.toLowerCase() + ".app", external: true },
-              { href: `mailto:${CONTACT_EMAIL}`, label: "Email" },
+              ...SOCIAL.map(({ href, label }) => ({ href, label, external: true })),
             ]}
           />
         </div>
