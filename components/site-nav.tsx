@@ -36,13 +36,17 @@ export function SiteNav() {
         </Link>
 
         {/*
-          The only outbound link on the site, in the slot where darce.app puts
-          its CTA. This site has no conversion goal and never gets a capture
-          mechanism, so a product link is the only thing that can honestly sit
-          here.
+          The product link, in the slot where darce.app puts its CTA. This
+          site has no conversion goal and never gets a capture mechanism, so a
+          product link is the only thing that can honestly sit here. It opens
+          a new tab like every link that leaves the site (Kai, 2026-09-11), with
+          noopener but not noreferrer, so darce.app still sees where a visit
+          came from. The note is normal-case because .type-label uppercases,
+          and a screen reader may spell out a word it hears in capitals.
         */}
         <a
           href={PRODUCT.href}
+          target="_blank"
           rel="noopener"
           className="type-label inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full bg-chalk px-4 text-void transition-colors duration-200 hover:bg-white"
         >
@@ -50,6 +54,7 @@ export function SiteNav() {
           <span aria-hidden="true" className="text-[0.9em] leading-none">
             &#8599;
           </span>
+          <span className="sr-only normal-case"> (opens in a new tab)</span>
         </a>
       </div>
     </header>

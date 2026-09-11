@@ -60,9 +60,9 @@ page, the legal centre and the footer. Section spacing goes through
 ## Chrome
 
 The nav is a floating glass capsule (`components/site-nav.tsx`): the name, and
-the one outbound link, darce.app, in the slot where darce.app puts its CTA.
-Glass and shadow are permitted on floating chrome only, achromatic, one blur
-value, with the 10% white hairline, never on body content.
+the DARCE button, which opens darce.app in a new tab, in the slot where
+darce.app puts its CTA. Glass and shadow are permitted on floating chrome only,
+achromatic, one blur value, with the 10% white hairline, never on body content.
 
 The footer (`components/site-chrome.tsx`) is a colophon: the mark and the
 three words as a sentence on the left, then Studio (darce.app, Instagram and
@@ -71,7 +71,7 @@ Facebook, which replaced Email on 2026-09-11) and Documents (printed from
 The social accounts are plain text links in that column, from `SOCIAL` in
 `lib/site.ts`, never a row of icons, and there is no back to top and no form.
 Every Studio link leaves the site, so all three open a new tab (Kai,
-2026-09-11) and tell a screen reader so; the Documents stay in the same tab.
+2026-09-11) and tell a screen reader so; the Documents stay in the same tab. The DARCE button in the bar follows the same rule.
 They carry `noopener` but not `noreferrer`, so darce.app still sees where a
 visit came from.
 
