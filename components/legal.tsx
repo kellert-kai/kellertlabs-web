@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LedgerRule } from "@/components/motion";
 import {
+  ABN_DISPLAY,
   COMPANY,
   EFFECTIVE_DATE,
   EFFECTIVE_DATE_DOT,
@@ -196,7 +197,7 @@ export function LegalArticle({
       </h1>
 
       <p className="type-ledger mt-6 text-chalk-3">
-        {COMPANY.legalName} · ACN {COMPANY.acn} · {COMPANY.country} · Last updated{" "}
+        {COMPANY.legalName} · {ABN_DISPLAY} · {COMPANY.country} · Last updated{" "}
         <time dateTime={EFFECTIVE_DATE_ISO}>{EFFECTIVE_DATE}</time>
       </p>
 

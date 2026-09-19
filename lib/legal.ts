@@ -3,8 +3,8 @@
  *
  * ⚠️  NOT LEGAL ADVICE. These documents are a comprehensive starting template
  *     tailored to Kellert Labs Pty Ltd (a research studio operated from
- *     Australia, whose public site at kellertlabs.com runs an in-browser camera
- *     demonstration and makes no sale, has no accounts and captures no leads).
+ *     Australia, whose public site at kellertlabs.com is one informational page
+ *     that makes no sale and has no accounts, no forms and no camera).
  *     Review them with a qualified Australian lawyer and replace every value
  *     tagged `TODO` before relying on them.
  *
@@ -26,7 +26,9 @@ export const COMPANY = {
   legalName: LEGAL_NAME, // "Kellert Labs Pty Ltd"
   entityType: "proprietary limited company",
   acn: ACN, // Australian Company Number (ASIC)
-  abn: "TODO: insert ABN", // Australian Business Number (free at abr.gov.au)
+  abn: "90 701 212 213", // the ACN with the standard two digit company prefix,
+                         // issued 21 August 2026. Same entity as darce.app,
+                         // whose lib/legal.ts carries the same value.
 
   contactEmail: CONTACT_EMAIL, // "kai@kellertlabs.com"
 
@@ -54,9 +56,9 @@ export const COMPANY = {
  * a legal document that appears to change on every deploy reads as unmaintained.
  * Update both values by hand when the CONTENT of a document actually changes.
  */
-export const EFFECTIVE_DATE = "9 September 2026";
+export const EFFECTIVE_DATE = "18 September 2026";
 /** Same date, machine-readable — keep in sync. Drives <time dateTime>. */
-export const EFFECTIVE_DATE_ISO = "2026-09-09";
+export const EFFECTIVE_DATE_ISO = "2026-09-18";
 /** The site stamps dates with dots (19.08.2026). Derived so it cannot drift. */
 export const EFFECTIVE_DATE_DOT = EFFECTIVE_DATE_ISO.split("-").reverse().join(".");
 
@@ -81,14 +83,14 @@ export const LEGAL_DOCS: LegalDoc[] = [
     title: "Terms of Use",
     shortTitle: "Terms of Use",
     summary:
-      "The terms on which you may use the kellertlabs.com website, including the movement demonstration, and your rights under Australian law.",
+      "The terms on which you may use the kellertlabs.com website, and your rights under Australian law.",
   },
   {
     slug: "privacy",
     title: "Privacy Policy",
     shortTitle: "Privacy Policy",
     summary:
-      "What the camera on this site does and does not do, what little information we collect, and your rights under Australian privacy law. Nothing leaves your device.",
+      "What little information this site collects, what it does not, and your rights under Australian privacy law. There is no account, no form and no cookie here.",
   },
   {
     slug: "disclaimer",

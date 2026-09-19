@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 };
 
 const intro = [
-  `These Terms of Use ("Terms") govern your access to and use of the ${COMPANY.name} website at ${COMPANY.websiteLabel}, including the movement demonstration on the home page (together, the "Site").`,
+  `These Terms of Use ("Terms") govern your access to and use of the ${COMPANY.name} website at ${COMPANY.websiteLabel} (the "Site").`,
   `Please read them together with our [[Privacy Policy]], [[Disclaimer & Risk]], [[Acceptable Use Policy]] and [[Cookie Policy]], which form part of these Terms. By using the Site you agree to be bound by them. If you do not agree, do not use the Site.`,
 ];
 
 const keyPoints = [
   "This site is a research studio's public page. There is nothing to buy, no account to create, and no form to fill in.",
-  "The camera demonstration is optional and runs entirely in your browser. See our Privacy Policy.",
+  "The Site is informational. It sets no cookies and collects no details about you. See our Privacy Policy.",
   "You may read and share the Site. You may not attack it, scrape it, or reverse engineer it.",
   `The ${COMPANY.product} mobile app is a separate product with its own terms at ${COMPANY.productLabel}.`,
   "Nothing in these Terms removes rights you have under the Australian Consumer Law.",
@@ -63,24 +63,11 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    id: "camera",
-    heading: "The movement demonstration",
-    blocks: [
-      {
-        lead: "It is optional and it runs on your device.",
-        p: `The home page can mirror your movement using your device's camera. It never starts on its own: it requires you to press a button and then grant your browser's camera permission. While it runs, a pose model executes inside your browser tab. The video is never uploaded, recorded, or sent anywhere. What the demonstration does, and how you can verify it, is set out in our [[Privacy Policy]].`,
-      },
-      {
-        p: `The demonstration is provided to show what our work looks like, not to measure, diagnose, or advise you. Its output is approximate. Please read our [[Disclaimer & Risk]] before you rely on anything it shows.`,
-      },
-    ],
-  },
-  {
     id: "our-ip",
     heading: "Our intellectual property",
     blocks: [
       {
-        p: `The Site, including its software, code, design, text, graphics, the pose models and other components it loads, and the "${COMPANY.name}" and "${COMPANY.product}" names and marks, is owned by us or our licensors and is protected by law. The permission in these Terms to view the Site does not transfer any of those rights to you.`,
+        p: `The Site, including its software, code, design, text, graphics and the other components it loads, and the "${COMPANY.name}" and "${COMPANY.product}" names and marks, is owned by us or our licensors and is protected by law. The permission in these Terms to view the Site does not transfer any of those rights to you.`,
       },
       {
         p: `Except as these Terms allow, or as the law does not permit us to restrict, you must not copy, modify, distribute, sell, licence, publish, or create derivative works from any part of the Site, and you must not remove or alter any proprietary notices.`,
@@ -92,7 +79,7 @@ const sections: LegalSection[] = [
     heading: "Third-party links and services",
     blocks: [
       {
-        p: `The Site is served by third-party infrastructure and may link to third-party sites such as [[${COMPANY.productLabel}|${COMPANY.websiteUrl}]]. We do not control those third parties, and their terms and privacy practices apply to your use of them. We are not responsible for third-party sites or content, and a link is not an endorsement.`,
+        p: `The Site is served by third-party infrastructure and links to third-party sites, including [[${COMPANY.productLabel}|https://${COMPANY.productLabel}]] and our pages on social platforms. We do not control those third parties, and their terms and privacy practices apply to your use of them. We are not responsible for third-party sites or content, and a link is not an endorsement.`,
       },
     ],
   },
@@ -102,7 +89,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         lead: "What we publish is not advice.",
-        p: `The Site describes research positions, some of which are early or not yet built, and general information about human performance. It is not medical, health, coaching, professional or safety advice, and it is not a substitute for advice from a qualified professional. You are responsible for how you use anything on the Site. Full details are in our [[Disclaimer & Risk]], which forms part of these Terms.`,
+        p: `The Site describes research positions, some of which are early or not yet built, and general information about the studio's work. It is not medical, health, coaching, professional or safety advice, and it is not a substitute for advice from a qualified professional. You are responsible for how you use anything on the Site. Full details are in our [[Disclaimer & Risk]], which forms part of these Terms.`,
       },
     ],
   },
@@ -127,7 +114,7 @@ const sections: LegalSection[] = [
         p: `Subject to the section above on the Australian Consumer Law and to the extent permitted by law, the Site is provided "as is" and "as available", and we make no warranties of any kind, whether express or implied, including as to accuracy, reliability, fitness for a particular purpose, availability, or security, or that the Site or its output will be error-free or uninterrupted.`,
       },
       {
-        p: `We do not warrant that anything the movement demonstration shows is correct or suitable for you, and we are not responsible for decisions you make based on the Site. Please read our [[Disclaimer & Risk]].`,
+        p: `We do not warrant that anything the Site shows is correct or suitable for you, and we are not responsible for decisions you make based on it. Please read our [[Disclaimer & Risk]].`,
       },
     ],
   },

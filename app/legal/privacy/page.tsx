@@ -11,15 +11,14 @@ export const metadata: Metadata = {
 };
 
 const intro = [
-  `This Privacy Policy explains what personal information ${COMPANY.name} handles when you visit ${COMPANY.websiteLabel}, and what the camera on the home page does and does not do. The short version: this site collects almost nothing, and the camera never sends anything anywhere.`,
+  `This Privacy Policy explains what personal information ${COMPANY.name} handles when you visit ${COMPANY.websiteLabel}. The short version: this site collects almost nothing, because there is almost nothing here to collect it with.`,
   `We handle personal information in accordance with the Privacy Act 1988 (Cth) and the Australian Privacy Principles (APPs). "Personal information" means information or an opinion about an identified individual, or one who is reasonably identifiable.`,
 ];
 
 const keyPoints = [
-  "The camera is optional, never starts on its own, and runs entirely in your browser. The video is never uploaded, recorded or sent anywhere.",
-  "You don't have to take that on trust: the page counts network requests while the camera is on, and it reads zero. Check it against your own browser's network panel.",
   "There is no account, no sign-up, no form, no newsletter and no contact database on this site.",
-  "We use Vercel Speed Insights to measure page speed. It is first party, sets no cookies, and is switched off entirely while the camera is running.",
+  "You don't have to take that on trust: a Content-Security-Policy header forbids the page from connecting anywhere but this site's own origin. Check it against your own browser's network panel.",
+  "We use Vercel Speed Insights to measure page speed. It is first party, sets no cookies, and records how fast pages load rather than who you are.",
   "This site sets no cookies. See our Cookie Policy.",
 ];
 
@@ -32,28 +31,10 @@ const sections: LegalSection[] = [
       {
         // Honest about the small-business position, matching the reasoning the
         // original standalone /privacy page carried.
-        p: `${COMPANY.legalName} is very likely under the Privacy Act's small-business threshold today, so the APPs may not strictly compel this page. We publish it anyway: this site states that nothing leaves your device, and the Australian Consumer Law makes a statement like that enforceable whether or not the APPs apply. A privacy claim without a public record of what it means is the worst of both.`,
+        p: `${COMPANY.legalName} is very likely under the Privacy Act's small-business threshold today, so the APPs may not strictly compel this page. We publish it anyway: this site makes public statements about how little it collects, and the Australian Consumer Law makes a statement like that enforceable whether or not the APPs apply. A privacy claim without a public record of what it means is the worst of both.`,
       },
       {
         p: `This policy covers this website only. The ${COMPANY.product} mobile app has its own, separate Privacy Policy at [[${COMPANY.productLabel}|${COMPANY.productLegalUrl}]].`,
-      },
-    ],
-  },
-  {
-    id: "the-camera",
-    heading: "What the camera does",
-    blocks: [
-      {
-        lead: "It is entirely optional and it runs on your device.",
-        p: `The figure on the home page can mirror your movement. That never starts on its own: it requires you to press a button and then grant your browser's camera permission. While it runs, a pose model executes inside your browser tab and finds points on your body.`,
-      },
-      {
-        p: `The video is never uploaded, never recorded, never written to disk, and never sent anywhere. It does not reach a server, because there is no server involved. The pose model and its weights are served as static files from this site and run locally; nothing about your movement is transmitted back. Close the tab and nothing of it remains.`,
-      },
-      {
-        callout:
-          "You do not have to take that on trust. Open your browser's network panel and run it. The page also counts network requests itself and shows the number while the camera is on. It reads zero.",
-        title: "You can verify this",
       },
     ],
   },
@@ -66,10 +47,15 @@ const sections: LegalSection[] = [
         p: `There is no account, no sign-up, no form, no newsletter and no contact database on this site. We do not ask for your name, email address or any other detail, and there is no field in which you could give one. We do not build a profile of you and we do not track you across other websites.`,
       },
       {
-        p: `We use Vercel Speed Insights to measure how fast pages load. It is first party, sets no cookies, and records page-performance data rather than information about you. It is suspended entirely while the camera is running, so it cannot be the thing that makes the counter above read anything other than zero.`,
+        p: `We use Vercel Speed Insights to measure how fast pages load. It is first party, sets no cookies, and records page-performance data rather than information about you. Its script, and the data it reports, are served from this site's own origin, so no third-party script watches you here.`,
       },
       {
         p: `Like almost every website, our hosting and content-delivery provider (Vercel) processes standard technical request data such as your IP address and browser type in order to serve pages and keep the Site secure. We do not combine that with anything else to identify you.`,
+      },
+      {
+        callout:
+          "You do not have to take that on trust. Every response from this site carries a Content-Security-Policy header reading connect-src 'self', which forbids the page from connecting to anything but this site's own origin. Open your browser's network panel and watch.",
+        title: "You can verify this",
       },
     ],
   },
@@ -86,6 +72,9 @@ const sections: LegalSection[] = [
         lead: "We do not sell your personal information, and there is almost nothing to share.",
         p: `The only providers involved in running the Site are our hosting and content-delivery provider (Vercel) and its Speed Insights performance tool. We may also disclose information where we are required or authorised by law, or to protect safety or our legal rights. We do not disclose personal information for any other purpose.`,
       },
+      {
+        p: `The Site links out to ${COMPANY.productLabel} and to our pages on social platforms. Following one of those takes you to a service with its own privacy practices, and your browser tells it you came from ${COMPANY.websiteLabel}. Our Referrer-Policy header limits that to the site name and never the page you were on, and we pass nothing else.`,
+      },
     ],
   },
   {
@@ -93,7 +82,7 @@ const sections: LegalSection[] = [
     heading: "Overseas handling",
     blocks: [
       {
-        p: `Our hosting and content-delivery provider operates a global network, so the technical request data described above may be processed on servers outside Australia. Where that happens, we rely on that provider's own safeguards. Camera footage is never in scope here: it never leaves your device, so it is never sent overseas or anywhere else.`,
+        p: `Our hosting and content-delivery provider operates a global network, so the technical request data described above may be processed on servers outside Australia. Where that happens, we rely on that provider's own safeguards.`,
       },
     ],
   },
@@ -111,7 +100,7 @@ const sections: LegalSection[] = [
     heading: "How we protect information",
     blocks: [
       {
-        p: `We take reasonable steps to protect the Site and any information handled through it, including serving the whole Site over an encrypted connection and keeping the amount of personal information involved as close to nothing as we can. The strongest protection here is structural: the most sensitive thing the Site touches, your camera, is never transmitted, so there is nothing about it to lose.`,
+        p: `We take reasonable steps to protect the Site and any information handled through it, including serving the whole Site over an encrypted connection and keeping the amount of personal information involved as close to nothing as we can. The strongest protection here is structural: we keep no store of personal information about visitors, so there is almost nothing to lose.`,
       },
     ],
   },

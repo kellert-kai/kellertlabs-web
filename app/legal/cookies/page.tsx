@@ -40,7 +40,7 @@ const sections: LegalSection[] = [
         p: `We do not store cookies on your device, and we do not use local storage, tracking pixels, or advertising or cross-site tracking technologies. Because there is nothing to consent to, we do not show a cookie banner.`,
       },
       {
-        p: `For performance measurement we use Vercel Speed Insights in a cookieless mode. It reports how fast pages load and stores nothing on your device, and it is switched off entirely while the camera demonstration is running. We do not use it to track you across other websites. Details are in our [[Privacy Policy]].`,
+        p: `For performance measurement we use Vercel Speed Insights in a cookieless mode. It reports how fast pages load and stores nothing on your device. We do not use it to track you across other websites. Details are in our [[Privacy Policy]].`,
       },
       {
         p: `If we ever add a tool that stores data on your device or tracks you, we will update this policy first and, where the law requires it, ask for your consent before it runs.`,

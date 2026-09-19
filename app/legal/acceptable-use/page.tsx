@@ -28,7 +28,7 @@ const sections: LegalSection[] = [
     heading: "What you may do",
     blocks: [
       {
-        p: `You may access and view the Site for your own information, run the optional movement demonstration, and link to or share the Site's pages. That is the whole intended use.`,
+        p: `You may access and view the Site for your own information, and link to or share the Site's pages. That is the whole intended use.`,
       },
     ],
   },
@@ -55,7 +55,7 @@ const sections: LegalSection[] = [
       { p: `You must not:` },
       {
         list: [
-          "reverse engineer, decompile or disassemble any part of the Site, including the pose model it loads, except where the law expressly allows it;",
+          "reverse engineer, decompile or disassemble any part of the Site, except where the law expressly allows it;",
           "scrape, crawl, harvest or use bots or automated means to access the Site beyond what we expressly permit or what robots.txt allows;",
           "circumvent, disable or interfere with security features, rate limits or access controls;",
           "probe, scan or penetration-test the Site or its infrastructure without our prior written permission; or",

@@ -11,13 +11,12 @@ export const metadata: Metadata = {
 };
 
 const intro = [
-  `${COMPANY.name} is a research studio. What the studio publishes on this site is research and general information, and a demonstration of its work. It is not professional, medical, or coaching advice, and it is not a substitute for a qualified professional who can assess you in person.`,
+  `${COMPANY.name} is a research studio. What the studio publishes on this site is research and general information. It is not professional, medical, or coaching advice, and it is not a substitute for a qualified professional who can assess you in person.`,
   `This Disclaimer forms part of our [[Terms of Use]]. Please read it before you rely on anything on this site.`,
 ];
 
 const keyPoints = [
   "What the studio publishes is general information and early research, not advice tailored to you.",
-  "The movement demonstration is an approximation running in your browser, not a clinical measurement or a diagnosis.",
   "Some of the research positions on this site describe work that is not yet built. They are claims, not products.",
   "Movement and training carry risk. If you act on anything here, you do so at your own risk, under proper supervision.",
   "Nothing here removes rights you can't legally waive, including under the Australian Consumer Law.",
@@ -29,7 +28,7 @@ const sections: LegalSection[] = [
     heading: "What this site is, and is not",
     blocks: [
       {
-        p: `This site describes what ${COMPANY.name} works on and shows a live demonstration of movement measurement in the browser. It is published for general information. It is not medical, health, rehabilitation, coaching, training, professional or safety advice, and using it does not create any professional relationship between you and us.`,
+        p: `This site describes what ${COMPANY.name} works on. It is published for general information. It is not medical, health, rehabilitation, coaching, training, professional or safety advice, and using it does not create any professional relationship between you and us.`,
       },
       {
         callout:
@@ -47,19 +46,6 @@ const sections: LegalSection[] = [
       },
       {
         p: `Where the site refers to results, measurements or capabilities, treat them as illustrative of the research rather than as guarantees of performance in your own case.`,
-      },
-    ],
-  },
-  {
-    id: "demo-limits",
-    heading: "The demonstration has limits",
-    blocks: [
-      {
-        p: `The movement demonstration uses an automated pose model running on your device. It estimates the position of points on your body from a camera image. Like any such system it can be inaccurate, especially in poor lighting, at awkward angles, with loose clothing, or with more than one person in frame.`,
-      },
-      {
-        lead: "It is not a diagnostic tool.",
-        p: `The demonstration does not assess your health, technique, fitness or injury risk, and it is not a measurement you should rely on for any decision about your body. It is there to show what our work looks like.`,
       },
     ],
   },

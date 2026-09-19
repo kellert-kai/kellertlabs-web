@@ -32,7 +32,7 @@ const sections: LegalSection[] = [
     heading: "The website software",
     blocks: [
       {
-        p: `The ${COMPANY.websiteLabel} website, including its code and the pose model and other components it loads and runs in your browser, is licensed, not sold. Subject to your compliance with our [[Terms of Use]] and [[Acceptable Use Policy]], we grant you a limited, personal, non-exclusive, non-transferable, non-sublicensable and revocable licence to load and run this software in your browser for the sole purpose of using the Site as intended. We and our licensors keep all rights not expressly granted.`,
+        p: `The ${COMPANY.websiteLabel} website, including its code and the other components it loads and runs in your browser, is licensed, not sold. Subject to your compliance with our [[Terms of Use]] and [[Acceptable Use Policy]], we grant you a limited, personal, non-exclusive, non-transferable, non-sublicensable and revocable licence to load and run this software in your browser for the sole purpose of using the Site as intended. We and our licensors keep all rights not expressly granted.`,
       },
       {
         p: `Except to the extent the law does not allow this restriction, you must not: copy, modify, adapt, translate or create derivative works of the software; reverse engineer, decompile or disassemble it or try to derive its source; extract, redistribute, sublicense or sell it; remove or alter any proprietary notices; or use it to build or train a competing product or model.`,
