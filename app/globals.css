@@ -891,3 +891,1107 @@ html {
 .wordmark-canvas {
   width: 100%;
 }
+
+/* ============================================================================
+   THE LIBRARY (components/library-section.tsx), added 2026-09-19.
+
+   A shelf, centred. Every book stands spine out in one line, as wide as it
+   is thick (its real page count sets that) and shaped like its own cover
+   (--aspect, from lib/covers.json), on a single hairline. Under the pointer
+   or focus a book turns on the spot to show its front cover, and its slot
+   widens to the grown cover plus clear space each side so its neighbours
+   slide aside: the one layout transition on the site, one flex item at a
+   time, deliberate. A click opens the book in place (.book-open, below).
+
+   Each book is a CSS 3D box: the cover image is the front face (translateZ
+   half the thickness), .book-spine the spine with the title printed on it,
+   ::before the page block, ::after the back board, .book-top and
+   .book-bottom the closed ends (paper framed by board edges), spine and
+   boards in the real book's colour (--spine). At rest the box is turned 90deg so the spine
+   faces the reader and pulled back by half the cover's width so the spine
+   sits in the shelf plane. Covers are in their real colour (DESIGN.md,
+   Colour). No shadows.
+   ========================================================================== */
+
+/* The shelf is centred when it fits and becomes a native horizontal
+   scroller when it does not, which a swipe or trackpad moves and
+   components/shelf-drift.tsx drifts slowly left to right while nobody is
+   touching it. The caption sits outside the scroller (on .shelf-wrap), so
+   the scroller's clipping never reaches it. */
+.shelf-wrap {
+  position: relative;
+  /* So the scroller's negative bottom margin shortens this box instead of
+     collapsing through it, which would move the caption. */
+  display: flow-root;
+  margin-bottom: clamp(120px, 15vh, 160px);
+}
+.shelf-scroller {
+  /* Out to the screen edges (the SHELL gutter, negated), so when the shelf
+     is wider than the screen the books slide in from and out past the edge
+     rather than being cut at the page margin. */
+  --gutter: clamp(20px, 4.5vw, 88px);
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* The scroller clips on both axes, so it keeps room above and below for
+     the book in hand, grown and tilted toward the reader; the negative
+     margins keep the shelf line where it was. */
+  padding-top: 80px;
+  margin-top: -52px;
+  padding-bottom: 44px;
+  margin-bottom: -44px;
+}
+.shelf-scroller::-webkit-scrollbar {
+  display: none;
+}
+.shelf {
+  --h: clamp(280px, 28vw, 400px); /* book height */
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  margin-inline: auto;
+}
+
+.shelf-item {
+  /* Thickness: 0.045% of the cover's width per page, plus the boards, never
+     under 16px so the thinnest spine can still be pointed at and read. */
+  --w: calc(var(--h) * var(--aspect, 0.66)); /* this cover's own width */
+  --t: max(16px, calc(var(--pages) * 0.00045 * var(--w) + 3px));
+  flex: none;
+  width: var(--t);
+  height: calc(var(--h) + 1px);
+  border-bottom: 1px solid var(--color-line-lit);
+  transition: width 700ms var(--ease-out);
+}
+/* The grown, tilted cover plus about 28px clear each side, so the book in
+   hand stands out of the row. */
+.shelf-item:has(> .shelf-book:hover),
+.shelf-item:has(> .shelf-book:focus-visible) {
+  width: calc(var(--w) * 1.1 + 56px);
+}
+@media (hover: none) {
+  .shelf-item:has(> .shelf-book:hover) {
+    width: var(--t);
+  }
+}
+/* Out as an open book (components/book-flight.tsx): the slot holds its
+   turned pose so nothing behind the scrim moves, and the book itself is
+   hidden, because the open book is it. */
+.shelf-item[data-open],
+.shelf-item[data-open]:has(> .shelf-book:hover) {
+  width: calc(var(--w) * 1.1 + 56px);
+}
+
+.shelf-book {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  outline: none;
+}
+/* Each book has its own perspective. Not one on the shelf: carrying a
+   shared one down means preserve-3d on every ancestor, and preserve-3d makes
+   an element the containing block for absolute children, which would pin
+   each caption to its own narrow slot instead of the shelf. */
+.shelf-slot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  perspective: 1600px;
+  perspective-origin: 50% 40%;
+}
+/* The grown cover rises above the slot; while a book is in hand its hit
+   area rises with it, or pointing at the cover's top edge drops the hover. */
+.shelf-book:hover .shelf-slot::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: calc(var(--h) * 0.14);
+}
+
+.book-3d {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  transform-style: preserve-3d;
+  /* The base, so the grown book stands on the shelf line. The turn is
+     about the vertical axis, which this does not move. */
+  transform-origin: 50% 100%;
+  transform: translateZ(calc(var(--w) / -2)) rotateY(90deg);
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .shelf-book:hover .book-3d {
+    transform: translateZ(calc(var(--t) / -2 + 24px)) rotateY(0deg);
+    scale: 1.08;
+  }
+}
+.shelf-book:focus-visible .book-3d,
+.shelf-item[data-open] .book-3d {
+  transform: translateZ(calc(var(--t) / -2 + 24px)) rotateY(0deg);
+  scale: 1.08;
+}
+.shelf-item[data-open] .book-3d {
+  visibility: hidden;
+}
+
+/* The book in hand tilts toward the pointer: --tilt-x and --tilt-y are
+   written by components/book-flight.tsx, and the transition is the
+   smoothing, so it follows softly and eases flat when the pointer leaves.
+   Pivots on the grown cover's centre, in its plane (24px forward). */
+.shelf-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 46% 24px;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.shelf-item[data-open] .shelf-tilt {
+  transform: none;
+  transition: none;
+}
+
+.library-cover {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  transform: translateZ(calc(var(--t) / 2));
+}
+
+.book-hinge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9%;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.18) 38%, rgb(0 0 0 / 0.12) 55%, transparent);
+  transform: translateZ(calc(var(--t) / 2 + 0.5px));
+  pointer-events: none;
+}
+
+/* Planes turned 90deg about their own centre, which sits on the cover's
+   edge: the spine on the left, the page block on the right. */
+.book-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--t) / -2);
+  width: var(--t);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.22), transparent 18%, transparent 82%, rgb(0 0 0 / 0.22)),
+    var(--spine);
+  color: var(--spine-ink);
+  transform: rotateY(-90deg);
+}
+.book-spine-text {
+  writing-mode: vertical-rl;
+  /* Every glyph turned with the line, or Chrome sets the apostrophe in
+     CAN'T upright and it reads as a dash. */
+  text-orientation: sideways;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  /* Bounded by the spine's width AND its height, so a long title still fits
+     on the shorter books a phone gets. */
+  font-size: clamp(7px, min(calc(var(--t) * 0.42), calc(var(--h) * 0.046)), 15px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-variation-settings: "wght" 640, "wdth" 104;
+}
+.book-spine-text small {
+  font-family: var(--font-sans);
+  font-size: 0.7em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  margin-top: 1.6em;
+  opacity: 0.85;
+}
+
+/* The page block, and the top and bottom below, run 0.5px past the boards
+   and the fore edge, so they overlap their neighbours at each corner instead
+   of meeting on a hairline, where a tilted book shows a seam. Each is framed
+   in the boards' edges (--board thick, the book's colour), leaves between. */
+.book-3d {
+  --board: calc(0.5px + clamp(1.5px, calc(var(--t) * 0.07), 2.5px));
+  --leaf: #f7f8f8;
+  --leaf-edge: #d9dcde;
+}
+.book-3d::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc((var(--t) + 1px) / -2 + 0.5px);
+  width: calc(var(--t) + 1px);
+  background:
+    linear-gradient(90deg, var(--spine) var(--board), transparent 0 calc(100% - var(--board)), var(--spine) 0),
+    linear-gradient(90deg, rgb(0 0 0 / 0.14), transparent 22% 78%, rgb(0 0 0 / 0.14)),
+    repeating-linear-gradient(90deg, var(--leaf) 0 2px, var(--leaf-edge) 2px 3px);
+  transform: rotateY(90deg);
+  /* Seen from inside, at rest, it would paint a hairline over the spine's
+     top and bottom edge. */
+  backface-visibility: hidden;
+}
+
+/* Top and bottom: planes turned 90deg about X, centred on the cover's top
+   and bottom edge, so a book tilted toward the reader shows paper, not the
+   inside of its boards. The leaves run along the width; the spine's board
+   edge closes the left end. Like the page block, they run 0.5px past the
+   spine and the fore edge. */
+.book-end {
+  position: absolute;
+  left: -0.5px;
+  width: calc(var(--w) + 1px);
+  height: calc(var(--t) + 1px);
+  background:
+    linear-gradient(180deg, var(--spine) var(--board), transparent 0 calc(100% - var(--board)), var(--spine) 0),
+    linear-gradient(90deg, var(--spine) calc(var(--board) + 1px), transparent 0),
+    linear-gradient(180deg, rgb(0 0 0 / 0.14), transparent 22% 78%, rgb(0 0 0 / 0.14)),
+    linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 3%, transparent 99%, rgb(0 0 0 / 0.1)),
+    repeating-linear-gradient(180deg, var(--leaf) 0 2px, var(--leaf-edge) 2px 3px);
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+.book-top {
+  top: calc((var(--t) + 1px) / -2);
+  transform: rotateX(90deg);
+}
+.book-bottom {
+  bottom: calc((var(--t) + 1px) / -2);
+  transform: rotateX(-90deg);
+}
+
+.book-3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0 3px 3px 0;
+  background: var(--spine);
+  transform: translateZ(calc(var(--t) / -2));
+}
+
+/* One caption at a time under the shelf: the book in hand, or the hint. */
+.shelf-caption,
+.shelf-hint {
+  position: absolute;
+  text-align: center;
+  top: calc(100% + 20px);
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+.shelf-caption {
+  opacity: 0;
+}
+.shelf-book:hover .shelf-caption,
+.shelf-book:focus-visible .shelf-caption {
+  opacity: 1;
+}
+.shelf-wrap:has(.shelf-book:hover) .shelf-hint,
+.shelf-wrap:has(.shelf-book:focus-visible) .shelf-hint {
+  opacity: 0;
+}
+@media (hover: none) {
+  .shelf-book:hover .shelf-caption {
+    opacity: 0;
+  }
+  .shelf-wrap:has(.shelf-book:hover) .shelf-hint {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-item,
+  .book-3d,
+  .shelf-caption,
+  .shelf-hint {
+    transition: none;
+  }
+}
+
+/* ============================================================================
+   THE OPEN BOOK (OpenBook in components/library-section.tsx), 2026-09-19.
+
+   A native popover the size of the screen: a dark scrim, the book, a close
+   button. No script: popoverTarget opens it, and Esc, the scrim and the
+   close button close it. Opening runs in three overlapping beats, staged
+   with transition delays from @starting-style:
+
+     0 to 650ms     the book arrives spine first and turns to face the
+                    reader, the way it left the shelf (.spread-turn)
+     450 to 1450ms  the cover swings open on the spine while the spread
+                    slides so the open book is centred (.cover, .spread)
+    1040 to 2200ms  the book's pages flick over after it, blurred, as many
+                    as its thickness (.leaf)
+    2440 to 2740ms  the last one has finished fading off the left page, and
+                    BOTH pages of text come clear together (.page-veil)
+
+   TWO pages, 2026-09-20 at Kai's call: the title, the author, the year and
+   pages line and the whole summary are on the LEFT page, which is the inside
+   of the front board (.cover-back), and the key ideas alone are on the right.
+   Each page scrolls on its own. Depth comes from light, not decoration: a
+   bowed gutter at each fold, paper set down inside lit boards, and a grain
+   tile. See DESIGN.md, Chrome.
+
+   Closing plays the cover and the turn backwards and the popover stays
+   visible until they finish (display and overlay transition as
+   allow-discrete). Every moving element carries its own small translateZ,
+   so no two planes ever share a depth and nothing flickers. On narrow
+   screens the book opens top to bottom, since two pages side by side are
+   too narrow to read. Paper and ink are fixed colours, not tokens.
+   ========================================================================== */
+
+/* Held until the book has flown back and landed, not just until it closes. */
+html:has(.book-open:popover-open, .shelf-item[data-open]) {
+  overflow: hidden;
+}
+
+.book-open {
+  --paper: #f4efe4;
+  --ink: #1c1a17;
+  --ink-2: #57514a;
+  /* The ink, unresolved, so the shading below can set its own alpha. */
+  --fold: 28 26 23;
+  /* Paper grain: one 140px tile of fractal noise, no file and no request.
+     It is a background on surfaces that never repaint (the spread is moved
+     by transform alone), so it is rasterised once and costs no frame. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.17'/%3E%3C/svg%3E");
+  --open-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --land-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgb(8 9 10 / 0);
+  color: var(--ink);
+  overflow: hidden;
+  perspective: 2400px;
+  /* Here, not on :popover-open, or the book jumps to the corner while the
+     popover is held up closing. */
+  place-items: center;
+  transition:
+    background-color 400ms var(--ease-out) 750ms,
+    display 1150ms allow-discrete,
+    overlay 1150ms allow-discrete;
+}
+.book-open:popover-open {
+  display: grid;
+  background: rgb(8 9 10 / 0.84);
+  transition:
+    background-color 400ms var(--ease-out),
+    display 1150ms allow-discrete,
+    overlay 1150ms allow-discrete;
+}
+.book-open::backdrop {
+  background: transparent;
+}
+
+/* The whole scrim closes the book; the spread sits above it. */
+.book-scrim {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+
+.book-close {
+  position: absolute;
+  z-index: 2;
+  top: clamp(16px, 3vw, 32px);
+  right: clamp(16px, 3vw, 32px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgb(242 244 245 / 0.35);
+  border-radius: 999px;
+  color: #f2f4f5;
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+.book-close span,
+.book-close span::after {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.book-close span::after {
+  content: "";
+  transform: rotate(90deg);
+}
+@media (hover: hover) {
+  .book-close:hover {
+    background-color: rgb(242 244 245 / 0.12);
+  }
+}
+
+/* What components/book-flight.tsx moves, so the open book flies from and
+   back to its spot on the shelf. Untouched without script. */
+.spread-fly {
+  position: relative;
+  z-index: 1;
+  transform-style: preserve-3d;
+  transform-origin: 0 0;
+}
+
+.spread {
+  position: relative;
+  z-index: 1;
+  /* Two pages, each the shape of this book's own cover. */
+  width: min(92vw, 1080px, calc(84svh * 2 * var(--aspect, 0.66)));
+  aspect-ratio: calc(2 * var(--aspect, 0.66));
+  transform-style: preserve-3d;
+  transform: translateX(0);
+  transition: transform 1000ms var(--open-ease) 450ms;
+}
+
+.spread-turn {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 75% 50%;
+  transform: rotateY(0deg) scale(1);
+  opacity: 1;
+  transition:
+    transform 650ms var(--land-ease),
+    opacity 200ms linear;
+}
+
+/* The boards. They stand proud of the paper on all four sides, more at the
+   fore edges than at head and tail, the way a hardcover's square does, and
+   they are lit: the head catches the lamp, the tail falls away. */
+.spread-board {
+  position: absolute;
+  inset: -1.9% -2.4%;
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.18),
+      rgb(255 255 255 / 0) 12%,
+      rgb(0 0 0 / 0) 78%,
+      rgb(0 0 0 / 0.3)
+    ),
+    var(--spine);
+  /* A lip where the board turns down, so the paper reads as set into it. */
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.24);
+  clip-path: inset(0);
+  transform: translateZ(-2px);
+  /* The front board lies under the left page, so its half appears only as
+     the cover passes upright on the way open, and goes as it passes back. */
+  transition: clip-path 1ms linear 950ms;
+}
+
+.page {
+  position: absolute;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 3.4vw, 48px);
+  background: var(--paper);
+  scrollbar-width: thin;
+  scrollbar-color: #cfc7b8 transparent;
+}
+/* Geometry, shared by each page and its veil so the two can never part. Each
+   page is flush in its own half of the spread: the right page is that half,
+   and .cover-back IS the left half, so inset: 0 makes the left page its exact
+   mirror. They were different sizes until 2026-09-20, when the left page was
+   set in by a board square the right page had no answer to. The board now
+   reads only as .spread-board round the whole spread, and the fold stays
+   tight, which also keeps every .leaf (a full half) matching both pages. */
+.page-right,
+.veil-right {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  border-radius: 0 3px 3px 0;
+}
+.page-left,
+.veil-left {
+  inset: 0;
+  border-radius: 3px 0 0 3px;
+}
+
+/* The paper surfaces: the two pages and the blank veil over each, which must
+   be its page's twin until the text arrives. Each is grained, shaded at its
+   own fold, and set down inside its board.
+
+   The gutter is not a band. A tight fold line, then a BOWED spread of shade
+   that reaches furthest into the paper at mid height and narrows toward the
+   corners, which is the shape a sheet takes curving into the spine. */
+.page-right,
+.veil-right {
+  background:
+    var(--grain) 0 0 / 140px 140px repeat,
+    linear-gradient(
+      90deg,
+      rgb(var(--fold) / 0.32),
+      rgb(var(--fold) / 0.1) 2.4%,
+      transparent 6%
+    ),
+    radial-gradient(
+      17% 58% at 0% 50%,
+      rgb(var(--fold) / 0.24),
+      rgb(var(--fold) / 0.07) 46%,
+      transparent 80%
+    ),
+    var(--paper);
+}
+.page-left,
+.veil-left {
+  background:
+    var(--grain) 0 0 / 140px 140px repeat,
+    linear-gradient(
+      270deg,
+      rgb(var(--fold) / 0.32),
+      rgb(var(--fold) / 0.1) 2.4%,
+      transparent 6%
+    ),
+    radial-gradient(
+      17% 58% at 100% 50%,
+      rgb(var(--fold) / 0.24),
+      rgb(var(--fold) / 0.07) 46%,
+      transparent 80%
+    ),
+    var(--paper);
+}
+/* The board stands over the paper on every side, so it casts inward all
+   round: a hairline where they meet, then a short fall of shade. */
+.page,
+.page-veil {
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--fold) / 0.08),
+    inset 0 3px 7px -3px rgb(var(--fold) / 0.3),
+    inset 0 -3px 7px -3px rgb(var(--fold) / 0.22),
+    inset 3px 0 8px -4px rgb(var(--fold) / 0.22),
+    inset -3px 0 8px -4px rgb(var(--fold) / 0.22);
+}
+/* Drawn inside the paper: an outline on the border box would be clipped
+   where the page sits under the board. */
+.page:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -5px;
+}
+
+.cover,
+.leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.cover {
+  transform: translateZ(4px) rotateY(-180deg);
+  transition: transform 1000ms var(--open-ease) 450ms;
+}
+.cover-front,
+.cover-back {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.cover-front {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0 3px 3px 0;
+}
+/* The inside of the front board, and the left page's bed. After the cover's
+   swing and this face's own flip, its LEFT edge is the fore edge and its RIGHT
+   edge the fold. The page lies flush on it, so this board shows only under the
+   paper's rounded corners. */
+.cover-back {
+  width: 100%;
+  height: 100%;
+  transform: rotateY(180deg);
+  border-radius: 3px 0 0 3px;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.12),
+      rgb(255 255 255 / 0) 16%,
+      rgb(0 0 0 / 0) 80%,
+      rgb(0 0 0 / 0.24)
+    ),
+    var(--spine);
+}
+/* The pages flicking over behind the cover, one .leaf per page (more for a
+   thicker book, OpenBook sets --n, and --i, --d, --t on each). Each is a page
+   of text seen in motion: soft grey bands, never real text, painted once as
+   gradients so turning them costs the compositor nothing. They start stacked
+   on the right page and land stacked on the left page, on the cover's back.
+   As the last one lands they all fade, and only once it has gone do both
+   pages come clear (--reveal-at), so no page is ever readable in motion.
+
+   Depth: stacked on the right they sit between the page (0, its veil 0.3px)
+   and the cover (4px), the first to turn on top; landed they sit above the cover, the
+   last to land on top. The translateZ is interpolated with the turn, so no
+   two planes ever share a depth. The first page starts 590ms after the cover
+   and lands 10ms after it (1460ms against 1450ms), never ahead of it on the
+   way, so no page ever crosses the cover. */
+.book-open {
+  --flick-at: 1040ms;
+  /* How long the last page takes to fade, and how far before it lands the
+     fade starts. The reveal is derived from both, so changing either cannot
+     silently leave the text arriving under a page that is still there. */
+  --leaf-fade: 300ms;
+  --leaf-lead: 60ms;
+}
+/* --flick-span (the last page's start plus its turn) comes from OpenBook. */
+.spread {
+  --flick-end: calc(var(--flick-at) + var(--flick-span));
+  /* The last page to land fades while it finishes its turn, so it is still
+     lying over the LEFT page after the others have gone. The text waits for
+     it: veils lifting with it would clear the right page faster than the
+     left, and a frame with one page readable and one not is the one thing
+     this reveal must never do. */
+  --reveal-at: calc(
+    var(--flick-end) - var(--leaf-lead) + var(--leaf-fade)
+  );
+}
+.leaf {
+  --m: clamp(20px, 3.4vw, 48px);
+  --lh: clamp(21px, 1.7vw, 24px);
+  --band: rgb(var(--fold) / 0.15);
+  --head: rgb(var(--fold) / 0.22);
+  --top: var(--m);
+  --para: 8;
+  --rag: 76%;
+  --z0: calc(3.8px - 3.2px * var(--i) / var(--n));
+  --z1: calc(4.3px + 0.25px * var(--i));
+  /* Faded, it still has a box, which would take clicks meant for the page. */
+  pointer-events: none;
+  transform-style: flat;
+  border-radius: 0 3px 3px 0;
+  background:
+    /* A short last line before each paragraph break. */
+    repeating-linear-gradient(
+        180deg,
+        transparent 0 calc(var(--lh) * (var(--para) - 1)),
+        var(--paper) 0 calc(var(--lh) * var(--para))
+      )
+      right var(--m) top var(--top) / 55% calc(100% - var(--top) - var(--m)) no-repeat,
+    /* The paragraph break itself. */
+    repeating-linear-gradient(
+        180deg,
+        transparent 0 calc(var(--lh) * var(--para)),
+        var(--paper) 0 calc(var(--lh) * (var(--para) + 1))
+      )
+      var(--m) var(--top) / calc(100% - 2 * var(--m)) calc(100% - var(--top) - var(--m)) no-repeat,
+    /* Ragged, blurred line ends. */
+    linear-gradient(90deg, transparent var(--rag), var(--paper))
+      var(--m) var(--top) / calc(100% - 2 * var(--m)) calc(100% - var(--top) - var(--m)) no-repeat,
+    /* The lines: soft bands, the blur of text going past. */
+    repeating-linear-gradient(
+        180deg,
+        transparent 0 calc(var(--lh) * 0.26),
+        var(--band) calc(var(--lh) * 0.42) calc(var(--lh) * 0.62),
+        transparent calc(var(--lh) * 0.78) var(--lh)
+      )
+      var(--m) var(--top) / calc(100% - 2 * var(--m)) calc(100% - var(--top) - var(--m)) no-repeat,
+    /* A chapter heading, on some pages. */
+    linear-gradient(180deg, transparent, var(--head-c, transparent) 30% 70%, transparent)
+      var(--m) var(--m) / 48% calc(var(--lh) * 1.3) no-repeat,
+    linear-gradient(var(--leaf-angle, 90deg), rgb(0 0 0 / 0.1), transparent 10%, transparent 88%, rgb(0 0 0 / 0.05)),
+    var(--paper);
+  opacity: 0;
+  animation:
+    leaf-flick var(--t) cubic-bezier(0.5, 0, 0.3, 1) calc(var(--flick-at) + var(--d)) both,
+    leaf-gone 1ms linear calc(var(--flick-end) - var(--leaf-lead)) both;
+}
+/* Only the last page to land fades: the ones under it go at the same
+   instant, since a stack of half faded pages still reads as opaque. */
+.leaf-last {
+  animation-duration: var(--t), var(--leaf-fade);
+}
+/* No two neighbours alike. */
+.leaf:nth-child(2n of .leaf) {
+  --rag: 71%;
+}
+.leaf:nth-child(4n + 2 of .leaf) {
+  --head-c: var(--head);
+  --top: calc(var(--m) + var(--lh) * 3);
+  --para: 6;
+}
+.leaf:nth-child(3n of .leaf) {
+  --para: 11;
+  --rag: 66%;
+}
+.leaf:nth-child(5n + 1 of .leaf) {
+  --para: 5;
+  --rag: 84%;
+}
+@keyframes leaf-flick {
+  from {
+    transform: translateZ(var(--z0)) rotateY(0deg);
+  }
+  to {
+    transform: translateZ(var(--z1)) rotateY(-180deg);
+  }
+}
+@keyframes leaf-gone {
+  from {
+    opacity: 1;
+  }
+  /* Hidden before the very end, where a fill can rest a hair short of it. */
+  99%,
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/* Both pages' text arrives in the one cross-fade that takes the landed pages
+   away, once the last has landed, so the two halves come clear together and
+   neither is ever readable alone. A page is a scroller, and animating what is
+   in it leaves it on its own layer, where its text renders a shade lighter,
+   so a blank twin of each fades instead. */
+.page-veil {
+  position: absolute;
+  pointer-events: none;
+  /* Geometry, background and inner shadow come from the shared page rules
+     above, so a veil and the page it hides can never drift apart. */
+  opacity: 0;
+  visibility: hidden;
+}
+/* The right veil shares the spread's 3D context, so it takes its own depth,
+   between the page at 0 and the cover at 4px. The left veil is inside the
+   cover's flat back face, where DOM order is enough. */
+.veil-right {
+  transform: translateZ(0.3px);
+}
+.book-open:popover-open .page-veil {
+  animation: veil-lift 300ms linear var(--reveal-at) backwards;
+}
+@keyframes veil-lift {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: visible;
+  }
+}
+
+/* Arriving: spine first, small, centred on the closed book. */
+@starting-style {
+  .book-open:popover-open .spread {
+    transform: translateX(-25%);
+  }
+  .book-open:popover-open .spread-turn {
+    opacity: 0;
+    transform: rotateY(80deg) scale(0.72);
+  }
+  .book-open:popover-open .cover {
+    transform: translateZ(4px) rotateY(0deg);
+  }
+  .book-open:popover-open .spread-board {
+    clip-path: inset(0 0 0 50%);
+  }
+}
+/* Leaving: the cover closes and the spread recentres, then the book turns
+   back to its spine and goes. */
+.book-open:not(:popover-open) .spread {
+  transform: translateX(-25%);
+  transition: transform 700ms var(--open-ease);
+}
+.book-open:not(:popover-open) .cover {
+  transform: translateZ(4px) rotateY(0deg);
+  transition: transform 700ms var(--open-ease);
+}
+.book-open:not(:popover-open) .spread-board {
+  clip-path: inset(0 0 0 50%);
+  transition: clip-path 1ms linear 330ms;
+}
+.book-open:not(:popover-open) .spread-turn {
+  opacity: 0;
+  transform: rotateY(80deg) scale(0.72);
+  transition:
+    transform 450ms var(--open-ease) 650ms,
+    opacity 200ms linear 900ms;
+}
+.book-open:not(:popover-open) .leaf {
+  animation: none;
+  opacity: 0;
+}
+/* Flying, the book arrives and leaves as itself, so the turn never runs,
+   and the popover stays up until the book is back on the shelf. */
+.book-open.is-flying .spread-turn {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.book-open.is-flying:not(:popover-open) {
+  /* 1400ms must outlast SETTLE + FLY in components/book-flight.tsx (1250). */
+  transition:
+    background-color 500ms var(--ease-out) 700ms,
+    display 1400ms allow-discrete,
+    overlay 1400ms allow-discrete;
+}
+
+/* Type on paper. Fixed ink, the site's faces. The steps between the levels do
+   the work: each heading sits forward of the body on weight, size and ink
+   together, and the body stays back on --ink-2. No colour is spent on any of
+   it. The scale is set so the summary on the left and the ideas on the right
+   read at the same size, whichever page is the longer. */
+.page-index {
+  font-family: var(--font-mono);
+  font-size: var(--text-ledger);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.page-title {
+  margin-top: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.2vw, 2.15rem);
+  line-height: 0.98;
+  letter-spacing: -0.022em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  font-variation-settings: "wght" 700, "wdth" 112;
+  color: var(--ink);
+}
+.page-author {
+  margin-top: 0.9em;
+  margin-bottom: 0.4em;
+  font-family: var(--font-sans);
+  font-size: var(--text-ledger);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--ink);
+}
+/* The stand-first: full ink and a step up in size and weight, so the eye
+   takes it before the summary under it. */
+.page-lede {
+  margin-top: clamp(18px, 2.4vw, 32px);
+  font-family: var(--font-sans);
+  font-size: clamp(1rem, 1.12vw, 1.15rem);
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: -0.004em;
+  color: var(--ink);
+}
+.page-body {
+  margin-top: 0.4em;
+  font-family: var(--font-sans);
+  font-size: clamp(0.9rem, 0.92vw, 0.98rem);
+  line-height: 1.62;
+  color: var(--ink-2);
+}
+.page-body + .page-body {
+  margin-top: 1em;
+}
+.page-label {
+  margin-top: clamp(30px, 3.6vw, 44px);
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(var(--fold) / 0.22);
+  font-family: var(--font-sans);
+  font-size: var(--text-ledger);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--ink);
+}
+/* It opens the right page, so there is nothing above it to clear. */
+.page-label:first-child {
+  margin-top: 0;
+}
+.page-ideas {
+  display: grid;
+  gap: 22px;
+  margin-top: 20px;
+}
+.page-idea {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: clamp(1rem, 1.02vw, 1.08rem);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+}
+
+/* Narrow screens: the book opens top to bottom, like a notepad. This width is
+   BOOK_FOLD in lib/site.ts, which book-flight.tsx and open-book-scroll.tsx
+   read; the two copies must move together. */
+@media (max-width: 47.99rem) {
+  .spread {
+    width: 92vw;
+    /* Not taller than this: on a short phone the board would reach the close
+       button, and the reading half gains only a few per cent. */
+    height: min(80svh, 780px);
+    margin-top: 48px;
+    aspect-ratio: auto;
+  }
+  .spread-turn {
+    transform-origin: 50% 75%;
+  }
+  .page-right,
+  .veil-right {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    border-radius: 0 0 3px 3px;
+  }
+  /* The left page is the TOP half here and still flush, so only the rounding
+     turns with the fold, which is now its bottom edge. */
+  .page-left,
+  .veil-left {
+    border-radius: 3px 3px 0 0;
+  }
+  /* The fold runs across the book here, so the bow of the gutter turns with
+     it: deepest at mid width, narrowing toward the corners. */
+  .page-right,
+  .veil-right {
+    background:
+      var(--grain) 0 0 / 140px 140px repeat,
+      linear-gradient(
+        180deg,
+        rgb(var(--fold) / 0.32),
+        rgb(var(--fold) / 0.1) 2.4%,
+        transparent 6%
+      ),
+      radial-gradient(
+        58% 17% at 50% 0%,
+        rgb(var(--fold) / 0.24),
+        rgb(var(--fold) / 0.07) 46%,
+        transparent 80%
+      ),
+      var(--paper);
+  }
+  .page-left,
+  .veil-left {
+    background:
+      var(--grain) 0 0 / 140px 140px repeat,
+      linear-gradient(
+        0deg,
+        rgb(var(--fold) / 0.32),
+        rgb(var(--fold) / 0.1) 2.4%,
+        transparent 6%
+      ),
+      radial-gradient(
+        58% 17% at 50% 100%,
+        rgb(var(--fold) / 0.24),
+        rgb(var(--fold) / 0.07) 46%,
+        transparent 80%
+      ),
+      var(--paper);
+  }
+  .cover,
+  .leaf {
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    transform-origin: center top;
+  }
+  .cover {
+    transform: translateZ(4px) rotateX(180deg);
+  }
+  .leaf {
+    --leaf-angle: 180deg;
+    border-radius: 0 0 3px 3px;
+    animation-name: leaf-flick-v, leaf-gone;
+  }
+  /* The cover waits for the flight here, so the pages do too. */
+  .book-open.is-flying:popover-open {
+    --flick-at: 1140ms;
+  }
+  /* The closed book here is wider than the cover, so the cover sits whole
+     on a board in its spine colour rather than cropped, which is also what
+     lets it fly at one uniform scale. */
+  .cover-front {
+    border-radius: 0 0 3px 3px;
+    object-fit: contain;
+    background: var(--spine);
+  }
+  .book-open.is-flying:popover-open .spread,
+  .book-open.is-flying:popover-open .cover {
+    transition-delay: 550ms;
+  }
+  /* Flipped about the horizontal, so the BOTTOM edge is the fold here. */
+  .cover-back {
+    height: 100%;
+    transform: rotateX(180deg);
+    border-radius: 3px 3px 0 0;
+  }
+  @starting-style {
+    .book-open:popover-open .spread {
+      transform: translateY(-25%);
+    }
+    .book-open:popover-open .cover {
+      transform: translateZ(4px) rotateX(0deg);
+    }
+    .book-open:popover-open .spread-board {
+      clip-path: inset(50% 0 0 0);
+    }
+  }
+  .book-open:not(:popover-open) .spread {
+    transform: translateY(-25%);
+  }
+  .book-open:not(:popover-open) .cover {
+    transform: translateZ(4px) rotateX(0deg);
+  }
+  .book-open:not(:popover-open) .spread-board {
+    clip-path: inset(50% 0 0 0);
+  }
+}
+@keyframes leaf-flick-v {
+  from {
+    transform: translateZ(var(--z0)) rotateX(0deg);
+  }
+  to {
+    transform: translateZ(var(--z1)) rotateX(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-open,
+  .book-open:popover-open,
+  .spread,
+  .spread-turn,
+  .spread-board,
+  .cover {
+    transition: none !important;
+  }
+  .leaf {
+    display: none;
+  }
+  .page-veil {
+    display: none;
+  }
+}

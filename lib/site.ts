@@ -62,3 +62,10 @@ export const RECORD_REVISED = new Date().toISOString().slice(0, 10);
  * Shared by the page, the legal centre and the footer.
  */
 export const SHELL = "mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)]";
+
+/**
+ * Where the open Library book stops being a spread and folds top to bottom.
+ * `app/globals.css` keeps its own copy in the media query it cannot read this
+ * from; the two must move together.
+ */
+export const BOOK_FOLD = "(max-width: 47.99rem)";

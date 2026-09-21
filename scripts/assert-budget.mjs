@@ -3,8 +3,8 @@
  * Build gate. Two assertions, applied to EVERY public route:
  *
  *   1. That route's initial JavaScript stays inside the brotli budget.
- *   2. That route's images stay inside their budget, and every image it
- *      references exists on disk.
+ *   2. That route's images stay inside their budgets, first load and lazy
+ *      separately, and every image it references exists on disk.
  *
  * Part of `npm run build`, so Vercel runs it on every deploy.
  *
@@ -33,6 +33,15 @@ const APP_DIR = join(ROOT, ".next/server/app");
 const BUDGET_BYTES = 125 * 1024;
 /** Raw, not brotli: AVIF and JPEG are already compressed. */
 const IMAGE_BUDGET_BYTES = 150 * 1024;
+/**
+ * Images marked loading="lazy" are not part of the first load: the browser
+ * fetches them only as the reader scrolls near them. They get their own,
+ * stated budget rather than a quiet rise in the one above. Added 2026-09-19
+ * for the Library's covers, which sit several screens down the page and need
+ * 2x resolution to be sharp. The number is a decision: raise it only with a
+ * reason written here.
+ */
+const LAZY_IMAGE_BUDGET_BYTES = 450 * 1024;
 
 function fail(message, detail) {
   console.error(`\n\x1b[31mFAIL\x1b[0m  ${message}`);
@@ -107,7 +116,15 @@ function imageElements(html) {
     };
   };
   const fromSrcset = (v) => v.split(",").map((p) => p.trim().split(/\s+/)[0]).filter(Boolean);
-  const add = (urls) => {
+  // A second element pointing at exactly the same file(s) is not a second
+  // download: the browser fetches a URL once. Counting it again would charge
+  // the budget for bytes nobody transfers (the Library's open book reuses the
+  // row's cover, 2026-09-19). Different URLs are still counted in full.
+  const seen = new Set();
+  const add = (urls, lazy = false) => {
+    const key = urls.map((u) => u.split("?")[0].split("#")[0]).sort().join(" ");
+    if (seen.has(key)) return;
+    seen.add(key);
     const candidates = [];
     const missing = [];
     for (const u of urls) {
@@ -116,7 +133,7 @@ function imageElements(html) {
       if (!existsSync(hit.file)) missing.push(hit.url);
       else candidates.push(statSync(hit.file).size);
     }
-    if (candidates.length || missing.length) groups.push({ bytes: Math.max(0, ...candidates), missing });
+    if (candidates.length || missing.length) groups.push({ bytes: Math.max(0, ...candidates), missing, lazy });
   };
   let rest = html;
   for (const m of html.matchAll(/<picture\b[\s\S]*?<\/picture>/gi)) {
@@ -132,7 +149,7 @@ function imageElements(html) {
     if (srcset) urls.push(...fromSrcset(srcset[1]));
     const src = /\bsrc="([^"]+)"/i.exec(m[1]);
     if (src) urls.push(src[1]);
-    add(urls);
+    add(urls, /\bloading="lazy"/i.test(m[1]));
   }
   return groups;
 }
@@ -155,7 +172,8 @@ const reports = routes.map(({ route, file }) => {
   return {
     route,
     totalBr,
-    imageBytes: images.reduce((s, g) => s + g.bytes, 0),
+    imageBytes: images.filter((g) => !g.lazy).reduce((s, g) => s + g.bytes, 0),
+    lazyBytes: images.filter((g) => g.lazy).reduce((s, g) => s + g.bytes, 0),
     missing: images.flatMap((g) => g.missing),
   };
 });
@@ -164,10 +182,14 @@ console.log(`\nInitial JS per route (brotli, modern browsers, budget ${kb(BUDGET
 for (const r of reports) {
   console.log(`  ${kb(r.totalBr).padStart(9)}   ${r.route}${r.totalBr > BUDGET_BYTES ? " \x1b[31mOVER\x1b[0m" : ""}`);
 }
-const withImages = reports.filter((r) => r.imageBytes || r.missing.length);
+const withImages = reports.filter((r) => r.imageBytes || r.lazyBytes || r.missing.length);
 if (withImages.length) {
-  console.log(`\nImages per route (worst case per element, budget ${kb(IMAGE_BUDGET_BYTES)})`);
-  for (const r of withImages) console.log(`  ${kb(r.imageBytes).padStart(9)}   ${r.route}`);
+  console.log(
+    `\nImages per route (worst case per element; first load budget ${kb(IMAGE_BUDGET_BYTES)}, lazy budget ${kb(LAZY_IMAGE_BUDGET_BYTES)})`,
+  );
+  for (const r of withImages) {
+    console.log(`  ${kb(r.imageBytes).padStart(9)} first load   ${kb(r.lazyBytes).padStart(9)} lazy   ${r.route}`);
+  }
 }
 
 const broken = reports.filter((r) => r.missing.length);
@@ -180,6 +202,10 @@ if (broken.length) {
 const overImages = reports.filter((r) => r.imageBytes > IMAGE_BUDGET_BYTES);
 if (overImages.length) {
   fail(`Images over ${kb(IMAGE_BUDGET_BYTES)} on: ${overImages.map((r) => r.route).join(", ")}.`);
+}
+const overLazy = reports.filter((r) => r.lazyBytes > LAZY_IMAGE_BUDGET_BYTES);
+if (overLazy.length) {
+  fail(`Lazy images over ${kb(LAZY_IMAGE_BUDGET_BYTES)} on: ${overLazy.map((r) => r.route).join(", ")}.`);
 }
 const over = reports.filter((r) => r.totalBr > BUDGET_BYTES);
 if (over.length) {

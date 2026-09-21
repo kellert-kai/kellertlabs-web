@@ -55,3 +55,8 @@ SECRET.local
 # Source photographs for the philosophy plates, which left the site on
 # 2026-09-09. Kept on disk, never in the repo.
 /.portrait-src
+
+# Cover scans the Library is baked from (scripts/make-covers.mjs).
+# Local only: 3 MB of full resolution retailer scans, and the site serves
+# the small AVIFs in public/library instead. Keep a copy off the repo.
+/scripts/cover-sources/
