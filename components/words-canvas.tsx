@@ -103,6 +103,36 @@ export function WordsCanvas() {
     /** Sleep thresholds in CSS px: velocity per frame, and displacement. */
     const REST_V = 0.05;
     const REST_D = 0.15;
+    /**
+     * The zoom scale by which OBSESSION has become solid, its gaps closed and
+     * the pointer's push gone. At 6x a 2.5px cell is 15px on screen.
+     */
+    const SOLID_AT = 6;
+
+    /**
+     * How SOLID the zoomed word is, 0 at rest to 1 at SOLID_AT, eased and
+     * continuous in the scale. It drives two things that used to switch at a
+     * threshold, and both switches read as a jump (Kai, 2026-09-19):
+     *
+     *   the GAP between cells. It used to be a dot size ramped against the
+     *   zoom that was drawn at fractional offsets, so the gaps came out as a
+     *   grey antialiased lattice (1 to 3 device px, measured) which vanished
+     *   in ONE frame when the ramp reached 1 at z = 0.4. Now the gap keeps
+     *   the resting sprite's own width in device pixels and fills in with
+     *   ink as this rises.
+     *
+     *   the POINTER's displacement. The push used to run at full strength
+     *   until 13x, and a cell pushed a few pixels at rest is magnified with
+     *   everything else, so a zoomed letter showed a cluster of cells
+     *   sticking out of its edge. Now the drawn offset and the push both fade
+     *   by this, so displaced cells ease home on the scroll itself, whether
+     *   or not the frame loop is running.
+     */
+    const solidity = (s: number) => {
+      if (s <= 1) return 0;
+      const t = Math.min(1, Math.log(s) / Math.log(SOLID_AT));
+      return t * t * (3 - 2 * t);
+    };
 
     /**
      * A grid of drawable cells in one colour. A word is one of these and so is
@@ -246,6 +276,97 @@ export function WordsCanvas() {
      * the area outside the glyph counts against it, so a letter never grows a
      * column it has not earned.
      */
+    /**
+     * Whether one coarse cell of a glyph lights: area coverage, plus square
+     * corners.
+     *
+     * Area alone rounds off every right angle. A cell that straddles the end
+     * of an arm AND its top edge holds fx * fy of ink, so it goes dark when
+     * each edge on its own would have rounded in (0.7 * 0.7 is 0.49), and a
+     * cell straddling an inside corner lights when both edges would have
+     * rounded away. That is the one cell nub Kai saw on the E's arms, the T's
+     * bar and the B's joins: the rows between the corners reach a cell further
+     * than the two corner rows. So when the ink (or the blank) in a cell is
+     * one exact rectangle at a corner of the cell, at least half of it each
+     * way, and both of its free edges run on straight in the master for
+     * SQUARE_RUN cells past the cell, the edges round independently and the
+     * corner follows them. The straight run is what spares the curves: a
+     * staircase on an S, an O or a diagonal is never straight both ways for
+     * that long at one corner, and a flat cut terminal (the S's, the C's) is,
+     * so it squares like the E. Measured over steps 1 to 10 on every glyph:
+     * the O and the V do not change at all.
+     */
+    const SQUARE_RUN = (step: number) => Math.max(3, Math.ceil(step / 2));
+    const lights = (
+      g: (typeof glyphs)[number],
+      step: number,
+      area: number,
+      x0: number,
+      x1: number,
+      y0: number,
+      y1: number,
+    ) => {
+      const ink = (r: number, c: number) => {
+        const lr = r - g.row0;
+        return lr >= 0 && lr < g.rows && c >= 0 && c < g.cols && g.cells[lr * g.cols + c] === 1;
+      };
+      let on = 0;
+      // Bounding boxes of the ink and of the blank inside this cell.
+      const bi = [Infinity, -Infinity, Infinity, -Infinity];
+      const bv = [Infinity, -Infinity, Infinity, -Infinity];
+      for (let r = Math.floor(y0); r < Math.ceil(y1); r++) {
+        const wy = Math.min(y1, r + 1) - Math.max(y0, r);
+        if (wy <= 1e-9) continue;
+        for (let c = Math.floor(x0); c < Math.ceil(x1); c++) {
+          const wx = Math.min(x1, c + 1) - Math.max(x0, c);
+          if (wx <= 1e-9) continue;
+          const b = ink(r, c) ? bi : bv;
+          if (b === bi) on += wx * wy;
+          b[0] = Math.min(b[0], Math.max(x0, c));
+          b[1] = Math.max(b[1], Math.min(x1, c + 1));
+          b[2] = Math.min(b[2], Math.max(y0, r));
+          b[3] = Math.max(b[3], Math.min(y1, r + 1));
+        }
+      }
+      // The denominator is the whole box, so the blank outside a letter
+      // counts against it and a letter never grows a column it has not
+      // earned.
+      const lit = on / area >= COVERAGE;
+      const eps = 1e-6;
+      /** Is `b` one exact rectangle of `want` at a corner, edges running on? */
+      const corner = (b: number[], amount: number, want: boolean, strict: boolean) => {
+        const w = b[1] - b[0];
+        const h = b[3] - b[2];
+        if (amount <= eps || Math.abs(amount - w * h) > eps) return false;
+        if (w >= step - eps || h >= step - eps) return false;
+        if (strict ? w <= step / 2 || h <= step / 2 : w < step / 2 || h < step / 2) return false;
+        const left = b[0] <= x0 + eps;
+        const top = b[2] <= y0 + eps;
+        if (left === b[1] >= x1 - eps || top === b[3] >= y1 - eps) return false;
+        // Integer master lines: the rectangle's free vertical and horizontal
+        // edges, and the master column and row either side of each.
+        const ex = left ? b[1] : b[0];
+        const ey = top ? b[3] : b[2];
+        const inC = left ? ex - 1 : ex;
+        const outC = left ? ex : ex - 1;
+        const inR = top ? ey - 1 : ey;
+        const outR = top ? ey : ey - 1;
+        const run = SQUARE_RUN(step);
+        const ry = top ? Math.floor(b[2] + eps) - 1 : Math.ceil(b[3] - eps);
+        const rx = left ? Math.floor(b[0] + eps) - 1 : Math.ceil(b[1] - eps);
+        for (let k = 0; k < run; k++) {
+          const r = ry + (top ? -k : k);
+          if (ink(r, inC) !== want || ink(r, outC) === want) return false;
+          const c = rx + (left ? -k : k);
+          if (ink(inR, c) !== want || ink(outR, c) === want) return false;
+        }
+        return true;
+      };
+      // Ties go to the ink, as they do in the coverage test.
+      if (!lit) return corner(bi, on, true, false);
+      return !corner(bv, area - on, false, true);
+    };
+
     /** Row stride for the packed (row, column) keys the coarsener returns. */
     const KEY = 1 << 16;
     const coarseCache = new Map<string, { cols: number; list: number[] }>();
@@ -264,22 +385,7 @@ export function WordsCanvas() {
         for (let dx = 0; dx < cols; dx++) {
           const x0 = dx * step;
           const x1 = x0 + step;
-          let on = 0;
-          for (let r = Math.floor(y0); r < Math.ceil(y1); r++) {
-            const wy = Math.min(y1, r + 1) - Math.max(y0, r);
-            if (wy <= 0) continue;
-            const lr = r - g.row0;
-            if (lr < 0 || lr >= g.rows) continue;
-            for (let c = Math.floor(x0); c < Math.ceil(x1); c++) {
-              if (c >= g.cols) break;
-              const wx = Math.min(x1, c + 1) - Math.max(x0, c);
-              if (wx > 0 && g.cells[lr * g.cols + c]) on += wx * wy;
-            }
-          }
-          // The denominator is the whole box, so the blank outside a letter
-          // counts against it and a letter never grows a column it has not
-          // earned.
-          if (on / area >= COVERAGE) list.push(dy * KEY + dx);
+          if (lights(g, step, area, x0, x1, y0, y1)) list.push(dy * KEY + dx);
         }
       }
       const out = { cols, list };
@@ -597,18 +703,17 @@ export function WordsCanvas() {
         const r = (cell * RADIUS_CELLS * (1 + w.scatter)) / s;
         const r2 = r * r;
         /*
-          The push tapers on HOW MANY CELLS ARE LEFT IN THE WAKE, not on a
-          scroll position picked by hand. Measured at 1440: the zoom runs to
-          162.8x, which takes a cell from 2.5px on screen to 407px, so past a
-          point the wake covers less than one cell and pushing it would slide a
-          single enormous block. Full strength while two or more cells fit the
-          wake's radius, nothing left by half a cell. That is the same thing
-          the old fade was reaching for, except it ends where the effect
-          actually stops meaning something rather than a third of the way in.
+          The push tapers out as the zoomed word turns solid, and the drawn
+          offset with it (see `solidity`). It used to run at full strength
+          while two cells fitted the wake, which is 13x, and by then a cell is
+          30px on screen: pushing it slid visible blocks out of the letter's
+          edge, which Kai saw as a glitch in the zoom. `free` is 1 for the
+          words that never zoom.
         */
-        const inWake = RADIUS_CELLS / s;
-        const taper = Math.min(1, Math.max(0, (inWake - 0.5) / 1.5));
-        const push = (cell * PUSH * taper) / s;
+        const free = 1 - solidity(s);
+        const push = (cell * PUSH * free) / s;
+        /** Screen pixels per simulation pixel of offset, as it is drawn. */
+        const seen = Math.max(1, s * free);
         /*
           The throw the scroll has applied so far. It has to be in the distance
           below, because that is where the cell is DRAWN: without it the
@@ -628,8 +733,8 @@ export function WordsCanvas() {
           const gy = (n - gx) / w.cols;
           if (zx !== null && zy !== null && push > 0) {
             const k = w.tw[i] * reach;
-            const dx = w.x0 + gx * cell + w.ox[i] + w.tx[i] * k - zx;
-            const dy = w.y0 + gy * cell + w.oy[i] + w.ty[i] * k - zy;
+            const dx = w.x0 + gx * cell + w.ox[i] * free + w.tx[i] * k - zx;
+            const dy = w.y0 + gy * cell + w.oy[i] * free + w.ty[i] * k - zy;
             const d2 = dx * dx + dy * dy;
             if (d2 < r2) {
               const d = Math.sqrt(d2) || 0.0001;
@@ -650,9 +755,9 @@ export function WordsCanvas() {
         }
         // Measured in SCREEN pixels, so the thresholds still mean what they
         // meant before the zoom magnified everything under them.
-        w.bent = worst * s > REST_D;
-        if (worstV * s > motion) motion = worstV * s;
-        if (worst * s > offset) offset = worst * s;
+        w.bent = worst * seen > REST_D;
+        if (worstV * seen > motion) motion = worstV * seen;
+        if (worst * seen > offset) offset = worst * seen;
       }
       return { motion, offset };
     };
@@ -712,33 +817,56 @@ export function WordsCanvas() {
       }
     };
 
-    const drawZoom = (word: Cells, z: number) => {
+    /**
+     * The zoom, drawn in DEVICE pixels like everything else, so it starts as
+     * the exact picture the resting sprite was and never antialiases.
+     *
+     * Every cell edge is its grid line pushed through the zoom and rounded,
+     * and a cell's right edge is computed by the same expression as its
+     * neighbour's left edge, so abutting cells share a pixel boundary: no
+     * seam, no overlap, at any scale. The dot is the cell less the resting
+     * gap (the sprite's own `cellDev - dot`, 1 device pixel in practice), and
+     * the gap fills with ink at `solidity`, a second pass of whole cells at
+     * that alpha under the dots. At z = 0 that is the sprite to the pixel; by
+     * SOLID_AT it is solid ink; nothing between switches in one frame.
+     */
+    const drawZoom = (word: Cells) => {
       const s = word.zoom;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = word.colour;
       if (s >= scaleMax) {
-        ctx.fillRect(0, 0, cssW, cssH);
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
         return;
       }
-      // Cells merge into solid ink before they get large enough to show gaps.
-      const fill = Math.min(1, FILL_REST + (1 - FILL_REST) * (z / 0.4));
-      const dot = cell * fill + (fill >= 1 ? 0.5 : 0);
-      ctx.save();
-      ctx.translate(ax, ay);
-      ctx.scale(s, s);
-      ctx.translate(-ax, -ay);
-      const vx0 = ax - ax / s;
-      const vy0 = ay - ay / s;
-      const vx1 = vx0 + cssW / s;
-      const vy1 = vy0 + cssH / s;
-      for (let i = 0; i < word.ink.length; i++) {
-        const n = word.ink[i];
-        const gx = n % word.cols;
-        const gy = (n - gx) / word.cols;
-        const x = word.x0 + gx * cell + word.ox[i];
-        const y = word.y0 + gy * cell + word.oy[i];
-        if (x + dot < vx0 || x > vx1 || y + dot < vy0 || y > vy1) continue;
-        ctx.fillRect(x, y, dot, dot);
-      }
+      const solid = solidity(s);
+      const free = 1 - solid;
+      const gap = cellDev - Math.max(1, Math.round(cellDev * FILL_REST));
+      const k = s * dpr;
+      const bx = ax * dpr * (1 - s);
+      const by = ay * dpr * (1 - s);
+      const W = canvas.width;
+      const H = canvas.height;
+      const pass = (alpha: number, inset: number) => {
+        ctx.globalAlpha = alpha;
+        for (let i = 0; i < word.ink.length; i++) {
+          const n = word.ink[i];
+          const gx = n % word.cols;
+          const gy = (n - gx) / word.cols;
+          const ox = word.x0 + word.ox[i] * free;
+          const oy = word.y0 + word.oy[i] * free;
+          const l = Math.round((ox + gx * cell) * k + bx);
+          const r = Math.round((ox + (gx + 1) * cell) * k + bx);
+          if (r <= 0 || l >= W) continue;
+          const t = Math.round((oy + gy * cell) * k + by);
+          const b = Math.round((oy + (gy + 1) * cell) * k + by);
+          if (b <= 0 || t >= H) continue;
+          ctx.fillRect(l, t, r - l - inset, b - t - inset);
+        }
+      };
+      if (solid > 0) pass(solid, 0);
+      if (solid < 1) pass(1, gap);
       ctx.restore();
     };
 
@@ -750,7 +878,7 @@ export function WordsCanvas() {
         const scattering = word.scatter;
         if (i < 2 && scattering >= 1) return;
         if (i === 2 && z > 0) {
-          drawZoom(word, z);
+          drawZoom(word);
           return;
         }
         draw(word, scattering);

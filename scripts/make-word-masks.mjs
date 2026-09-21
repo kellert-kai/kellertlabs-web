@@ -244,21 +244,72 @@ const top = Math.min(...CHARS.map((c) => glyphShots.get(c).minY - glyphShots.get
 const bottom = Math.max(...CHARS.map((c) => glyphShots.get(c).maxY - glyphShots.get(c).oy));
 const cell = (bottom - top + 1) / ROWS;
 
-/** Area-threshold a rectangle of a capture onto a grid of `cell` squares. */
+/**
+ * Area-threshold a rectangle of a capture onto a grid of `cell` squares, with
+ * square corners.
+ *
+ * Area alone rounds off every right angle, and Archivo's terminals are sharp
+ * right angles (measured on the 900px capture: the E's arm ends in a clean
+ * vertical edge, no flare, no rounding). A cell that straddles the end of an
+ * arm AND the cap line holds fx * fy of ink, so it goes dark when each edge
+ * on its own would have rounded in, and the arm's first row came out a cell
+ * shorter than the rest: E rows 0, 34 and 85, the I, L, M, N, P and T at the
+ * cap line or the baseline, and the flat cut of the C's lower terminal. The
+ * dual, a blank corner rectangle inside a lit cell, fills an inside corner.
+ * So where the ink (or the blank) in a cell is one exact rectangle sitting in
+ * a corner of it, at least half the cell each way, and both of its free
+ * edges run on straight for half a cell outside it, the two edges round
+ * independently, as they do everywhere else along the stroke. A curve never
+ * produces an exact rectangle that runs straight both ways, so O, S and V
+ * bake identically; the renderer makes the same decision when it coarsens.
+ */
 function sample(shot, x0, y0, cols, rows) {
   const cells = new Uint8Array(cols * rows);
+  const run = Math.max(3, Math.ceil(cell / 2));
+  const inkAt = (x, y) => x >= 0 && y >= 0 && x < shot.w && y < shot.h && shot.grey[y * shot.w + x] > 127;
+  // Is box `b` (pixel bounds, end exclusive) one exact rectangle of `want`
+  // pixels, in a corner of the cell X0..X1, Y0..Y1, with free edges that run
+  // on straight outside it? Ties go to the ink, as in the coverage test.
+  const corner = (b, amount, want, X0, X1, Y0, Y1) => {
+    const w = b[1] - b[0], h = b[3] - b[2], W = X1 - X0, H = Y1 - Y0;
+    if (!amount || amount !== w * h || w >= W || h >= H) return false;
+    if (want ? w * 2 < W || h * 2 < H : w * 2 <= W || h * 2 <= H) return false;
+    const left = b[0] === X0, top = b[2] === Y0;
+    if (left === (b[1] === X1) || top === (b[3] === Y1)) return false;
+    const inC = left ? b[1] - 1 : b[0], outC = left ? b[1] : b[0] - 1;
+    const inR = top ? b[3] - 1 : b[2], outR = top ? b[3] : b[2] - 1;
+    for (let k = 0; k < run; k++) {
+      const y = top ? Y0 - 1 - k : Y1 + k;
+      if (inkAt(inC, y) !== want || inkAt(outC, y) === want) return false;
+      const x = left ? X0 - 1 - k : X1 + k;
+      if (inkAt(x, inR) !== want || inkAt(x, outR) === want) return false;
+    }
+    return true;
+  };
   for (let gy = 0; gy < rows; gy++) {
     for (let gx = 0; gx < cols; gx++) {
       let on = 0, n = 0;
+      const bi = [Infinity, -Infinity, Infinity, -Infinity];
+      const bv = [Infinity, -Infinity, Infinity, -Infinity];
       const yA = y0 + gy * cell, yB = y0 + (gy + 1) * cell;
       const xA = x0 + gx * cell, xB = x0 + (gx + 1) * cell;
-      for (let y = Math.floor(yA); y < Math.min(shot.h, Math.ceil(yB)); y++) {
-        for (let x = Math.floor(xA); x < Math.min(shot.w, Math.ceil(xB)); x++) {
+      const X0 = Math.floor(xA), X1 = Math.min(shot.w, Math.ceil(xB));
+      const Y0 = Math.floor(yA), Y1 = Math.min(shot.h, Math.ceil(yB));
+      for (let y = Y0; y < Y1; y++) {
+        for (let x = X0; x < X1; x++) {
           n++;
-          if (shot.grey[y * shot.w + x] > 127) on++;
+          const b = inkAt(x, y) ? bi : bv;
+          if (b === bi) on++;
+          b[0] = Math.min(b[0], x);
+          b[1] = Math.max(b[1], x + 1);
+          b[2] = Math.min(b[2], y);
+          b[3] = Math.max(b[3], y + 1);
         }
       }
-      cells[gy * cols + gx] = n && on / n >= COVERAGE ? 1 : 0;
+      let lit = n > 0 && on / n >= COVERAGE;
+      if (n && !lit) lit = corner(bi, on, true, X0, X1, Y0, Y1);
+      else if (lit) lit = !corner(bv, n - on, false, X0, X1, Y0, Y1);
+      cells[gy * cols + gx] = lit ? 1 : 0;
     }
   }
   return cells;
