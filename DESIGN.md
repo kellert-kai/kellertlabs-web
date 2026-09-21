@@ -25,6 +25,14 @@ stretching. `#e8342a` on `--color-void` measures 4.5:1, comfortably past the
 3:1 a non-text graphic needs, and it never meets the white page because both
 struck words are gone long before the palette turns.
 
+**Rewritten 2026-09-19, again at Kai's call: the Library's books are in their
+real colour.** The site's OWN colour is still one red strike; the covers,
+their spines and boards, and the cream paper of an opened book are the
+colours of real objects being shown, not the site's palette, the way a
+photograph of a book would be. That is the whole exception. A coloured
+button, heading, rule or accent is still banned, and if the site ever spends
+colour on its own chrome again, this section needs rewriting, not stretching.
+
 
 Achromatic. Tokens in `app/globals.css`: `--color-void` #08090a (page),
 `--color-panel`, `--color-raised`, `--color-line` hairlines, and the chalk
@@ -63,6 +71,19 @@ The nav is a floating glass capsule (`components/site-nav.tsx`): the name, and
 the DARCE button, which opens darce.app in a new tab, in the slot where
 darce.app puts its CTA. Glass and shadow are permitted on floating chrome only,
 achromatic, one blur value, with the 10% white hairline, never on body content.
+
+**One exception, added 2026-09-20 at Kai's call: the opened Library book carries
+shadow**, because it is a depicted object rather than a piece of this site. A
+real book under a lamp has a gutter that darkens into the fold, paper set down
+inside boards that stand over it, and a grain, and the open book was reading
+flat without them. So it gets a bowed gutter gradient at each page's fold,
+inner shadow at the
+paper's edges, a lit board edge in the book's own `--spine`, and a faint noise
+tile, all achromatic and all on the drawing of the book. This does not reopen
+shadow anywhere else: a shadow, a glow or a raised card on the site's OWN
+chrome or body content is still banned, and the shelf, the words, the rules and
+the footer stay flat. Anything that wants shadow and is not a depicted object
+needs this section rewritten, not stretched.
 
 The footer (`components/site-chrome.tsx`) is a colophon: the mark and the
 three words as a sentence on the left, then Studio (darce.app, Instagram and
@@ -142,13 +163,34 @@ wake keeps one size ON SCREEN while the letter grows underneath it. The rest
 thresholds are measured in screen pixels for the same reason, or the loop would
 sleep on a motion the zoom is magnifying into view.
 
-What replaces the old fade is a taper on **how many cells are left in the
-wake**, which is the thing that actually decides whether there is anything to
-stir. Measured at 1440: the zoom runs to 162.8x, taking a cell from 2.5px on
-screen to 407px. Full strength while two or more cells fit the wake's radius,
-nothing left by half a cell, which lands the end at about 85% of the zoom
-rather than a third of the way in. Past that the cursor would be sliding one
-enormous block, which is the glitch, not the effect.
+**Superseded 2026-09-19.** The pointer used to keep pushing until about 85% of
+the zoom (a taper on how many cells were left in the wake), and a cell pushed a
+few pixels at rest was then magnified with everything else into blocks sticking
+out of the S: Kai saw it as a glitch. Now one number, `solidity(s)` in
+`words-canvas.tsx`, eases from 0 at 1x to 1 at `SOLID_AT` (6x) and drives two
+things together: the push and every pushed offset fade to nothing by 6x
+(displaced cells ease home as the reader scrolls, even with the loop asleep),
+and the gaps between cells, which keep their resting 1 device pixel width, fill
+in with ink as it rises. Before, the dots grew with the zoom until the gaps
+vanished in a single frame about 7.6x in, which read as a jump. The zoom is
+drawn on whole device pixels with each cell's right edge computed exactly as
+its neighbour's left, so there is no seam, and the first zoomed frame is the
+resting sprite exactly. Measured at 1440: the largest one step change in the
+gap lattice fell from 21,573 px to 4,505 px, and it still reaches 100% solid at
+p 0.735.
+
+**Square corners.** A cell lights on AREA coverage at 0.5, and at a corner of
+a straight stroke its ink is (share across) x (share down), which can fall
+under half when each edge alone would count it in (0.7 x 0.7 = 0.49), so the
+ends of the E's arms came out a cell short in their top and bottom rows, a
+one cell nub Kai photographed. Both the bake (`sample()` in
+`scripts/make-word-masks.mjs`) and the renderer's per letter coarsening
+(`lights()`) now decide such a cell by its edges instead: only when the ink (or
+the blank) in it is one exact corner rectangle at least half the cell each way
+AND both outer edges run straight on beyond the cell. Curves never pass that
+test, so O, S, V and the B's bowls are untouched. Corner defects measured across
+all 784 widths the renderer can pick: E 1469, I 661, L 734, T 716 before, 0
+after.
 
 **The pointer pushes a cell from where it IS, not from where it started.**
 That reads as pedantry and is not: the scroll throws a cell up to forty cells
@@ -234,12 +276,46 @@ outside every `@layer`, so the nav and the footer follow without knowing.
 Lenis smooth scroll. Reveals are CSS transitions gated on an
 IntersectionObserver in `components/motion.tsx`, with a `<noscript>` block in
 the layout forcing the settled state. Motion is caused, never ambient: nothing
-loops beside text being read. Reduced motion: Lenis is never constructed and
-reveals render final state.
+loops beside text being read. (The Library's books turned slowly on their own
+for part of 2026-09-19; that loop is gone.) One 2026-09-19 exception to
+"only transform and opacity move": on the Library shelf a book's slot WIDENS
+as it turns to show its cover, so its neighbours slide aside the way books do
+on a real shelf. One flex item at a time, never on scroll; anything else that
+animates layout still needs this rule rewritten first. Reduced motion: Lenis
+is never constructed and reveals render final state.
+
+**The Library's motion, 2026-09-19.** One exception to "never ambient", made
+at Kai's request: when the shelf is wider than the screen (a phone), it
+drifts left and right on its own at 18px/s (`components/shelf-drift.tsx`),
+so a reader sees there is more of it. It pauses under a mouse resting on it,
+for 4 s after any touch, wheel, key or focus, while a book is open, off
+screen and in a hidden tab, and never runs under reduced motion. A shelf
+that fits the screen never moves. Everything else on the shelf is caused:
+
+- **Tilt.** The book under a mouse tilts toward the pointer, up to 25deg,
+  eased flat on leave. Mouse only; nothing runs with no book hovered.
+- **Flight.** A click flies the book out of its exact spot on the shelf to
+  the middle of the screen (a FLIP, 550ms), and on close flies it back and
+  lands it in the same spot (`components/book-flight.tsx`). The page stays
+  locked until it lands.
+- **The flick.** As the book opens, its pages flick over, as many as its
+  page count suggests (8 to 24), drawn as gradients, never text. Both pages
+  of text come clear together, and only once the last flicked page has
+  finished fading off the left one: a frame with one page readable and the
+  other still covered is the one thing the reveal must never show.
+- **The wheel.** Over an open book a wheel scrolls the page it is over, and
+  when that page is already at that end it scrolls the other page of the same
+  book (`components/open-book-scroll.tsx`). That is not scroll-jacking: the
+  page behind is locked while a book is open, so the wheel has nowhere else
+  to go.
+
+Reduced motion: no drift, no tilt, no flight.
 
 ## Banned
 
-Custom cursors, preloaders, a "scroll to explore" chevron, marquees, parallax
-on text, autoplaying audio, hover effects that trigger layout, scroll-jacking,
+Custom cursors, preloaders, a "scroll to explore" chevron, marquees (the
+narrow Library shelf's slow drift is a recorded exception; see Motion), parallax
+on text, autoplaying audio, hover effects that trigger layout (one recorded
+exception, the Library shelf; see Motion), scroll-jacking,
 stock photography, and any decorative element that animates while the reader
 is reading.

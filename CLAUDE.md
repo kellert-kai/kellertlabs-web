@@ -95,6 +95,158 @@ token remap on `html` is unlayered on purpose so it beats Tailwind's
 `@layer theme`. Reduced motion: static cells, graphite page, no paints.
 Details in `DESIGN.md`, Motion.
 
+## The Library (added 2026-09-19)
+
+Between the three words and the KELLERT wordmark, on the white page: thirteen
+books Kai recommends, as a CENTRED SHELF (`components/library-section.tsx`,
+`components/book.tsx`, data in `lib/library.ts`, cover sizes in
+`lib/covers.json`). Every book stands spine out, touching its neighbours, in
+real colour, with title and author printed up the spine
+(`text-orientation: sideways`, or Chrome sets the apostrophe in CAN'T
+upright). Each is a CSS 3D box shaped like ITS OWN cover (`--aspect` from
+covers.json, never a shared crop) and as THICK AS ITS PAGE COUNT
+(`--t = max(16px, pages * 0.00045 * --w + 3px)`), CLOSED on all six sides:
+`.book-top`/`.book-bottom` and the fore edge are paper framed by board
+edges in `--spine`, overlap their neighbours 0.5px so a tilted book shows no
+seam, and hide their backfaces, or at rest they paint a hairline over the
+spine's top edge (2026-09-19, Kai: the tilted books looked hollow). At rest the box is
+`translateZ(-w/2) rotateY(90deg)` so the spine sits in the shelf plane;
+hover or focus turns it to the cover, grows it 1.08 from its base and widens
+the slot to the cover plus about 28px clear each side, so it stands out of the
+row while neighbours slide aside, the one recorded layout animation (DESIGN.md,
+Motion and Banned). Under a mouse the cover also TILTS TOWARD THE POINTER:
+`components/book-flight.tsx` writes `--tilt-x`/`--tilt-y` (up to 25deg, the
+corner under the pointer goes away, centre is flat) on the li from a
+rAF-throttled pointermove, and `.shelf-tilt`, a wrapper round the book, eases
+them with a transition, so it follows softly and settles flat on leave.
+Nothing runs when no book is hovered (`getAnimations()` is 0), and never
+under reduced motion. Each
+book has its own `perspective` on `.shelf-slot`: a shared one would need
+preserve-3d on every ancestor, which makes each slot the containing block.
+
+**When the shelf is wider than the screen** (a phone, today) `.shelf-scroller`
+is a native horizontal scroller running to the screen edges, so a swipe or
+trackpad moves it (`data-lenis-prevent-horizontal` keeps Lenis off sideways
+gestures), and `components/shelf-drift.tsx` drifts it slowly left and right
+(18 px/s) while nobody touches it: paused by a pointer resting on it (mouse
+only; touch has no reliable pointerleave), by any touch, wheel, key or focus
+for 4 s, by an open book, off screen, in a hidden tab, and never under
+reduced motion. It costs 0.4 KB of JS. The caption and hint live on
+`.shelf-wrap`, outside the scroller, so its clipping never reaches them.
+
+**A click OPENS THE BOOK IN PLACE**, as progressive enhancement. The
+fallback is pure CSS: each book is a `<button popoverTarget>` and its open
+state a native `popover="auto"` (Esc, the scrim and the close button close
+it), staged by `@starting-style` and transition delays: the book arrives
+spine first and turns to face the reader (`.spread-turn`), the cover swings
+open while the spread recentres (`.cover`, `.spread`), then the book's
+pages flick over, blurred (`.leaf`, pure gradients, never real text; `6 +
+pages / 48` of them clamped 8 to 24, so 8 for The Art of War and 23 for The
+Snowball, starting close together and slowing as they settle), and the real
+text of both pages fades in together once the last leaf has finished fading
+off the left one (2026-09-19, Kai: only the
+resting pages carry clear text). Each page's text is revealed by
+fading a blank `.page-veil` twin over it, never by animating inside the
+scroller, which would leave it composited and a shade lighter. Closing plays cover
+and turn backwards; `display` and `overlay` transition as `allow-discrete` so
+the popover stays up until it finishes (`place-items` lives on the base
+`.book-open`, not `:popover-open`, or the book jumps to the corner while it
+is held up closing).
+
+**With script, the book FLIES OUT OF ITS SHELF SPOT AND BACK**
+(`components/book-flight.tsx`, about 1.3 KB). It takes the click (so Enter
+and Space work too), marks the li `data-open` (the slot keeps its turned,
+widened pose and the shelf book is hidden, so nothing behind the scrim moves),
+adds `is-flying` to the popover (no spine turn) and animates `.spread-fly`, a
+wrapper round `.spread`, from exactly over the shelf cover to rest at ONE
+UNIFORM SCALE, carrying the pointer tilt, 550ms. On close (`beforetoggle`,
+so any way of closing) the cover shuts and the spread recentres (700ms),
+then it re-measures the shelf and flies back; on landing the copy hides and
+`data-open` goes in the same frame. Below 48rem the closed book is wider than
+the cover, so the cover sits whole on a board in its spine colour
+(`object-fit: contain`) and the flight clips to the cover at the shelf end;
+the swing waits for the flight there. Drift pauses while a book is out.
+Reduced motion: no flight, no tilt. Every moving plane carries its own
+translateZ so none share a depth. Below 48rem it opens top to bottom
+(rotateX). `data-lenis-prevent` and
+`html:has(.book-open:popover-open, .shelf-item[data-open]){overflow:hidden}`
+hold the page still until the book has landed (Lenis scrolls by script and
+ignores that, so `open-book-scroll.tsx` also keeps the wheel from it
+during the flight back), and
+`components/open-book-scroll.tsx` makes a wheel anywhere over the spread
+scroll a page of the book, never the page behind; ctrl+wheel passes through
+for zoom.
+
+**TWO PAGES, AND DEPTH FROM LIGHT (2026-09-20, Kai's three calls).**
+The LEFT page carries the title, the author, the `year · pages` line and the
+WHOLE summary; the RIGHT page carries KEY IDEAS and the ideas, and nothing
+else. The left page is the inside of the front board: `.cover-back` is the
+board in `--spine`, and `.page-left` is the paper on it. **Both pages are
+FLUSH in their own half and exactly the same size** (`.page-left` is
+`inset: 0` on `.cover-back`, which is the left half): the left page was set
+in by a `--pad` board square the right page had no answer to until
+2026-09-20, when Kai said the pages were different sizes. The board now reads
+only as `.spread-board` round the whole spread, the fold stays tight, and
+every `.leaf`, which is a full half, matches both pages with no strip of
+board appearing at the reveal. The left page still renders 0.17% larger,
+since its plane is the cover's `translateZ(4px)` under a 2400px perspective;
+that is under a pixel per edge and it is the front board standing proud,
+not a size difference. The endpaper that stood there for a few hours on 2026-09-20 is gone,
+and so is the older `page-ink` fade. The dialog's name comes from
+`.page-title`, which is on the left page, so `.cover-back` must NOT be
+`aria-hidden`. **The cover comes FIRST in the DOM inside `.spread-turn`**,
+before `.page-right`, so the tab runs close button, left page, right page;
+nothing in the rendering depends on that order, since every plane carries its
+own translateZ. Both pages are `tabIndex={0}` scrollers with the focus ring
+drawn inside the paper, each scrolls on its own, and neither is meant to fit
+without scrolling on a phone. `open-book-scroll.tsx` scrolls the page the
+pointer is over and, when that page is already at that end, the OTHER page of
+the same book.
+
+**The reveal waits for the leaves.** The last leaf fades over 300ms while it
+finishes its turn, so it is still lying over the LEFT page after the others
+have gone. `--reveal-at` (on `.spread`) therefore starts both veils 240ms
+after `--flick-end`, once it has gone. Lifting them with it cleared the right
+page faster than the left, which is exactly the frame this reveal must never
+show; verified by CDP frame, 2026-09-20.
+
+The depth is LIGHT, not decoration, and it is the one recorded shadow
+exception on this site (`DESIGN.md`, Chrome). Four things, all CSS: a
+**bowed gutter** at each page's fold, a tight fold line plus a radial gradient
+that reaches furthest into the paper at mid height and narrows toward the
+corners, never a flat band; the **paper set down inside its board**, an inner
+shadow on all four edges of every `.page` and `.page-veil` with
+`.spread-board` showing round the spread in `--spine`, proud at the fore
+edges and lit at the head; a **grain**, one 140px `feTurbulence` tile as a
+`--grain` data URI, no file and no request; it is only ever a static
+background, never itself animated, and the surfaces carrying it only move by
+transform or fade by opacity (the veil does both), so it rasterises once and
+costs no frame. And a **strong type scale**, the same on both pages.
+**A veil must stay its page's exact twin**: geometry, background and inner
+shadow all come from rules shared with the page (`.page-right, .veil-right`,
+`.page-left, .veil-left`), never a second copy, and the narrow block must not
+re-declare `background` on a veil alone or the grain and the fold shading pop
+into being as it lifts. Below 48rem all
+of this turns with the fold: the left page is the TOP half, the right page
+the bottom, and each gutter bows across instead of down. The phone spread stays
+at `min(80svh, 780px)` with `margin-top: 48px`; taller reaches the close
+button on a short phone and buys only a few per cent of reading height.
+
+Covers: `node scripts/make-covers.mjs` writes AVIF at 640px wide in each
+cover's own proportions, from high resolution flat scans in
+`scripts/cover-sources/` (1400px and up; Open Library's large images are
+about 330px and were blurry on retina), and writes `lib/covers.json`. The
+three $100M scans are later printings of Kai's designs; a scan of his own
+copies would match exactly. **The gate now has TWO image budgets per route:
+first load 150 KB (unchanged) and lazy 450 KB** (images marked
+`loading="lazy"`, which only fetch as the reader nears them; added
+2026-09-19 for these covers, 355 KB today). It also counts an image URL once
+per route, since the open book reuses the shelf's cover. The Art of War's
+`pages` is still another edition's 72 until Kai reads his ISBN off the back.
+Every summary passed an adversarial fact check on 2026-09-19; a new book
+needs the same. Hover, popovers, the swing, the drift and swipes need real
+CDP input events to verify.
+
 ## Design system
 
 Chalk on graphite, achromatic **except for one red strike** through MOTIVATION
