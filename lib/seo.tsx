@@ -17,6 +17,8 @@ export function organizationSchema() {
         name: SITE_NAME,
         legalName: LEGAL_NAME,
         url: SITE_URL,
+        // The KL monogram on its dark tile, square, as search engines want it.
+        logo: `${SITE_URL}/icon-512.png`,
         email: CONTACT_EMAIL,
         // "its home page", not "this page": this is Organization-level structured
         // data rendered into every route by the root layout. See app/layout.tsx.

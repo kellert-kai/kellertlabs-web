@@ -1,4 +1,4 @@
-import { Archivo, Instrument_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Archivo, Instrument_Sans, IBM_Plex_Mono, Inter } from "next/font/google";
 
 /**
  * Three families, each chosen against a specific alternative:
@@ -43,4 +43,16 @@ export const plexMono = IBM_Plex_Mono({
   preload: false,
 });
 
-export const fontVariables = `${archivo.variable} ${instrument.variable} ${plexMono.variable}`;
+// Inter, for the "KELLERT LABS" wordmark ONLY (the KL monogram brand kit,
+// 2026-11-22: the wordmark is live text in Inter, set beside the mark). It is
+// the one place Inter appears; body text stays Instrument Sans, for the reason
+// above. One weight, so one small file.
+export const inter = Inter({
+  subsets: ["latin"],
+  weight: ["600"],
+  display: "swap",
+  variable: "--font-inter",
+  preload: true,
+});
+
+export const fontVariables = `${archivo.variable} ${instrument.variable} ${plexMono.variable} ${inter.variable}`;

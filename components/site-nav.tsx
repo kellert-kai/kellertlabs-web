@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { KlMark } from "@/components/kl-mark";
 import { PRODUCT, SITE_NAME } from "@/lib/site";
 
 /**
@@ -27,12 +28,22 @@ export function SiteNav() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 px-3 sm:top-5 sm:px-4">
       <div className="glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-between gap-3 rounded-full border border-white/10 px-3 py-2 shadow-[0_10px_44px_-14px_rgba(0,0,0,0.8)] sm:px-5 sm:py-2.5">
+        {/*
+          The KL monogram and the wordmark, set separately (brand kit,
+          2026-11-22): the mark is the official file, the name is live text in
+          Inter. The mark's img carries the accessible name, so the text is
+          hidden from screen readers to avoid "Kellert Labs Kellert Labs".
+        */}
         <Link
           href="/"
           prefetch={false}
-          className="type-ledger shrink-0 text-chalk transition-opacity duration-200 hover:opacity-70"
+          aria-label={SITE_NAME}
+          className="flex shrink-0 items-center gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
         >
-          {SITE_NAME}
+          <KlMark className="h-6" />
+          <span aria-hidden="true" className="type-wordmark">
+            {SITE_NAME}
+          </span>
         </Link>
 
         {/*

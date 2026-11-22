@@ -1,3 +1,4 @@
+import { KlMark } from "@/components/kl-mark";
 import { LedgerRule } from "@/components/motion";
 import { LEGAL_DOCS, legalPath } from "@/lib/legal";
 import {
@@ -102,7 +103,10 @@ export function SiteFooter() {
       <div className="mt-[clamp(48px,7vh,88px)] grid gap-x-8 gap-y-[clamp(40px,6vh,64px)] sm:grid-cols-2 lg:grid-cols-12">
         {/* The mark, and the three words as a sentence. */}
         <div className="sm:col-span-2 lg:col-span-5">
-          <p className="type-display-3 text-chalk">{SITE_NAME}</p>
+          <p className="flex items-center gap-4 text-chalk">
+            <KlMark className="h-10" decorative />
+            <span className="type-wordmark type-wordmark-lg">{SITE_NAME}</span>
+          </p>
           <p className="type-body mt-4 max-w-[34ch]">{DESCRIPTOR}</p>
         </div>
 

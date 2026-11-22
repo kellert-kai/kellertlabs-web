@@ -247,6 +247,23 @@ Every summary passed an adversarial fact check on 2026-09-19; a new book
 needs the same. Hover, popovers, the swing, the drift and swipes need real
 CDP input events to verify.
 
+## The KL monogram (added 2026-11-22)
+
+The brand mark is the KL block monogram from `../kl-brand-assets` (read its
+README). Used as files, never recoloured, redrawn or stretched; the full stop
+stays at 50%. `components/kl-mark.tsx` stacks the two official files,
+`public/logo/kl-mark-light.svg` and `kl-mark-dark.svg`, and cross-fades them
+by `--bg`, so the mark follows the scroll fade from graphite to chalk without
+ever being a recolour. It sits in the nav (24px) and the footer (40px). The
+wordmark beside it is live text, "KELLERT LABS" in **Inter 600**
+(`.type-wordmark`), the ONE place Inter appears on this site; body stays
+Instrument Sans. Favicons, the apple touch icon and `app/manifest.ts` icons
+are the kit's `favicon/` files in `public/`. **The Open Graph image is now the
+kit's `og-image-dark.png`**, not the three-words card: do not run `npm run og`
+unless Kai wants the words card back. The old icon and the old card are in
+`old-logos/` with rollback steps. The closing dot-matrix KELLERT wordmark
+section was left in place as page art.
+
 ## Design system
 
 Chalk on graphite, achromatic **except for one red strike** through MOTIVATION

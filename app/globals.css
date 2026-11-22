@@ -1995,3 +1995,40 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
     display: none;
   }
 }
+
+/* ============================================================================
+   THE KL MONOGRAM (components/kl-mark.tsx). Added 2026-11-22.
+
+   Two official files stacked and cross-faded by --bg, so the mark is always
+   the brand's own light or dark file, never a recolour. The wordmark beside
+   it is live text in Inter, the one place Inter appears.
+   ========================================================================== */
+.kl-mark {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  aspect-ratio: 190 / 100;
+}
+.kl-mark > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kl-mark-on-dark {
+  opacity: calc(1 - var(--bg, 0));
+}
+.kl-mark-on-light {
+  opacity: var(--bg, 0);
+}
+.type-wordmark {
+  font-family: var(--font-inter), sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  font-size: 0.8125rem;
+}
+.type-wordmark-lg {
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+}
