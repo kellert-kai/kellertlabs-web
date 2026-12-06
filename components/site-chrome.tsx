@@ -1,12 +1,15 @@
+import Link from "next/link";
+
 import { KlMark } from "@/components/kl-mark";
-import { LedgerRule } from "@/components/motion";
 import { LEGAL_DOCS, legalPath } from "@/lib/legal";
 import {
-  ACN,
+  ABN,
+  CONTACT_EMAIL,
   DESCRIPTOR,
   LEGAL_NAME,
+  LOCATION,
   PRODUCT,
-  RECORD_REVISED,
+  SHELL,
   SITE_NAME,
   SOCIAL,
 } from "@/lib/site";
@@ -33,9 +36,9 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <h2 className="type-label text-chalk">{heading}</h2>
+      <h2 className="type-footer-heading">{heading}</h2>
       {children ?? (
-      <ul className="mt-5 flex flex-col gap-3">
+      <ul className="mt-4 flex flex-col gap-3">
         {links.map(({ href, label, external }) => (
           <li key={href}>
             <a
@@ -62,87 +65,110 @@ function FooterColumn({
   );
 }
 
+/** Line icons for the two social accounts, drawn at 20px in currentColor. */
+function SocialIcon({ name }: { name: string }) {
+  if (name === "Instagram") {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M13.5 21v-7.5h2.5M10.5 13.5h3M13.5 21V10a2.5 2.5 0 0 1 2.5-2.5h1" />
+    </svg>
+  );
+}
+
+const PRODUCTS = [
+  { href: PRODUCT.href, label: PRODUCT.name },
+  { href: "https://heyekho.com", label: "Ekho" },
+];
+
+/** "© 2026 Kellert Labs Pty Ltd", the ABN and the place: one part a line. */
+function CompanyLine({ className }: { className: string }) {
+  const year = new Date().getFullYear();
+  return (
+    <p className={`type-body flex flex-col gap-1 text-chalk-2 ${className}`}>
+      <span>
+        © {year} {LEGAL_NAME}
+      </span>
+      <span>ABN {ABN}</span>
+      <span>{LOCATION}</span>
+    </p>
+  );
+}
+
 /**
- * The colophon. Rebuilt 2026-08-30 at Kai's call, to the structure of the
- * reference he supplied: a mark on the left, then headed columns of links.
+ * The footer. Rebuilt 2026-12-06 at Kai's call to the structure of the DARCE
+ * footer ("make a footer exactly like this"): a black band on every page with
+ * the mark, the line and the contact row on the left, then headed columns.
+ * That reverses two older rules here on purpose: it now has a row of social
+ * icons, and the company line moved from a mono ledger row to body type.
  *
- * This replaces "one rule, four lines, no columns", which had been the footer's
- * stated form since the site was built. The old version was three wrapping mono
- * rows at one size and one grey, so the page opened on the largest type on the
- * site and closed on the smallest, with the five sections it had just scrolled
- * through not listed at all. DESIGN.md's Layout section has been updated rather
- * than left contradicting this file.
+ * The band keeps its own dark colours (`.site-footer` in globals.css), so it
+ * does not follow the scroll fade that turns the page above it white, and the
+ * mark is always the light file.
  *
- * What survives the change, because it was never the problem:
- *
- *   - No social row, no back to top, no form, no newsletter. The site has no
- *     conversion goal and this is still not the place to grow one.
- *   - Everything here is checkable. The Documents column is printed from
- *     LEGAL_DOCS, so it cannot drift from the documents that actually exist.
- *     "The page" column went with the sections on 2026-09-09.
- *   - The identity line stays mono, because an ACN and a revision date are
- *     exactly the countable facts mono is reserved for.
- *
- * The wordmark is deliberately NOT a link. A footer logo that scrolls you back
- * to the top is a back-to-top control in a costume, and DESIGN.md bans those.
+ * Still true: no form, no newsletter, no back to top. Legal is printed from
+ * LEGAL_DOCS, so it cannot drift from the documents that exist.
  */
 export function SiteFooter() {
   return (
-    <footer className="section-step-rest pb-[clamp(32px,6vh,72px)]">
-      {/*
-        The rule takes its index here. Everywhere else the two anchored facts
-        are a section number and a section name; the last one on the document is
-        the record and the date it was revised, which is what a logbook closes
-        on.
-      */}
-      <LedgerRule
-        index="Record"
-        fact={`Revised ${RECORD_REVISED.replace(/-/g, ".")}`}
-      />
+    <footer className="site-footer">
+      <div className={`${SHELL} pb-[clamp(40px,6vh,72px)] pt-[clamp(40px,6vh,64px)]`}>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_1fr_1fr]">
+          {/* Brand: mark and wordmark, the line, then email and socials. */}
+          <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
+            <Link href="/" prefetch={false} className="flex w-fit items-center gap-3 text-chalk" aria-label={`${SITE_NAME} home`}>
+              <KlMark className="h-7" decorative fixed="light" />
+              <span className="type-wordmark type-wordmark-lg">{SITE_NAME}</span>
+            </Link>
+            <p className="type-body max-w-[34ch] text-chalk-2">{DESCRIPTOR}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <a href={`mailto:${CONTACT_EMAIL}`} className="type-footer-link">
+                <span>{CONTACT_EMAIL}</span>
+              </a>
+              <ul className="-ml-[10px] flex list-none items-center">
+                {SOCIAL.map((s) => (
+                  <li key={s.label}>
+                    <a
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`${SITE_NAME} on ${s.label} (opens in a new tab)`}
+                      className="grid h-10 w-10 place-items-center text-chalk transition-opacity duration-200 hover:opacity-70"
+                    >
+                      <SocialIcon name={s.label} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <CompanyLine className="mt-3 hidden lg:flex" />
+          </div>
 
-      <div className="mt-[clamp(48px,7vh,88px)] grid gap-x-8 gap-y-[clamp(40px,6vh,64px)] sm:grid-cols-2 lg:grid-cols-12">
-        {/* The mark, and the three words as a sentence. */}
-        <div className="sm:col-span-2 lg:col-span-5">
-          <p className="flex items-center gap-4 text-chalk">
-            <KlMark className="h-10" decorative />
-            <span className="type-wordmark type-wordmark-lg">{SITE_NAME}</span>
-          </p>
-          <p className="type-body mt-4 max-w-[34ch]">{DESCRIPTOR}</p>
-        </div>
-
-        <div className="lg:col-span-2 lg:col-start-8">
           <FooterColumn
-            heading="Studio"
-            links={[
-              { href: PRODUCT.href, label: PRODUCT.name.toLowerCase() + ".app", external: true },
-              ...SOCIAL.map(({ href, label }) => ({ href, label, external: true })),
-            ]}
+            heading="Products"
+            links={PRODUCTS.map((p) => ({ ...p, external: true }))}
           />
-        </div>
 
-        <div className="lg:col-span-3 lg:col-start-10">
           <FooterColumn
-            heading="Documents"
+            heading="Legal"
             links={LEGAL_DOCS.map((d) => ({
               href: legalPath(d.slug),
               label: d.shortTitle,
             }))}
           />
+
+          {/* Below lg the company line closes the footer. */}
+          <CompanyLine className="col-span-2 lg:hidden" />
         </div>
       </div>
-
-      {/*
-        The identity line, under its own hairline. Mono, because every value in
-        it is checkable, and last because it is the smallest claim on the page.
-      */}
-      <p className="type-ledger mt-[clamp(48px,7vh,88px)] flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-8">
-        {[LEGAL_NAME, `ACN ${ACN}`, "Australia"].map((item, i) => (
-          <span key={item} className="flex items-center gap-x-3">
-            {i > 0 ? <span aria-hidden="true">·</span> : null}
-            {item}
-          </span>
-        ))}
-      </p>
     </footer>
   );
 }

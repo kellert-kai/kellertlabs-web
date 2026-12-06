@@ -12,6 +12,10 @@ export const SITE_URL = "https://kellertlabs.com";
 /** Registered 2026-08-08. Rendered in the footer and the JSON-LD. */
 export const ACN = "701 212 213";
 export const REGISTERED_ON = "2026-08-08";
+/** Kellert Labs Pty Ltd's ABN (the same number darce.app shows). */
+export const ABN = "90 701 212 213";
+/** Where the studio is, as the footer prints it. */
+export const LOCATION = "Sunshine Coast, Australia";
 
 /**
  * The three words the page is, since 2026-09-09, and the one line under the

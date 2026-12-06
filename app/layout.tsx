@@ -75,9 +75,7 @@ export default function RootLayout({
           <SmoothScroll />
           <SiteNav />
           {children}
-          <div className="mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)]">
-            <SiteFooter />
-          </div>
+          <SiteFooter />
         <Analytics />
       </body>
     </html>

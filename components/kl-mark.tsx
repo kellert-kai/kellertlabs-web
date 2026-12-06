@@ -14,11 +14,22 @@
 export function KlMark({
   className = "h-6",
   decorative = false,
+  fixed,
 }: {
   className?: string;
   /** True when the name is already written beside it, so it is not read twice. */
   decorative?: boolean;
+  /** "light" always shows the light mark, for surfaces that stay dark (the footer). */
+  fixed?: "light";
 }) {
+  if (fixed === "light") {
+    return (
+      <span className={`kl-mark ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo/kl-mark-light.svg" alt={decorative ? "" : "Kellert Labs"} width={190} height={100} />
+      </span>
+    );
+  }
   return (
     <span className={`kl-mark ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}

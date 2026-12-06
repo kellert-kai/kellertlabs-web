@@ -264,6 +264,16 @@ unless Kai wants the words card back. The old icon and the old card are in
 `old-logos/` with rollback steps. The closing dot-matrix KELLERT wordmark
 section was left in place as page art.
 
+## The footer (rebuilt 2026-12-06)
+
+Kai's call: the footer copies darce.app's layout. A black band on every page
+(`.site-footer` in globals.css pins its own dark palette so the scroll fade
+never reaches it; the mark is always the light file via `KlMark fixed="light"`),
+with the KL mark and wordmark, the descriptor, the email beside Instagram and
+Facebook icons, and the company line (© year, ABN, Sunshine Coast) on the left,
+then Products (DARCE, Ekho) and Legal columns. This replaces the old rules of no
+social row and a mono identity line. The Record ledger rule above it is gone.
+
 ## Design system
 
 Chalk on graphite, achromatic **except for one red strike** through MOTIVATION
