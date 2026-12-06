@@ -21,7 +21,8 @@ import { SITE_NAME } from "@/lib/site";
  * same band of pixels, and the figure is the one the page is about.
  *
  * Since 2026-12-06 (Kai's call) the bar is a thick hard-cornered rectangle,
- * about as tall as the darce.app bar, not a thin pill.
+ * about as tall as the darce.app bar, not a thin pill, with the mark on the
+ * left and the wordmark on the right.
  *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
@@ -41,7 +42,7 @@ export function SiteNav() {
           href="/"
           prefetch={false}
           aria-label={SITE_NAME}
-          className="flex shrink-0 items-center gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
+          className="flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
         >
           <KlMark className="h-7 sm:h-8" />
           <span aria-hidden="true" className="type-wordmark">
