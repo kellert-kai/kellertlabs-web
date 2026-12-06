@@ -85,7 +85,7 @@ function SocialIcon({ name }: { name: string }) {
 }
 
 const PRODUCTS = [
-  { href: PRODUCT.href, label: PRODUCT.name },
+  { href: PRODUCT.href, label: PRODUCT.name.toLowerCase() },
   { href: "https://heyekho.com", label: "Ekho" },
 ];
 
@@ -121,7 +121,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className={`${SHELL} pb-[clamp(40px,6vh,72px)] pt-[clamp(40px,6vh,64px)]`}>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_1fr_1fr]">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
           {/* Brand: mark and wordmark, the line, then email and socials. */}
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
             <Link href="/" prefetch={false} className="flex w-fit items-center gap-3 text-chalk" aria-label={`${SITE_NAME} home`}>
@@ -152,10 +152,13 @@ export function SiteFooter() {
             <CompanyLine className="mt-3 hidden lg:flex" />
           </div>
 
-          <FooterColumn
-            heading="Products"
-            links={PRODUCTS.map((p) => ({ ...p, external: true }))}
-          />
+          <div className="flex flex-col gap-10 lg:contents">
+            <FooterColumn
+              heading="Products"
+              links={PRODUCTS.map((p) => ({ ...p, external: true }))}
+            />
+            <FooterColumn heading="Company" links={[{ href: "/brand", label: "Brand kit" }]} />
+          </div>
 
           <FooterColumn
             heading="Legal"

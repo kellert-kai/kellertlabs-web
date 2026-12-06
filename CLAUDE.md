@@ -271,8 +271,20 @@ Kai's call: the footer copies darce.app's layout. A black band on every page
 never reaches it; the mark is always the light file via `KlMark fixed="light"`),
 with the KL mark and wordmark, the descriptor, the email beside Instagram and
 Facebook icons, and the company line (© year, ABN, Sunshine Coast) on the left,
-then Products (DARCE, Ekho) and Legal columns. This replaces the old rules of no
+then Products (darce in lower case, Ekho), Company (Brand kit) and Legal columns, four like darce.app. This replaces the old rules of no
 social row and a mono identity line. The Record ledger rule above it is gone.
+
+## The Brand kit page (added 2026-12-06)
+
+`/brand` (Kai's call): the KL monogram on its construction grid, built piece
+by piece by `components/logo-build.tsx` (the official SVG's own coordinates,
+not a redrawing; CSS keyframes in globals.css under THE BRAND KIT; plays once
+in view, Replay button; reduced motion shows it finished), then specs, the
+three mark variants with SVG downloads, the lockup, colours and rules. The ZIP
+at `public/brand/kellert-labs-brand-kit.zip` is built from `../kl-brand-assets`
+(README, svg, png, icons, favicon, web); rebuild it when the kit changes. The
+top bar no longer carries the DARCE button (2026-12-06, Kai): just the mark and
+the wordmark. darce.app is still linked from the footer.
 
 ## Design system
 
