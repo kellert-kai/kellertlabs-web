@@ -130,7 +130,7 @@ export function SiteFooter() {
             </Link>
             <p className="type-body max-w-[34ch] text-chalk-2">{DESCRIPTOR}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <a href={`mailto:${CONTACT_EMAIL}`} className="type-footer-link">
+              <a href={`mailto:${CONTACT_EMAIL}`} className="type-footer-link no-arrow">
                 <span>{CONTACT_EMAIL}</span>
               </a>
               <ul className="-ml-[10px] flex list-none items-center">

@@ -16,7 +16,8 @@ import { useEffect, useRef, useState } from "react";
  * and the dot is where the K's diagonals meet on the 5x line. Black on white,
  * like the sheet.
  *
- * It plays once when it scrolls into view and can be replayed. The motion is
+ * It plays once on every page load, when it scrolls into view (no Replay
+ * button since 2026-12-06, Kai's call), and each piece lifts under the mouse. The motion is
  * all CSS (`.logo-build` in globals.css); this component only flips
  * `data-play`. Under reduced motion the CSS shows the finished drawing at once.
  */
@@ -52,7 +53,6 @@ const GAPS: [number, number][] = [
 
 export function LogoBuild() {
   const ref = useRef<HTMLDivElement>(null);
-  const [run, setRun] = useState(0);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -78,7 +78,6 @@ export function LogoBuild() {
   return (
     <div ref={ref} className="logo-build" data-play={playing ? "true" : "false"}>
       <svg
-        key={run}
         viewBox="-30 -20 244 150"
         role="img"
         aria-label="The KL monogram on its construction grid. Every measurement is a multiple of the gap x: pillars 2x, triangles 4.5x, height 10x, width 19x, and a full stop of 2x at 50% grey."
@@ -140,24 +139,14 @@ export function LogoBuild() {
         </g>
 
         {/* The mark itself, piece by piece. */}
-        <rect className="lb-piece lb-1" x={0} y={0} width={20} height={100} />
-        <polygon className="lb-piece lb-2" points="30,0 75,0 30,45" />
-        <polygon className="lb-piece lb-3" points="30,55 30,100 75,100" />
-        <rect className="lb-piece lb-4" x={85} y={0} width={20} height={100} />
-        <polygon className="lb-piece lb-5" points="115,100 160,100 160,55" />
-        <rect className="lb-piece lb-stop" x={170} y={80} width={20} height={20} />
+        <g className="lb-hov"><rect className="lb-piece lb-1" x={0} y={0} width={20} height={100} /></g>
+        <g className="lb-hov"><polygon className="lb-piece lb-2" points="30,0 75,0 30,45" /></g>
+        <g className="lb-hov"><polygon className="lb-piece lb-3" points="30,55 30,100 75,100" /></g>
+        <g className="lb-hov"><rect className="lb-piece lb-4" x={85} y={0} width={20} height={100} /></g>
+        <g className="lb-hov"><polygon className="lb-piece lb-5" points="115,100 160,100 160,55" /></g>
+        <g className="lb-hov"><rect className="lb-piece lb-stop" x={170} y={80} width={20} height={20} /></g>
       </svg>
 
-      <button
-        type="button"
-        className="type-label lb-replay"
-        onClick={() => {
-          setRun((n) => n + 1);
-          setPlaying(true);
-        }}
-      >
-        Replay
-      </button>
     </div>
   );
 }

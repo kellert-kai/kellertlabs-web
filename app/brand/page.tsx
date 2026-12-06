@@ -29,18 +29,15 @@ const MARKS = [
  * The Brand kit page, trimmed on 2026-12-06 at Kai's call ("too big, remove
  * all that is not necessary"): the construction drawing (after his Canva
  * construction sheet), the two mark files, the colours and the ZIP. The
- * lockup, rules and spec cards went; their facts live in the one line under
- * the drawing and in the ZIP's README.
+ * lockup, rules, spec cards and explanatory lines went; those facts live in
+ * the ZIP's README.
  */
 export default function BrandKit() {
   return (
     <main id="main" className={`page-top ${SHELL} pb-[clamp(64px,10vh,120px)]`}>
       <div className="mx-auto max-w-[720px]">
         <h1 className="type-title text-chalk">Brand kit</h1>
-        <p className="type-body mt-2 max-w-[52ch]">
-          The KL monogram, how it is built, and the files to use it.
-        </p>
-        <a href={KIT} download className="brand-download type-label mt-5">
+        <a href={KIT} download className="brand-download type-label mt-4">
           Download the brand kit (ZIP)
         </a>
 
@@ -51,10 +48,6 @@ export default function BrandKit() {
           <div className="mt-4 bg-[#FFFFFF] p-[clamp(16px,3vw,32px)]">
             <LogoBuild />
           </div>
-          <p className="type-body mt-3">
-            Every measurement is a multiple of x, the gap. Clear space 2x on every side. Minimum 24
-            px tall. The full stop is always 50% grey.
-          </p>
         </section>
 
         <section aria-labelledby="marks" className="mt-12">
