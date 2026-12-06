@@ -21,57 +21,85 @@ const COLOURS = [
 ];
 
 const MARKS = [
-  { file: "kl-mark-dark.svg", tile: "bg-[#F5F5F5]", label: "Dark, for light backgrounds" },
-  { file: "kl-mark-light.svg", tile: "bg-[#0A0A0A] ring-1 ring-inset ring-white/10", label: "Light, for dark backgrounds" },
+  { file: "kl-mark-light.svg", label: "Light", swatch: "bg-[#F5F5F5]" },
+  { file: "kl-mark-dark.svg", label: "Dark", swatch: "bg-[#0A0A0A] ring-1 ring-inset ring-white/25" },
+  { file: "kl-mark-grey.svg", label: "Grey", swatch: "bg-[#808080]" },
 ];
 
+function DownloadIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="square">
+      <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10" />
+    </svg>
+  );
+}
+
+function Rail() {
+  return (
+    <span aria-hidden="true" className="brand-rail">
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 /**
- * The Brand kit page, trimmed on 2026-12-06 at Kai's call ("too big, remove
- * all that is not necessary"): the construction drawing (after his Canva
- * construction sheet), the two mark files, the colours and the ZIP. The
- * lockup, rules, spec cards and explanatory lines went; those facts live in
- * the ZIP's README.
+ * The Brand kit page, laid out like darce.app's press page since 2026-12-06
+ * (Kai: "more full screen like darce", no white panel): a short centred
+ * heading, the construction drawing across nearly the full width on the
+ * page's black, and the downloads straight under it, the main one between two
+ * dimension rails. Then the colours. Corners are square, like the top bar.
  */
 export default function BrandKit() {
   return (
-    <main id="main" className={`page-top ${SHELL} pb-[clamp(64px,10vh,120px)]`}>
-      <div className="mx-auto max-w-[720px]">
-        <h1 className="type-title text-chalk">Brand kit</h1>
-        <a href={KIT} download className="brand-download type-label mt-4">
-          Download the brand kit (ZIP)
-        </a>
+    <main id="main" className="page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
+      <h1 className="text-center text-[clamp(2rem,5vw,3.75rem)] font-semibold leading-none tracking-tight text-chalk">
+        Brand kit
+      </h1>
 
-        <section aria-labelledby="construction" className="mt-12">
-          <h2 id="construction" className="type-label text-chalk">
-            Construction
-          </h2>
-          <div className="mt-4 bg-[#FFFFFF] p-[clamp(16px,3vw,32px)]">
-            <LogoBuild />
+      <section aria-label="Logo construction" className="mx-auto mt-[clamp(32px,6vh,64px)] max-w-[80rem] px-4 sm:px-10">
+        <LogoBuild className="mx-auto" />
+
+        <div className="mx-auto mt-8 flex max-w-[64rem] flex-col items-center gap-4">
+          <div className="flex w-full items-center gap-6">
+            <Rail />
+            <a
+              href={KIT}
+              download
+              className="inline-flex h-13 w-full items-center gap-3 bg-chalk px-6 text-base font-medium text-void transition-opacity hover:opacity-85 sm:w-auto sm:shrink-0"
+            >
+              Download brand kit
+              <span className="text-void/55">ZIP</span>
+              <span className="ml-auto pl-2">
+                <DownloadIcon />
+              </span>
+            </a>
+            <Rail />
           </div>
-        </section>
-
-        <section aria-labelledby="marks" className="mt-12">
-          <h2 id="marks" className="type-label text-chalk">
-            The mark
-          </h2>
-          <ul className="mt-4 grid grid-cols-2 gap-3">
+          <ul className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:justify-center">
             {MARKS.map((m) => (
               <li key={m.file}>
                 <a
                   href={`/logo/${m.file}`}
                   download
-                  className={`grid aspect-[16/9] place-items-center ${m.tile} transition-opacity hover:opacity-85`}
+                  className="flex h-11 items-center justify-center gap-2.5 border border-white/15 bg-white/[0.03] px-3 text-sm text-chalk transition-colors hover:border-white/30 hover:bg-white/[0.07] sm:px-4"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/logo/${m.file}`} alt={`Download the ${m.label.toLowerCase()} mark (SVG)`} width={190} height={100} className="h-[26%] w-auto" />
+                  <span aria-hidden="true" className={`size-4 shrink-0 ${m.swatch}`} />
+                  <span>
+                    {m.label}
+                    <span className="hidden sm:inline"> mark</span>
+                  </span>
+                  <span className="hidden text-chalk-2 sm:inline">SVG</span>
                 </a>
-                <p className="type-body mt-2">{m.label}</p>
               </li>
             ))}
           </ul>
-        </section>
+        </div>
+      </section>
 
-        <section aria-labelledby="colour" className="mt-12">
+      <section aria-labelledby="colour" className={`${SHELL} mt-[clamp(64px,10vh,120px)]`}>
+        <div className="mx-auto max-w-[64rem]">
           <h2 id="colour" className="type-label text-chalk">
             Colour
           </h2>
@@ -84,8 +112,8 @@ export default function BrandKit() {
               </li>
             ))}
           </ul>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

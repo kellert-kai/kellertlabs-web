@@ -276,15 +276,24 @@ social row and a mono identity line. The Record ledger rule above it is gone.
 
 ## The Brand kit page (added 2026-12-06)
 
-`/brand` (Kai's call): the KL monogram on its construction grid, built piece
-by piece by `components/logo-build.tsx` (the official SVG's own coordinates,
-not a redrawing; CSS keyframes in globals.css under THE BRAND KIT; plays once
-in view, Replay button; reduced motion shows it finished), then specs, the
-three mark variants with SVG downloads, the lockup, colours and rules. The ZIP
-at `public/brand/kellert-labs-brand-kit.zip` is built from `../kl-brand-assets`
-(README, svg, png, icons, favicon, web); rebuild it when the kit changes. The
-top bar no longer carries the DARCE button (2026-12-06, Kai): just the mark and
-the wordmark. darce.app is still linked from the footer.
+`/brand` (Kai's call), laid out like darce.app's press page since 2026-12-06:
+a centred heading, the KL construction drawing across nearly the full width,
+light on the page's black (no white panel), and the downloads straight under
+it (the ZIP between two dimension rails, then Light, Dark and Grey mark SVGs),
+then the colours. `components/logo-build.tsx` uses the official SVG's own
+coordinates and follows Kai's Canva construction sheet (design DAHbjI-UZuo,
+page 1: everything a multiple of the gap x). It plays once per page load when
+in view (no Replay button, Kai's call), and pointing at a piece with a mouse
+keeps that piece and its own measurements and fades the rest. CSS keyframes
+in globals.css under THE BRAND KIT; reduced motion shows it finished. Kai cut
+the lockup, rules, spec cards and explanatory lines ("remove all that is not
+necessary"). The ZIP at `public/brand/kellert-labs-brand-kit.zip` is built
+from `../kl-brand-assets` (README, svg, png, icons, favicon, web); rebuild it
+when the kit changes.
+
+The top bar (2026-12-06, Kai): a thick, square-cornered rectangle, the KL
+mark on the left and the wordmark on the right, no DARCE button. The footer
+names the product "Darce" and its email link has no hover arrow.
 
 ## Design system
 

@@ -2071,20 +2071,23 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 /* ============================================================================
    THE BRAND KIT (app/brand/page.tsx, components/logo-build.tsx). 2026-12-06.
 
-   Drawn like Kai's Canva construction sheet: black on white, a light grid,
-   grey guides and x-unit rulers. Built once, in order: grid, guides, rulers,
-   then the pillars rise, the triangles slide in and the full stop settles at
-   50%. Transform and opacity only. Reduced motion shows the finished state.
+   Kai's Canva construction sheet, drawn light on the page's black across
+   nearly the full width (Kai: "more full screen like darce", no white panel).
+   Built once per load, in order: grid, guides, rulers, then the pillars rise,
+   the triangles slide in and the full stop settles at 50%. Pointing at a
+   piece keeps it and its own measurements and fades the rest, like
+   darce.app's press sheet. Transform and opacity only. Reduced motion shows
+   the finished state.
    ========================================================================== */
-.logo-build {
-  position: relative;
-}
 .logo-build svg {
   overflow: visible;
 }
 .lb-grid line {
-  stroke: #e5e5e5;
+  stroke: #f5f5f5;
+  stroke-opacity: 0.09;
   stroke-width: 0.3;
+}
+.lb-grid {
   opacity: 0;
 }
 .lb-guide {
@@ -2095,57 +2098,65 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   fill: none;
   stroke: #808080;
   stroke-width: 0.35;
+  transition: stroke var(--dur-2) var(--ease-out);
 }
 .lb-guide .lb-dash {
   stroke-dasharray: 2 1.5;
 }
 .lb-guide .lb-dot {
-  fill: #0a0a0a;
+  fill: #f5f5f5;
   stroke: none;
 }
 .lb-measure {
   opacity: 0;
 }
 .lb-measure line {
-  stroke: #666666;
+  stroke: #808080;
   stroke-width: 0.35;
+  transition: stroke var(--dur-2) var(--ease-out);
 }
 .lb-measure text {
-  fill: #666666;
+  fill: #9a9a9a;
   font-family: var(--font-mono);
-  font-size: 4.6px;
+  font-size: 4.4px;
   text-anchor: middle;
+  transition: fill var(--dur-2) var(--ease-out);
 }
 .lb-measure text.lb-end {
   text-anchor: end;
 }
+@media (max-width: 639px) {
+  .lb-measure text { font-size: 6px; }
+}
 .lb-piece {
-  fill: #0a0a0a;
+  fill: #f5f5f5;
   opacity: 0;
   transform-box: fill-box;
 }
-/* Under the mouse: the drawing's guides darken and each piece lifts. The
-   lift sits on a wrapper g, so it never fights the build animation's
-   transform on the piece itself. */
-.lb-grid,
-.lb-guide line,
-.lb-guide rect {
-  transition: stroke var(--dur-2) var(--ease-out);
+.lb-areas rect {
+  fill: transparent;
+  pointer-events: all;
 }
-.logo-build:hover .lb-guide line,
-.logo-build:hover .lb-guide rect {
-  stroke: #0a0a0a;
+
+/* Focus: the pointed piece's own lines go white, everything else steps back.
+   The fade waits a beat so crossing the mark does not flash it dark. */
+.lb-part {
+  transition: opacity 250ms ease 0s;
 }
-.lb-hov {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+.lb-part[data-state="off"] {
+  opacity: 0.14;
+  transition-delay: 100ms;
 }
-.lb-hov:hover {
-  transform: translateY(-4px) scale(1.03);
+.lb-part[data-state="dim"] {
+  opacity: 0.45;
+  transition-delay: 100ms;
 }
-.lb-hov:hover .lb-piece:not(.lb-stop) {
-  fill: #2a2a2a;
+.lb-part[data-state="on"] line,
+.lb-part[data-state="on"] rect:not(.lb-piece) {
+  stroke: #f5f5f5;
+}
+.lb-part[data-state="on"] text {
+  fill: #f5f5f5;
 }
 
 @keyframes lb-fade { to { opacity: 1; } }
@@ -2154,7 +2165,7 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 @keyframes lb-slide-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes lb-stop { 0% { opacity: 0; transform: scale(0.4); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 0.5; transform: none; } }
 
-.logo-build[data-play="true"] .lb-grid line { animation: lb-fade 600ms var(--ease-out) forwards; }
+.logo-build[data-play="true"] .lb-grid { animation: lb-fade 700ms var(--ease-out) forwards; }
 .logo-build[data-play="true"] .lb-guide { animation: lb-fade 600ms var(--ease-out) 300ms forwards; }
 .logo-build[data-play="true"] .lb-measure { animation: lb-fade 600ms var(--ease-out) 550ms forwards; }
 .logo-build[data-play="true"] .lb-1 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 850ms forwards; }
@@ -2165,24 +2176,34 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 .logo-build[data-play="true"] .lb-stop { transform-origin: center; animation: lb-stop 800ms cubic-bezier(0.22, 1, 0.36, 1) 2350ms forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo-build .lb-grid line,
+  .logo-build .lb-grid,
   .logo-build .lb-guide,
   .logo-build .lb-measure,
   .logo-build .lb-piece { opacity: 1; animation: none !important; transform: none; }
   .logo-build .lb-stop { opacity: 0.5; }
-  .lb-hov, .lb-hov:hover { transform: none; transition: none; }
+  .lb-part { transition: none; }
 }
 
-.brand-download {
-  display: inline-flex;
+/* The download row, drawn like the sheet's own dimensions: a rail either side
+   of the main button, as on darce.app's press page. */
+.brand-rail {
+  display: none;
+  flex: 1;
+  min-width: 24px;
+  height: 12px;
   align-items: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: var(--color-chalk);
-  color: var(--color-void);
-  transition: opacity var(--dur-2) var(--ease-out);
 }
-.brand-download:hover {
-  opacity: 0.85;
+.brand-rail > span:nth-child(odd) {
+  width: 1px;
+  height: 12px;
+  background: #808080;
 }
+.brand-rail > span:nth-child(2) {
+  flex: 1;
+  height: 1px;
+  background: #3a3a3a;
+}
+@media (min-width: 640px) {
+  .brand-rail { display: flex; }
+}
+
