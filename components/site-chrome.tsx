@@ -85,7 +85,7 @@ function SocialIcon({ name }: { name: string }) {
 }
 
 const PRODUCTS = [
-  { href: PRODUCT.href, label: PRODUCT.name.toLowerCase() },
+  { href: PRODUCT.href, label: "Darce" },
   { href: "https://heyekho.com", label: "Ekho" },
 ];
 

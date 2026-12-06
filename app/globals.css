@@ -2060,9 +2060,10 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 /* ============================================================================
    THE BRAND KIT (app/brand/page.tsx, components/logo-build.tsx). 2026-12-06.
 
-   The mark builds itself once, in order: grid, clear space, measures, then the
-   two pillars rise, the triangles slide into place and the full stop settles
-   at 50%. Transform and opacity only. Reduced motion shows the finished state.
+   Drawn like Kai's Canva construction sheet: black on white, a light grid,
+   grey guides and x-unit rulers. Built once, in order: grid, guides, rulers,
+   then the pillars rise, the triangles slide in and the full stop settles at
+   50%. Transform and opacity only. Reduced motion shows the finished state.
    ========================================================================== */
 .logo-build {
   position: relative;
@@ -2071,74 +2072,80 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   overflow: visible;
 }
 .lb-grid line {
-  stroke: var(--color-chalk-3);
-  stroke-width: 0.25;
+  stroke: #e5e5e5;
+  stroke-width: 0.3;
   opacity: 0;
 }
-.lb-clear {
-  fill: none;
-  stroke: var(--color-chalk-3);
-  stroke-width: 0.6;
-  stroke-dasharray: 3 2;
+.lb-guide {
   opacity: 0;
+}
+.lb-guide line,
+.lb-guide rect {
+  fill: none;
+  stroke: #808080;
+  stroke-width: 0.35;
+}
+.lb-guide .lb-dash {
+  stroke-dasharray: 2 1.5;
+}
+.lb-guide .lb-dot {
+  fill: #0a0a0a;
+  stroke: none;
 }
 .lb-measure {
   opacity: 0;
 }
 .lb-measure line {
-  stroke: var(--color-chalk-2);
-  stroke-width: 0.5;
+  stroke: #666666;
+  stroke-width: 0.35;
 }
 .lb-measure text {
-  fill: var(--color-chalk-2);
+  fill: #666666;
   font-family: var(--font-mono);
-  font-size: 5px;
+  font-size: 4.6px;
   text-anchor: middle;
 }
-.lb-measure-v {
-  writing-mode: vertical-rl;
-  text-orientation: sideways;
+.lb-measure text.lb-end {
+  text-anchor: end;
 }
 .lb-piece {
-  fill: #f5f5f5;
+  fill: #0a0a0a;
   opacity: 0;
   transform-box: fill-box;
 }
 .lb-replay {
   display: block;
-  margin: 16px 0 0 auto;
+  margin: 12px 0 0 auto;
   min-height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--color-line-lit);
-  border-radius: 999px;
-  color: var(--color-chalk-2);
+  border: 1px solid #d4d4d4;
+  color: #666666;
   transition: color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
 }
 .lb-replay:hover {
-  color: var(--color-chalk);
-  border-color: var(--color-chalk-3);
+  color: #0a0a0a;
+  border-color: #808080;
 }
 
 @keyframes lb-fade { to { opacity: 1; } }
-@keyframes lb-grid { to { opacity: 0.35; } }
 @keyframes lb-rise { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
 @keyframes lb-slide-r { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
 @keyframes lb-slide-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes lb-stop { 0% { opacity: 0; transform: scale(0.4); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 0.5; transform: none; } }
 
-.logo-build[data-play="true"] .lb-grid line { animation: lb-grid 700ms var(--ease-out) forwards; }
-.logo-build[data-play="true"] .lb-clear { animation: lb-fade 600ms var(--ease-out) 350ms forwards; }
-.logo-build[data-play="true"] .lb-measure { animation: lb-fade 600ms var(--ease-out) 600ms forwards; }
-.logo-build[data-play="true"] .lb-1 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 900ms forwards; }
-.logo-build[data-play="true"] .lb-2 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1250ms forwards; }
-.logo-build[data-play="true"] .lb-3 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1400ms forwards; }
-.logo-build[data-play="true"] .lb-4 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 1650ms forwards; }
-.logo-build[data-play="true"] .lb-5 { animation: lb-slide-up 600ms cubic-bezier(0.22, 1, 0.36, 1) 2000ms forwards; }
-.logo-build[data-play="true"] .lb-stop { transform-origin: center; animation: lb-stop 800ms cubic-bezier(0.22, 1, 0.36, 1) 2400ms forwards; }
+.logo-build[data-play="true"] .lb-grid line { animation: lb-fade 600ms var(--ease-out) forwards; }
+.logo-build[data-play="true"] .lb-guide { animation: lb-fade 600ms var(--ease-out) 300ms forwards; }
+.logo-build[data-play="true"] .lb-measure { animation: lb-fade 600ms var(--ease-out) 550ms forwards; }
+.logo-build[data-play="true"] .lb-1 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 850ms forwards; }
+.logo-build[data-play="true"] .lb-2 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1200ms forwards; }
+.logo-build[data-play="true"] .lb-3 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1350ms forwards; }
+.logo-build[data-play="true"] .lb-4 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 1600ms forwards; }
+.logo-build[data-play="true"] .lb-5 { animation: lb-slide-up 600ms cubic-bezier(0.22, 1, 0.36, 1) 1950ms forwards; }
+.logo-build[data-play="true"] .lb-stop { transform-origin: center; animation: lb-stop 800ms cubic-bezier(0.22, 1, 0.36, 1) 2350ms forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo-build .lb-grid line { opacity: 0.35; animation: none !important; }
-  .logo-build .lb-clear,
+  .logo-build .lb-grid line,
+  .logo-build .lb-guide,
   .logo-build .lb-measure,
   .logo-build .lb-piece { opacity: 1; animation: none !important; transform: none; }
   .logo-build .lb-stop { opacity: 0.5; }
