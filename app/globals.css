@@ -634,38 +634,60 @@ a {
 /* ============================================================================
    LIQUID GLASS (the top bar). 2026-12-08, Kai's call.
 
-   Rebuilt on Shu Ding's liquid-glass (github.com/shuding/liquid-glass, MIT)
-   after the first, frosted take smeared what was behind it and its light rim
-   read as an outline (Kai). Clear glass: almost no blur, a little contrast
-   and brightness, a faint tint for the type, and an inner shadow for depth.
-   Where the browser can (Chromium), components/liquid-lens.tsx adds the lens:
-   an SVG displacement map that bends the backdrop inward along the edges and
-   leaves the middle clear (`data-lens="on"`). Elsewhere it stays a light,
-   clean frost. --bg (0 on the black page, 1 on the white sections) steers
-   tint and shadow so the glass suits both grounds. Square corners: Kai,
-   2026-12-06. Layered on .glass, which keeps the no-backdrop fallback.
+   Kai picked option 4, "Apple clear glass", from the options page
+   (claude.ai artifact "Glass bar options"), square, with a stronger rim.
+   Built on Shu Ding's liquid-glass (github.com/shuding/liquid-glass, MIT):
+   components/liquid-lens.tsx bends a band along each edge, with a faint
+   colour split, wherever the browser can (Chromium, `data-lens="on"`).
+   - Clear: a light blur and an 8% tint, white on the white sections and
+     black on the black ones (--bg: 0 black, 1 white).
+   - The rim: a 1.5px border of light, brightest top left with a glint
+     bottom right, plus a top highlight; on white a fine dark hairline
+     carries the edge, since white light vanishes there.
+   - No drop shadow (Kai: "weird shading").
+   - Where the lens is off (Safari, Firefox, every iPhone browser) a firmer
+     frost stands in so the name stays readable.
+   Square corners: Kai, 2026-12-06. Layered on .glass, which keeps the
+   no-backdrop fallback.
    ========================================================================== */
 .liquid-glass {
-  /* Clear glass, no tint (Kai, 2026-12-08: the tint looked bad, washing the
-     books and turning grey mid-fade; "cleaner, more warped"). The look is the
-     lens alone: components/liquid-lens.tsx bends a wide band along every
-     edge. Where the lens is off (Safari, Firefox) a light frost stands in so
-     the name stays readable. A hairline and a faint top highlight are the
-     only edge; no drop shadow. */
   --lg-dark: calc(1 - var(--bg, 0));
   --lg-light: var(--bg, 0);
   position: relative;
-  background: transparent;
-  -webkit-backdrop-filter: blur(6px) saturate(1.4);
-  backdrop-filter: blur(6px) saturate(1.4);
+  background:
+    linear-gradient(rgb(255 255 255 / calc(0.22 * var(--lg-light))), rgb(255 255 255 / calc(0.22 * var(--lg-light)))),
+    color-mix(in srgb, #08090a calc(26% * var(--lg-dark)), transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(0.1 * var(--lg-dark) + 0.5 * var(--lg-light))),
-    0 0 0 1px rgb(255 255 255 / calc(0.06 * var(--lg-dark))),
-    0 0 0 1px rgb(0 0 0 / calc(0.06 * var(--lg-light)));
+    inset 0 1px 0 rgb(255 255 255 / calc(0.22 * var(--lg-dark) + 0.9 * var(--lg-light))),
+    0 0 0 0.5px rgb(0 0 0 / calc(0.16 * var(--lg-light)));
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .liquid-glass[data-lens="on"] {
-  backdrop-filter: url(#kl-lens) saturate(1.2);
+  background:
+    linear-gradient(rgb(255 255 255 / calc(0.1 * var(--lg-light))), rgb(255 255 255 / calc(0.1 * var(--lg-light)))),
+    color-mix(in srgb, #08090a calc(8% * var(--lg-dark)), transparent);
+  backdrop-filter: url(#kl-lens) blur(1.5px) saturate(1.5);
+}
+/* The rim of light. */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / calc(0.95 - 0.15 * var(--lg-light))) 0%,
+    rgb(255 255 255 / 0.3) 22%,
+    rgb(255 255 255 / 0.06) 50%,
+    rgb(255 255 255 / 0.18) 78%,
+    rgb(255 255 255 / calc(0.75 - 0.1 * var(--lg-light))) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 .liquid-glass:has(a:active) {
   transform: scale(0.995);
