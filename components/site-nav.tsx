@@ -47,9 +47,9 @@ export function SiteNav() {
           href="/"
           prefetch={false}
           aria-label={SITE_NAME}
-          className="flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
+          className="flex w-full items-center justify-between gap-3 text-[#0a0a0a] transition-opacity duration-200 hover:opacity-70"
         >
-          <KlMark className="h-7 sm:h-8" />
+          <KlMark className="h-7 sm:h-8" fixed="dark" />
           <span aria-hidden="true" className="type-wordmark">
             {SITE_NAME}
           </span>

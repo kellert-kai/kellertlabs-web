@@ -54,11 +54,10 @@ function Rail() {
 export default function BrandKit() {
   return (
     <main id="main" className="page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
-      <h1 className="text-center text-[clamp(2rem,5vw,3.75rem)] font-semibold leading-none tracking-tight text-chalk">
-        Brand kit
-      </h1>
+      {/* No visible title since 2026-12-08 (Kai); the heading stays for screen readers. */}
+      <h1 className="sr-only">Brand kit</h1>
 
-      <section aria-label="Logo construction" className="mx-auto mt-[clamp(32px,6vh,64px)] max-w-[80rem] px-4 sm:px-10">
+      <section aria-label="Logo construction" className="mx-auto max-w-[80rem] px-4 sm:px-10">
         <LogoBuild className="mx-auto" />
 
         <div className="mx-auto mt-8 flex max-w-[64rem] flex-col items-center gap-4">
