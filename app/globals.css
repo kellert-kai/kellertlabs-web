@@ -646,29 +646,26 @@ a {
    2026-12-06. Layered on .glass, which keeps the no-backdrop fallback.
    ========================================================================== */
 .liquid-glass {
-  /* The tint is what keeps the mark and the name legible over anything that
-     scrolls under (Kai, 2026-12-08: "THE LIBRARY" read through the logo).
-     Like Apple's regular glass under text: white frost on the white
-     sections, smoke on the black ones, each about two thirds opaque, so the
-     backdrop is knocked back in the middle and still bends at the edges. No
-     drop shadow and no inner shading (Kai: "weird shading"); a hairline and a
-     faint top highlight are the only edge. */
+  /* Clear glass, no tint (Kai, 2026-12-08: the tint looked bad, washing the
+     books and turning grey mid-fade; "cleaner, more warped"). The look is the
+     lens alone: components/liquid-lens.tsx bends a wide band along every
+     edge. Where the lens is off (Safari, Firefox) a light frost stands in so
+     the name stays readable. A hairline and a faint top highlight are the
+     only edge; no drop shadow. */
   --lg-dark: calc(1 - var(--bg, 0));
   --lg-light: var(--bg, 0);
   position: relative;
-  background:
-    linear-gradient(rgb(255 255 255 / calc(0.68 * var(--lg-light))), rgb(255 255 255 / calc(0.68 * var(--lg-light)))),
-    color-mix(in srgb, #08090a calc(62% * var(--lg-dark)), transparent);
-  -webkit-backdrop-filter: blur(8px) saturate(1.6);
-  backdrop-filter: blur(8px) saturate(1.6);
+  background: transparent;
+  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  backdrop-filter: blur(6px) saturate(1.4);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(0.07 * var(--lg-dark) + 0.6 * var(--lg-light))),
-    0 0 0 1px rgb(255 255 255 / calc(0.05 * var(--lg-dark))),
+    inset 0 1px 0 rgb(255 255 255 / calc(0.1 * var(--lg-dark) + 0.5 * var(--lg-light))),
+    0 0 0 1px rgb(255 255 255 / calc(0.06 * var(--lg-dark))),
     0 0 0 1px rgb(0 0 0 / calc(0.06 * var(--lg-light)));
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .liquid-glass[data-lens="on"] {
-  backdrop-filter: url(#kl-lens) blur(1.5px) saturate(1.5);
+  backdrop-filter: url(#kl-lens) saturate(1.2);
 }
 .liquid-glass:has(a:active) {
   transform: scale(0.995);

@@ -34,8 +34,13 @@ export function LiquidLens() {
       if (!w || !h || !filter.current || !image.current || !map.current) return;
 
       // The band that bends, and how far it reaches inward, in CSS pixels.
-      const band = Math.min(16, h * 0.22);
-      const reach = band * 0.6;
+      // The bend's steepest point (the smoothstep's slope, 1.5) must stay
+      // under 1, or the image folds back over itself and streaks: so reach
+      // stays below band / 1.5; at 0.4 the strongest magnification is about
+      // 2.5x, warped but smooth (Kai, 2026-12-08: "more warped", wide band;
+      // at 0.6 small type broke into jagged streaks).
+      const band = Math.min(44, h * 0.5);
+      const reach = band * 0.4;
       const ease = (t: number) => t * t * (3 - 2 * t);
       const edge = (d: number) => (d >= band ? 0 : ease(1 - d / band));
 
