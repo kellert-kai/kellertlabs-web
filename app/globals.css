@@ -646,21 +646,29 @@ a {
    2026-12-06. Layered on .glass, which keeps the no-backdrop fallback.
    ========================================================================== */
 .liquid-glass {
+  /* The tint is what keeps the mark and the name legible over anything that
+     scrolls under (Kai, 2026-12-08: "THE LIBRARY" read through the logo).
+     Like Apple's regular glass under text: white frost on the white
+     sections, smoke on the black ones, each about two thirds opaque, so the
+     backdrop is knocked back in the middle and still bends at the edges. No
+     drop shadow and no inner shading (Kai: "weird shading"); a hairline and a
+     faint top highlight are the only edge. */
   --lg-dark: calc(1 - var(--bg, 0));
   --lg-light: var(--bg, 0);
   position: relative;
-  background: color-mix(in srgb, var(--color-void) calc(34% - 14% * var(--lg-light)), transparent);
-  -webkit-backdrop-filter: blur(3px) saturate(1.5) brightness(1.05);
-  backdrop-filter: blur(3px) saturate(1.5) brightness(1.05);
+  background:
+    linear-gradient(rgb(255 255 255 / calc(0.68 * var(--lg-light))), rgb(255 255 255 / calc(0.68 * var(--lg-light)))),
+    color-mix(in srgb, #08090a calc(62% * var(--lg-dark)), transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.6);
+  backdrop-filter: blur(8px) saturate(1.6);
   box-shadow:
-    inset 0 -10px 25px rgb(0 0 0 / calc(0.15 * var(--lg-dark) + 0.05 * var(--lg-light))),
-    inset 0 10px 20px rgb(255 255 255 / calc(0.03 * var(--lg-dark) + 0.2 * var(--lg-light))),
-    0 4px 8px rgb(0 0 0 / calc(0.25 * var(--lg-dark) + 0.08 * var(--lg-light))),
-    0 18px 40px -18px rgb(0 0 0 / calc(0.6 * var(--lg-dark) + 0.1 * var(--lg-light)));
+    inset 0 1px 0 rgb(255 255 255 / calc(0.07 * var(--lg-dark) + 0.6 * var(--lg-light))),
+    0 0 0 1px rgb(255 255 255 / calc(0.05 * var(--lg-dark))),
+    0 0 0 1px rgb(0 0 0 / calc(0.06 * var(--lg-light)));
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .liquid-glass[data-lens="on"] {
-  backdrop-filter: url(#kl-lens) blur(0.25px) contrast(1.2) brightness(1.05) saturate(1.1);
+  backdrop-filter: url(#kl-lens) blur(1.5px) saturate(1.5);
 }
 .liquid-glass:has(a:active) {
   transform: scale(0.995);
