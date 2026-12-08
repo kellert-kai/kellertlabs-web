@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { KlMark } from "@/components/kl-mark";
+import { LiquidLens } from "@/components/liquid-lens";
 import { SITE_NAME } from "@/lib/site";
 
 /**
@@ -12,7 +13,8 @@ import { SITE_NAME } from "@/lib/site";
  * It carried four route links and a `usePathname` scrollspy while the site was
  * split across ten routes. With one page there is nothing to navigate to, so
  * the links moved to the footer as anchors and the client boundary went with
- * them. The bar now ships zero JavaScript.
+ * them. The bar shipped zero JavaScript until 2026-12-08, when the liquid
+ * glass lens (components/liquid-lens.tsx, about 0.6 KB) was added.
  *
  * That also settles a real collision. Measured at 1440 while the links were
  * still here: the hero figure's topmost drawn pixel sat at y=26, inside a bar
@@ -25,7 +27,7 @@ import { SITE_NAME } from "@/lib/site";
  * left and the wordmark on the right.
  *
  * Since 2026-12-08 the bar is liquid glass (`.liquid-glass` in globals.css),
- * modelled on Apple's iOS 26 material as callstack/liquid-glass exposes it.
+ * with the lens from components/liquid-lens.tsx (after shuding/liquid-glass).
  *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
@@ -52,7 +54,7 @@ export function SiteNav() {
             {SITE_NAME}
           </span>
         </Link>
-
+        <LiquidLens />
       </div>
     </header>
   );

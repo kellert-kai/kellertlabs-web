@@ -634,89 +634,39 @@ a {
 /* ============================================================================
    LIQUID GLASS (the top bar). 2026-12-08, Kai's call.
 
-   Modelled on Apple's iOS 26 Liquid Glass as callstack/liquid-glass exposes
-   it (effect "clear", interactive). That library drives UIKit's own glass, so
-   it only runs in iOS apps; this is the same material rebuilt in CSS, with no
-   script: a light, saturating blur (clear glass bends and brightens what is
-   behind it rather than fogging it), a faint white tint, a rim of light that
-   is brightest along the top edge and fades down the sides, an inner sheen,
-   and a press that sinks the glass a little. The square corners are Kai's
-   (2026-12-06). Layered on .glass, which keeps the no-backdrop fallback.
+   Rebuilt on Shu Ding's liquid-glass (github.com/shuding/liquid-glass, MIT)
+   after the first, frosted take smeared what was behind it and its light rim
+   read as an outline (Kai). Clear glass: almost no blur, a little contrast
+   and brightness, a faint tint for the type, and an inner shadow for depth.
+   Where the browser can (Chromium), components/liquid-lens.tsx adds the lens:
+   an SVG displacement map that bends the backdrop inward along the edges and
+   leaves the middle clear (`data-lens="on"`). Elsewhere it stays a light,
+   clean frost. --bg (0 on the black page, 1 on the white sections) steers
+   tint and shadow so the glass suits both grounds. Square corners: Kai,
+   2026-12-06. Layered on .glass, which keeps the no-backdrop fallback.
    ========================================================================== */
 .liquid-glass {
-  /* --bg (0 on the black page, 1 on the white sections; see the palette
-     remap) steers the material, so the glass suits both grounds: on white it
-     is clearer, its shadow soft and grey, and a faint dark hairline replaces
-     the white rim that would vanish there (Kai, 2026-12-08: the black shadow
-     looked off under the bar on white). */
   --lg-dark: calc(1 - var(--bg, 0));
   --lg-light: var(--bg, 0);
   position: relative;
-  isolation: isolate;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / calc(0.07 * var(--lg-dark) + 0.25 * var(--lg-light))) 0%, rgb(255 255 255 / calc(0.015 * var(--lg-dark) + 0.08 * var(--lg-light))) 55%, rgb(255 255 255 / calc(0.03 * var(--lg-dark) + 0.12 * var(--lg-light))) 100%),
-    color-mix(in srgb, var(--color-void) calc(38% - 20% * var(--lg-light)), transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(185%) brightness(calc(1.08 - 0.06 * var(--lg-light)));
-  backdrop-filter: blur(10px) saturate(185%) brightness(calc(1.08 - 0.06 * var(--lg-light)));
+  background: color-mix(in srgb, var(--color-void) calc(34% - 14% * var(--lg-light)), transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(1.5) brightness(1.05);
+  backdrop-filter: blur(3px) saturate(1.5) brightness(1.05);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(0.28 + 0.5 * var(--lg-light))),
-    inset 0 -1px 0 rgb(255 255 255 / 0.06),
-    inset 0 0 18px rgb(255 255 255 / calc(0.04 + 0.1 * var(--lg-light))),
-    0 0 0 1px rgb(0 0 0 / calc(0.07 * var(--lg-light))),
-    0 18px 48px -18px rgb(0 0 0 / calc(0.85 * var(--lg-dark) + 0.12 * var(--lg-light))),
-    0 2px 6px -2px rgb(0 0 0 / calc(0.5 * var(--lg-dark) + 0.06 * var(--lg-light)));
-  transition:
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms ease;
+    inset 0 -10px 25px rgb(0 0 0 / calc(0.15 * var(--lg-dark) + 0.05 * var(--lg-light))),
+    inset 0 10px 20px rgb(255 255 255 / calc(0.03 * var(--lg-dark) + 0.2 * var(--lg-light))),
+    0 4px 8px rgb(0 0 0 / calc(0.25 * var(--lg-dark) + 0.08 * var(--lg-light))),
+    0 18px 40px -18px rgb(0 0 0 / calc(0.6 * var(--lg-dark) + 0.1 * var(--lg-light)));
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-/* The rim: a one-pixel border of light, bright along the top and at the
-   corners, dim down the sides, as light catches the edge of a glass slab. */
-.liquid-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  padding: 1px;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.1) 40%, rgb(255 255 255 / 0.04) 70%, rgb(255 255 255 / 0.18)),
-    linear-gradient(90deg, rgb(255 255 255 / 0.25), transparent 18%, transparent 82%, rgb(255 255 255 / 0.25));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  transition: opacity 260ms ease;
-  opacity: 0.85;
-}
-
-/* The sheen: a soft band of light across the upper half. */
-.liquid-glass::after {
-  content: "";
-  position: absolute;
-  inset: 1px 1px 50% 1px;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(120% 140% at 50% -40%, rgb(255 255 255 / 0.1), transparent 70%);
-}
-
-@media (hover: hover) {
-  .liquid-glass:hover::before {
-    opacity: 1;
-  }
+.liquid-glass[data-lens="on"] {
+  backdrop-filter: url(#kl-lens) blur(0.25px) contrast(1.2) brightness(1.05) saturate(1.1);
 }
 .liquid-glass:has(a:active) {
   transform: scale(0.995);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(0.36 + 0.5 * var(--lg-light))),
-    inset 0 -1px 0 rgb(255 255 255 / 0.08),
-    inset 0 0 26px rgb(255 255 255 / calc(0.07 + 0.1 * var(--lg-light))),
-    0 0 0 1px rgb(0 0 0 / calc(0.07 * var(--lg-light))),
-    0 10px 30px -14px rgb(0 0 0 / calc(0.85 * var(--lg-dark) + 0.1 * var(--lg-light))),
-    0 1px 4px -1px rgb(0 0 0 / calc(0.5 * var(--lg-dark) + 0.05 * var(--lg-light)));
 }
 @media (prefers-reduced-motion: reduce) {
-  .liquid-glass,
-  .liquid-glass::before { transition: none; }
+  .liquid-glass { transition: none; }
   .liquid-glass:has(a:active) { transform: none; }
 }
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
