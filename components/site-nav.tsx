@@ -24,6 +24,9 @@ import { SITE_NAME } from "@/lib/site";
  * about as tall as the darce.app bar, not a thin pill, with the mark on the
  * left and the wordmark on the right.
  *
+ * Since 2026-12-08 the bar is liquid glass (`.liquid-glass` in globals.css),
+ * modelled on Apple's iOS 26 material as callstack/liquid-glass exposes it.
+ *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
  * reason that exception exists.
@@ -31,7 +34,7 @@ import { SITE_NAME } from "@/lib/site";
 export function SiteNav() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 px-3 sm:top-5 sm:px-4">
-      <div className="glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-start gap-3 rounded-none border border-white/10 px-5 py-4 shadow-[0_10px_44px_-14px_rgba(0,0,0,0.8)] sm:px-7 sm:py-5">
+      <div className="glass liquid-glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-start gap-3 rounded-none px-5 py-4 sm:px-7 sm:py-5">
         {/*
           The KL monogram and the wordmark, set separately (brand kit,
           2026-11-22): the mark is the official file, the name is live text in
