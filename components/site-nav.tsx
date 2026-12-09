@@ -28,6 +28,9 @@ import { SITE_NAME } from "@/lib/site";
  *
  * Since 2026-12-08 the bar is liquid glass (`.liquid-glass` in globals.css),
  * with the lens from components/liquid-lens.tsx (after shuding/liquid-glass).
+ * Since 2026-12-09 it is the same clear glass on every background (Kai), and
+ * the mark and name follow the page: the mark cross-fades by `--bg` and the
+ * name is `text-chalk`, which the scroll fade remaps.
  *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
@@ -47,9 +50,9 @@ export function SiteNav() {
           href="/"
           prefetch={false}
           aria-label={SITE_NAME}
-          className="flex w-full items-center justify-between gap-3 text-[#0a0a0a] transition-opacity duration-200 hover:opacity-70"
+          className="flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
         >
-          <KlMark className="h-7 sm:h-8" fixed="dark" />
+          <KlMark className="h-7 sm:h-8" />
           <span aria-hidden="true" className="type-wordmark">
             {SITE_NAME}
           </span>

@@ -657,9 +657,10 @@ a {
      on the white ones, so it always reads against the page. */
   --lg-run: color-mix(in srgb, #ffffff calc(100% * var(--lg-dark)), #0a0a0a);
   position: relative;
-  /* White glass on the black sections, the bar inverted (Kai, 2026-12-08);
-     clear glass on the white ones. The mark and the name are always black. */
-  background: rgb(255 255 255 / calc(1 * var(--lg-dark) + 0.3 * var(--lg-light)));
+  /* The same clear glass on every background, black sections included
+     (Kai, 2026-12-09: "the same exact glass effect"). The mark and the name
+     follow the page instead: chalk on black, ink on white. */
+  background: rgb(255 255 255 / 0.3);
   -webkit-backdrop-filter: blur(12px) saturate(1.6);
   backdrop-filter: blur(12px) saturate(1.6);
   box-shadow:
@@ -668,7 +669,7 @@ a {
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .liquid-glass[data-lens="on"] {
-  background: rgb(255 255 255 / calc(1 * var(--lg-dark) + 0.1 * var(--lg-light)));
+  background: rgb(255 255 255 / 0.1);
   backdrop-filter: url(#kl-lens) blur(1.5px) saturate(1.5);
 }
 /* The running light (Kai, 2026-12-08: "a slight light animation running
