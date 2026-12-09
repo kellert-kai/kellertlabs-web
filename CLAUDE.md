@@ -277,7 +277,7 @@ social row and a mono identity line. The Record ledger rule above it is gone.
 ## The Brand kit page (added 2026-12-06)
 
 `/brand` (Kai's call), laid out like darce.app's press page since 2026-12-06:
-a centred heading, the KL construction drawing across nearly the full width,
+no visible heading since 2026-12-09 (Kai; the h1 is `sr-only`), the KL construction drawing across nearly the full width,
 light on the page's black (no white panel), and the downloads straight under
 it (the ZIP between two dimension rails, then Light, Dark and Grey mark SVGs),
 then the colours. `components/logo-build.tsx` uses the official SVG's own
