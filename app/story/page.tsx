@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { DotTitle } from "@/components/dot-title";
 import { LedgerRule } from "@/components/motion";
 import { ACN, LOCATION, PRODUCTS, SHELL, WORDS } from "@/lib/site";
 
@@ -26,7 +27,7 @@ export default function Story() {
   return (
     <main id="main" className={`page-top ${SHELL} pb-[clamp(96px,14vh,176px)]`}>
       <LedgerRule index="Story" fact={LOCATION} />
-      <h1 className="type-display-3 text-chalk mt-[clamp(40px,6vh,72px)]">Story</h1>
+      <DotTitle name="story" as="h1" label="Story" className="mt-[clamp(40px,6vh,72px)]" />
       <p className="type-lede mt-6">
         A one-person studio on the Sunshine Coast, building the things it wants to exist.
       </p>

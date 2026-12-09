@@ -110,9 +110,10 @@ function CompanyLine({ className }: { className: string }) {
  * That reverses two older rules here on purpose: it now has a row of social
  * icons, and the company line moved from a mono ledger row to body type.
  *
- * The band keeps its own dark colours (`.site-footer` in globals.css), so it
- * does not follow the scroll fade that turns the page above it white, and the
- * mark is always the light file.
+ * The band keeps its own colours (`.site-footer` in globals.css), so it
+ * does not follow the scroll fade. It is black under the home page's white
+ * tail, and inverted to white on the black pages (Kai, 2026-12-09), with the
+ * mark switching between its light and dark files to match.
  *
  * Still true: no form, no newsletter, no back to top. Legal is printed from
  * LEGAL_DOCS, so it cannot drift from the documents that exist.
@@ -125,7 +126,8 @@ export function SiteFooter() {
           {/* Brand: mark and wordmark, the line, then email and socials. */}
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
             <Link href="/" prefetch={false} className="flex w-fit items-center gap-3 text-chalk" aria-label={`${SITE_NAME} home`}>
-              <KlMark className="h-7" decorative fixed="light" />
+              <KlMark className="h-7 foot-mark-light" decorative fixed="light" />
+              <KlMark className="h-7 foot-mark-dark" decorative fixed="dark" />
               <span className="type-wordmark type-wordmark-lg">{SITE_NAME}</span>
             </Link>
             <p className="type-body max-w-[34ch] text-chalk-2">{DESCRIPTOR}</p>

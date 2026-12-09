@@ -293,6 +293,15 @@ unless Kai wants the words card back. The old icon and the old card are in
 `old-logos/` with rollback steps. The closing dot-matrix KELLERT wordmark
 section was left in place as page art.
 
+## Dot titles (added 2026-12-09)
+
+Kai: every section title in the KELLERT dot style. `components/dot-title.tsx`
+keeps the real heading in the document and lays the wordmark's own renderer
+(`components/wordmark-canvas.tsx`, `title` prop) over it, sized by
+`--dot-cap` and flush left; a pointer or finger scatters it like the
+wordmark. Masks are baked in `lib/titles.ts` (Products, The Library, Story)
+from `.type-display-1`; a new title needs a new bake, never an edit.
+
 ## The footer (rebuilt 2026-12-06)
 
 Kai's call: the footer copies darce.app's layout. A black band on every page
@@ -300,7 +309,10 @@ Kai's call: the footer copies darce.app's layout. A black band on every page
 never reaches it; the mark is always the light file via `KlMark fixed="light"`),
 with the KL mark and wordmark, the descriptor, the email beside Instagram and
 Facebook icons, and the company line (© year, ABN, Sunshine Coast) on the left,
-then Products (darce in lower case, Ekho), Company (Brand kit) and Legal columns, four like darce.app. This replaces the old rules of no
+then Products (darce in lower case, Ekho), Company (Brand kit) and Legal columns, four like darce.app.
+**Inverted to white on the black pages** (Kai, 2026-12-09): every page but
+home, and home under reduced motion; black only under home's white tail. The
+mark swaps between its light and dark files (`.foot-mark-*`). This replaces the old rules of no
 social row and a mono identity line. The Record ledger rule above it is gone.
 
 ## The Brand kit page (added 2026-12-06)

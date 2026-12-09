@@ -1,3 +1,4 @@
+import { DotTitle } from "@/components/dot-title";
 import { PRODUCTS, SHELL } from "@/lib/site";
 
 /**
@@ -66,9 +67,7 @@ function EkhoShot() {
 export function Products() {
   return (
     <section id="products" className={`products ${SHELL}`} aria-labelledby="products-title">
-      <h2 id="products-title" className="type-display-3 text-chalk">
-        Products
-      </h2>
+      <DotTitle name="products" id="products-title" label="Products" />
       <ul className="products-grid">
         {PRODUCTS.map((p) => (
           <li key={p.slug}>
