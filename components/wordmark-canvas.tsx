@@ -284,12 +284,30 @@ export function WordmarkCanvas() {
     const interactive = () => fine.matches && !still.matches;
 
     const onMove = (e: PointerEvent) => {
-      if (!interactive()) return;
+      if (e.pointerType === "touch" || !interactive()) return;
       cx = e.clientX;
       cy = e.clientY;
       wake();
     };
-    const onLeave = () => {
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      cx = null;
+      cy = null;
+      wake();
+    };
+    // Touch, since 2026-12-09 (Kai): a finger drags through the cells as a
+    // cursor does. Passive, and touch events keep coming while the page
+    // scrolls, so scrolling stays native.
+    const onTouch = (e: TouchEvent) => {
+      if (still.matches) return;
+      const t = e.touches[0];
+      if (!t) return;
+      cx = t.clientX;
+      cy = t.clientY;
+      wake();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length) return;
       cx = null;
       cy = null;
       wake();
@@ -335,6 +353,10 @@ export function WordmarkCanvas() {
 
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerleave", onLeave);
+    host.addEventListener("touchstart", onTouch, { passive: true });
+    host.addEventListener("touchmove", onTouch, { passive: true });
+    host.addEventListener("touchend", onTouchEnd, { passive: true });
+    host.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     still.addEventListener("change", settle);
     fine.addEventListener("change", settle);
@@ -345,6 +367,10 @@ export function WordmarkCanvas() {
       io.disconnect();
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
+      host.removeEventListener("touchstart", onTouch);
+      host.removeEventListener("touchmove", onTouch);
+      host.removeEventListener("touchend", onTouchEnd);
+      host.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("scroll", onScroll);
       still.removeEventListener("change", settle);
       fine.removeEventListener("change", settle);

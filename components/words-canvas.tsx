@@ -201,6 +201,8 @@ export function WordsCanvas() {
     */
     let cx: number | null = null;
     let cy: number | null = null;
+    /** A finger is down on the stage (touch screens, since 2026-12-09). */
+    let touching = false;
 
     const hash = (n: number) => {
       let h = (n * 2654435761) >>> 0;
@@ -892,7 +894,7 @@ export function WordsCanvas() {
 
     const frame = () => {
       raf = 0;
-      const interactive = fine.matches && !still.matches;
+      const interactive = (fine.matches || touching) && !still.matches;
       let px: number | null = null;
       let py: number | null = null;
       if (interactive && cx !== null && cy !== null) {
@@ -930,12 +932,37 @@ export function WordsCanvas() {
       schedule();
     };
     const onMove = (e: PointerEvent) => {
-      if (!fine.matches || still.matches) return;
+      if (e.pointerType === "touch" || !fine.matches || still.matches) return;
       cx = e.clientX;
       cy = e.clientY;
       schedule();
     };
-    const onLeave = () => {
+    const onLeave = (e: PointerEvent) => {
+      // A finger is followed by the touch events below: the browser cancels
+      // its pointer as soon as the drag becomes a scroll.
+      if (e.pointerType === "touch") return;
+      cx = null;
+      cy = null;
+      schedule();
+    };
+    /*
+      TOUCH (Kai, 2026-12-09: the dragging effect was missing on a phone).
+      Touch events keep firing while the page scrolls under the finger, unlike
+      pointer events, and they are passive, so scrolling stays native and the
+      finger pushes the cells exactly as a cursor does.
+    */
+    const onTouch = (e: TouchEvent) => {
+      if (still.matches) return;
+      const t = e.touches[0];
+      if (!t) return;
+      touching = true;
+      cx = t.clientX;
+      cy = t.clientY;
+      schedule();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length) return;
+      touching = false;
       cx = null;
       cy = null;
       schedule();
@@ -962,6 +989,10 @@ export function WordsCanvas() {
     window.addEventListener(PROGRESS_EVENT, onProgress);
     stage.addEventListener("pointermove", onMove);
     stage.addEventListener("pointerleave", onLeave);
+    stage.addEventListener("touchstart", onTouch, { passive: true });
+    stage.addEventListener("touchmove", onTouch, { passive: true });
+    stage.addEventListener("touchend", onTouchEnd, { passive: true });
+    stage.addEventListener("touchcancel", onTouchEnd, { passive: true });
     still.addEventListener("change", onMedia);
     fine.addEventListener("change", onMedia);
 
@@ -971,6 +1002,10 @@ export function WordsCanvas() {
       window.removeEventListener(PROGRESS_EVENT, onProgress);
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerleave", onLeave);
+      stage.removeEventListener("touchstart", onTouch);
+      stage.removeEventListener("touchmove", onTouch);
+      stage.removeEventListener("touchend", onTouchEnd);
+      stage.removeEventListener("touchcancel", onTouchEnd);
       still.removeEventListener("change", onMedia);
       fine.removeEventListener("change", onMedia);
       delete stage.dataset.words;

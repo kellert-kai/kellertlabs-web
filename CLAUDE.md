@@ -81,6 +81,15 @@ the seams read as a plaid over the type (fixed 2026-09-10). Do not go back to th
 that is what made the two S's of OBSESSION different shapes. The red strike is
 cells on the same grid, so it pixelates and scatters with the word.
 
+**Since 2026-12-09 (Kai) the h1 never paints when script is on**: the solid
+words then a cut to the dots read as a glitch on a phone, so the cells fade in
+once drawn and the h1 shows only without script or if the canvas has not
+arrived after 3s (`@media (scripting: enabled)` in globals.css). The h1 is
+still in the document and the accessibility tree, but it is no longer the
+LCP element. **A finger drags the cells too** (words and the KELLERT
+wordmark): passive touch events, since pointer events cancel once a drag
+becomes a scroll.
+
 On scroll, MOTIVATION and DISCIPLINE scatter and fade, OBSESSION zooms until
 its MIDDLE letter, the middle S, fills the screen white, and the palette
 follows. A pointer crossing the words scatters them too, on the

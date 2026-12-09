@@ -972,6 +972,29 @@ html {
      document, they simply stop painting under the cells that replaced them. */
   visibility: hidden;
 }
+/* NO SWAP ON LOAD (Kai, 2026-12-09: "a glitch at the start"). The solid h1
+   and the dot cells differ in weight, spacing and the red strikes, so
+   showing one and then cutting to the other read as a glitch on a phone,
+   where the canvas lands about a second after first paint. With script on,
+   the h1 never paints: the cells fade in over 280ms once they are drawn.
+   Without script (`scripting: none`) the h1 shows as before, and if the
+   canvas has not arrived after 3s the h1 fades in anyway, so the words can
+   never be lost. The h1 stays in the document and the accessibility tree
+   throughout; the cost is that it is no longer the LCP element. */
+@media (scripting: enabled) {
+  .words:not([data-words="ready"]) h1 {
+    opacity: 0;
+    animation: words-fallback 300ms ease 3s forwards;
+  }
+  .words-canvas {
+    opacity: 0;
+    transition: opacity 280ms var(--ease-out);
+  }
+  .words[data-words="ready"] .words-canvas {
+    opacity: 1;
+  }
+}
+@keyframes words-fallback { to { opacity: 1; } }
 
 /* ============================================================================
    THE CLOSING WORDMARK (components/wordmark.tsx).
