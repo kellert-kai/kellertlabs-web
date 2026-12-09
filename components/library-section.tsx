@@ -167,7 +167,7 @@ export function Library() {
   return (
     <section
       id="library"
-      className={`section-step-rest ${SHELL}`}
+      className={`section-step ${SHELL}`}
       aria-labelledby="library-title"
     >
       <LedgerRule index="Library" fact={`${LIBRARY.length} books`} />

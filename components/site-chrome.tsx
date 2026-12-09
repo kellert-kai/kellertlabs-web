@@ -157,7 +157,13 @@ export function SiteFooter() {
               heading="Products"
               links={PRODUCTS.map((p) => ({ ...p, external: true }))}
             />
-            <FooterColumn heading="Company" links={[{ href: "/brand", label: "Brand kit" }]} />
+            <FooterColumn
+              heading="Company"
+              links={[
+                { href: "/brand", label: "Brand kit" },
+                { href: "/story", label: "Story" },
+              ]}
+            />
           </div>
 
           <FooterColumn

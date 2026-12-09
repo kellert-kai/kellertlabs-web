@@ -104,6 +104,21 @@ token remap on `html` is unlayered on purpose so it beats Tailwind's
 `@layer theme`. Reduced motion: static cells, graphite page, no paints.
 Details in `DESIGN.md`, Motion.
 
+## Products (added 2026-12-09)
+
+Straight after the three words (Kai): `components/products-section.tsx`, data
+`PRODUCTS` in `lib/site.ts`, worded only from each product's live site. Two
+black plates linking out (new tab), each with a drawing (DARCE: a tracked
+pose in a viewfinder with a scan; Ekho: a waveform with echo rings) that
+moves only on hover/focus, or on touch while on screen
+(`components/products-live.tsx`). Without reduced motion it rides up over
+the white tail of the pinned stage (`margin-top: -50svh`) and pins the white
+page's palette, so there is no blank white screen after the zoom.
+
+`/story` (Kai, linked under Company in the footer) holds only facts already on
+the record until Kai writes the story; never write it for them. Footer links
+show their arrow and slide on press on touch screens, held 350ms after lift.
+
 ## The Library (added 2026-09-19)
 
 Between the three words and the KELLERT wordmark, on the white page: thirteen

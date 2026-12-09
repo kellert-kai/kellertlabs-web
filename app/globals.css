@@ -443,6 +443,38 @@ body {
   }
 }
 
+/* TAP FEEDBACK (Kai, 2026-12-09: "a small feedback loop of what the user
+   pressed"). A touch screen has no hover, so the arrow and the slide show
+   on press, and hold for a beat after the finger lifts before easing back,
+   so a quick tap is still seen. */
+@media (hover: none) {
+  .type-footer-link,
+  .type-footer-link > span,
+  .type-footer-link::before {
+    transition-delay: 350ms;
+  }
+  .type-footer-link:active,
+  .type-footer-link:active > span,
+  .type-footer-link:active::before {
+    transition-delay: 0ms;
+  }
+  .type-footer-link:active {
+    color: var(--color-chalk);
+  }
+  .type-footer-link:active > span {
+    transform: translateX(1.15em);
+  }
+  .type-footer-link:active::before {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  .type-footer-link:active > span {
+    transform: translateX(1.4em);
+  }
+}
+
 /* The footer email: a plain link, no arrow and no slide (Kai, 2026-12-06),
    so it never pushes into the social icons beside it. */
 .type-footer-link.no-arrow::before {
@@ -995,6 +1027,288 @@ html {
   }
 }
 @keyframes words-fallback { to { opacity: 1; } }
+
+/* ============================================================================
+   PRODUCTS (components/products-section.tsx). 2026-12-09, Kai.
+
+   Straight after the three words, on the white page. It rides up over the
+   last stretch of the pinned stage (the screen is already solid white from
+   p = 0.9), which is what used to read as a blank page under the top bar.
+   Each plate pins its own black palette, like the footer, so the scroll fade
+   never reaches it.
+   ========================================================================== */
+.products {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(96px, 12vh, 160px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .products {
+    /* The screen is solid white from p = 0.75 (lib/timeline.ts), so the
+       section rides up over the pinned stage from about p = 0.81 instead of
+       leaving half a screen of blank page. It pins the white page's palette
+       and paints its own white, because the page underneath is still
+       fading from graphite until p = 0.9. */
+    margin-top: -50svh;
+    padding-top: clamp(48px, 8vh, 96px);
+    background: #f2f4f5;
+    --color-chalk: #08090a;
+    --color-chalk-2: #3a3f44;
+    --color-chalk-3: #5c636a;
+    --color-line: #d3d7da;
+    --color-line-lit: #c1c6ca;
+  }
+}
+.products-grid {
+  display: grid;
+  gap: clamp(12px, 1.6vw, 24px);
+}
+@media (min-width: 48rem) {
+  .products-grid { grid-template-columns: 1fr 1fr; }
+}
+.product {
+  --ink: #f5f5f5;
+  --ink-2: #a8aeb3;
+  --ink-3: #7b8288;
+  --rule: #26292c;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: clamp(460px, 62vh, 640px);
+  padding: clamp(20px, 2.4vw, 32px);
+  background: #0a0a0a;
+  color: var(--ink);
+  outline: 1px solid transparent;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 400ms var(--ease-out), outline-color 250ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+/* A faint grid under each drawing, the brand kit's construction paper. */
+.product::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 42%, #000 30%, transparent 75%);
+}
+.product:hover,
+.product:focus-visible {
+  outline-color: rgb(255 255 255 / 0.18);
+}
+.product:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 3px;
+}
+.product:active {
+  transform: scale(0.985);
+}
+.product-top,
+.product-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-ledger);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.product-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+.product-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: product-blink 2.4s ease-in-out infinite;
+}
+.product-ekho .product-status::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-2);
+  animation: none;
+}
+@keyframes product-blink { 50% { opacity: 0.25; } }
+.product-motif {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding-block: clamp(12px, 3vh, 32px);
+}
+.motif {
+  width: min(100%, 360px);
+  height: auto;
+  overflow: visible;
+}
+.product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.product-name {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  font-variation-settings: "wght" 700, "wdth" 112;
+  color: var(--ink);
+}
+.product-line {
+  margin-top: 10px;
+  font-family: var(--font-sans);
+  font-size: clamp(1.125rem, 1.4vw, 1.375rem);
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--ink);
+}
+.product-sub {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.product-foot {
+  margin-top: clamp(20px, 3vh, 32px);
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+.product-arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out), transform 400ms var(--ease-out);
+}
+.product:hover .product-arrow,
+.product:focus-visible .product-arrow {
+  background: var(--ink);
+  color: #0a0a0a;
+  transform: translate(2px, -2px);
+}
+
+/* The drawings. Paused until a plate is pointed at (or on screen, on touch). */
+.motif * {
+  animation-play-state: paused;
+}
+.product:hover .motif *,
+.product:focus-visible .motif *,
+.product[data-live="true"] .motif * {
+  animation-play-state: running;
+}
+.mf-frame {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+.mf-bones line {
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.mf-joints circle {
+  fill: #0a0a0a;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mf-joint 2.4s var(--ease-out) var(--d) infinite;
+}
+.mf-joints circle:first-child {
+  fill: none;
+}
+@keyframes mf-joint {
+  0%, 8% { transform: scale(1.7); fill: var(--ink); }
+  30%, 100% { transform: none; fill: #0a0a0a; }
+}
+.mf-scan {
+  opacity: 0;
+  transition: opacity 200ms ease;
+  animation: mf-scan 2.4s linear infinite;
+}
+.product:hover .mf-scan,
+.product:focus-visible .mf-scan,
+.product[data-live="true"] .mf-scan {
+  opacity: 1;
+}
+.mf-scan rect {
+  fill: var(--ink);
+  opacity: 0.8;
+}
+.mf-scan .mf-scan-glow {
+  fill: var(--ink);
+  opacity: 0.06;
+}
+@keyframes mf-scan {
+  from { transform: translateY(0); }
+  to { transform: translateY(140px); }
+}
+.mf-rings circle {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  transform-box: view-box;
+  transform-origin: 100px 80px;
+  animation: mf-ring 3.2s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * -0.8s);
+}
+@keyframes mf-ring {
+  from { transform: scale(0.22); opacity: 0.9; }
+  to { transform: scale(1); opacity: 0; }
+}
+.mf-bars rect {
+  fill: var(--ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mf-bar 1.1s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+@keyframes mf-bar {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product,
+  .product-arrow { transition: none; }
+  .product:active { transform: none; }
+  .motif *,
+  .product-status::before { animation: none !important; }
+  .mf-scan { display: none; }
+}
+
+/* The story page's record (app/story/page.tsx): a dated list on hairlines. */
+.story-record {
+  border-top: 1px solid var(--color-line);
+}
+.story-record li {
+  display: grid;
+  gap: 8px;
+  padding-block: clamp(20px, 3vh, 32px);
+  border-bottom: 1px solid var(--color-line);
+}
+@media (min-width: 48rem) {
+  .story-record li {
+    grid-template-columns: 12rem 1fr auto;
+    align-items: baseline;
+    gap: 24px;
+  }
+}
 
 /* ============================================================================
    THE CLOSING WORDMARK (components/wordmark.tsx).
