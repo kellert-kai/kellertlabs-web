@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { DownloadLink } from "@/components/download-link";
 import { LogoBuild } from "@/components/logo-build";
 import { SHELL } from "@/lib/site";
 
@@ -23,7 +24,6 @@ const COLOURS = [
 const MARKS = [
   { file: "kl-mark-light.svg", label: "Light", swatch: "bg-[#F5F5F5]" },
   { file: "kl-mark-dark.svg", label: "Dark", swatch: "bg-[#0A0A0A] ring-1 ring-inset ring-white/25" },
-  { file: "kl-mark-grey.svg", label: "Grey", swatch: "bg-[#808080]" },
 ];
 
 function DownloadIcon() {
@@ -63,34 +63,28 @@ export default function BrandKit() {
         <div className="mx-auto mt-8 flex max-w-[64rem] flex-col items-center gap-4">
           <div className="flex w-full items-center gap-6">
             <Rail />
-            <a
+            <DownloadLink
               href={KIT}
-              download
-              className="inline-flex h-13 w-full items-center gap-3 bg-chalk px-6 text-base font-medium text-void transition-opacity hover:opacity-85 sm:w-auto sm:shrink-0"
+              className="inline-flex h-13 w-full items-center justify-between gap-3 bg-chalk px-6 text-base font-medium text-void hover:opacity-90 sm:w-auto sm:min-w-[20rem] sm:shrink-0"
             >
               Download brand kit
-              <span className="text-void/55">ZIP</span>
-              <span className="ml-auto pl-2">
+              <span className="pl-2">
                 <DownloadIcon />
               </span>
-            </a>
+            </DownloadLink>
             <Rail />
           </div>
-          <ul className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:justify-center">
+          <ul className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:justify-center">
             {MARKS.map((m) => (
               <li key={m.file}>
-                <a
+                <DownloadLink
                   href={`/logo/${m.file}`}
-                  download
-                  className="flex h-11 items-center justify-center gap-2.5 border border-white/15 bg-white/[0.03] px-3 text-sm text-chalk transition-colors hover:border-white/30 hover:bg-white/[0.07] sm:px-4"
+                  className="flex h-12 items-center justify-center gap-2.5 border border-white/15 bg-white/[0.03] px-4 text-sm text-chalk hover:border-white/30 hover:bg-white/[0.07]"
                 >
                   <span aria-hidden="true" className={`size-4 shrink-0 ${m.swatch}`} />
-                  <span>
-                    {m.label}
-                    <span className="hidden sm:inline"> mark</span>
-                  </span>
-                  <span className="hidden text-chalk-2 sm:inline">SVG</span>
-                </a>
+                  <span>{m.label} mark</span>
+                  <span className="text-chalk-2">SVG</span>
+                </DownloadLink>
               </li>
             ))}
           </ul>
