@@ -285,7 +285,10 @@ coordinates and follows Kai's Canva construction sheet (design DAHbjI-UZuo,
 page 1: everything a multiple of the gap x). It plays once per page load when
 in view (no Replay button, Kai's call), and pointing at a piece with a mouse
 keeps that piece and its own measurements and fades the rest. CSS keyframes
-in globals.css under THE BRAND KIT; reduced motion shows it finished. Kai cut
+in globals.css under THE BRAND KIT; reduced motion shows it finished. Since
+2026-12-09 the mark builds the "Dominoes, top slides out" way Kai picked in the
+KL logo build artifact: rigid moves only, clip paths hide each piece until it
+leaves the shape it comes out of. Kai cut
 the lockup, rules, spec cards and explanatory lines ("remove all that is not
 necessary"). The ZIP at `public/brand/kellert-labs-brand-kit.zip` is built
 from `../kl-brand-assets` (README, svg, png, icons, favicon, web); rebuild it

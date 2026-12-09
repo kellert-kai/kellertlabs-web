@@ -2159,28 +2159,64 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   fill: #f5f5f5;
 }
 
+/* The build, from 850ms (after the grid, guides and rulers): Kai's pick from
+   the KL logo build artifact, 2026-12-09, "Dominoes" with the top triangle
+   sliding out. Rigid moves only; the clip paths in logo-build.tsx hide each
+   piece until it leaves the shape it comes out of. Easings: in = quad in,
+   out = cubic out, io = quad in-out. */
 @keyframes lb-fade { to { opacity: 1; } }
-@keyframes lb-rise { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
-@keyframes lb-slide-r { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-@keyframes lb-slide-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes lb-stop { 0% { opacity: 0; transform: scale(0.4); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 0.5; transform: none; } }
+@keyframes lb-drop { from { transform: translateY(-122px); } to { transform: none; } }
+@keyframes lb-sink { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(20px); } }
+@keyframes lb-rise { from { opacity: 1; transform: translateY(100px); } to { opacity: 1; transform: none; } }
+@keyframes lb-tip-l { from { opacity: 1; transform: rotate(90deg); } to { opacity: 1; transform: none; } }
+@keyframes lb-tip-r { from { opacity: 1; transform: rotate(-90deg); } to { opacity: 1; transform: none; } }
+@keyframes lb-gap-l { from { transform: translateX(10px); } to { transform: none; } }
+@keyframes lb-gap-r { from { transform: translateX(-10px); } to { transform: none; } }
+@keyframes lb-slide-out { from { opacity: 1; transform: translateX(-55px); } to { opacity: 1; transform: none; } }
+@keyframes lb-stop { from { opacity: 0.5; } to { opacity: 0.5; } }
+
+.lb-drop,
+.lb-slide,
+.logo-build .lb-sink,
+.logo-build .lb-1,
+.logo-build .lb-2,
+.logo-build .lb-3,
+.logo-build .lb-4,
+.logo-build .lb-5 {
+  transform-box: view-box;
+}
+.lb-3 { transform-origin: 75px 100px; }
+.lb-5 { transform-origin: 115px 100px; }
 
 .logo-build[data-play="true"] .lb-grid { animation: lb-fade 700ms var(--ease-out) forwards; }
 .logo-build[data-play="true"] .lb-guide { animation: lb-fade 600ms var(--ease-out) 300ms forwards; }
 .logo-build[data-play="true"] .lb-measure { animation: lb-fade 600ms var(--ease-out) 550ms forwards; }
-.logo-build[data-play="true"] .lb-1 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 850ms forwards; }
-.logo-build[data-play="true"] .lb-2 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1200ms forwards; }
-.logo-build[data-play="true"] .lb-3 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1350ms forwards; }
-.logo-build[data-play="true"] .lb-4 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 1600ms forwards; }
-.logo-build[data-play="true"] .lb-5 { animation: lb-slide-up 600ms cubic-bezier(0.22, 1, 0.36, 1) 1950ms forwards; }
-.logo-build[data-play="true"] .lb-stop { transform-origin: center; animation: lb-stop 800ms cubic-bezier(0.22, 1, 0.36, 1) 2350ms forwards; }
+/* 1. a square drops into the middle, sinks into the baseline, the L pillar rises out of it */
+.logo-build[data-play="true"] .lb-drop-mid { animation: lb-drop 300ms cubic-bezier(0.11, 0, 0.5, 0) 850ms both; }
+.logo-build[data-play="true"] .lb-sink-mid { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1210ms both; }
+.logo-build[data-play="true"] .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1230ms both; }
+/* 2. the bottom triangles tip out of it like dominoes, then slide one gap into place */
+.logo-build[data-play="true"] .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
+.logo-build[data-play="true"] .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
+.logo-build[data-play="true"] .lb-slide-l { animation: lb-gap-l 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
+.logo-build[data-play="true"] .lb-slide-r { animation: lb-gap-r 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
+/* 3. meanwhile the full stop and the K pillar's square drop in together; the K pillar rises */
+.logo-build[data-play="true"] .lb-drop-end { animation: lb-drop 260ms cubic-bezier(0.11, 0, 0.5, 0) 1550ms both; }
+.logo-build[data-play="true"] .lb-stop { animation: lb-stop 1ms linear 1550ms both; }
+.logo-build[data-play="true"] .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1850ms both; }
+.logo-build[data-play="true"] .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1870ms both; }
+/* 4. the K's top triangle slides out from behind its pillar */
+.logo-build[data-play="true"] .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 2090ms both; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo-build .lb-grid,
   .logo-build .lb-guide,
   .logo-build .lb-measure,
-  .logo-build .lb-piece { opacity: 1; animation: none !important; transform: none; }
+  .logo-build .lb-piece,
+  .logo-build .lb-drop,
+  .logo-build .lb-slide { opacity: 1; animation: none !important; transform: none; }
   .logo-build .lb-stop { opacity: 0.5; }
+  .logo-build .lb-sink { display: none; }
   .lb-part { transition: none; }
 }
 
