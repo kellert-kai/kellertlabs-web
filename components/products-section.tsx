@@ -1,155 +1,110 @@
-import { LedgerRule } from "@/components/motion";
-import { ProductsLive } from "@/components/products-live";
 import { PRODUCTS, SHELL } from "@/lib/site";
 
 /**
- * Products, straight after the three words (Kai, 2026-12-09). Two black
- * plates on the white page, each a link out to the product's own site, each
- * with a drawing of what the product does: DARCE, a fighter's pose tracked
- * in a camera frame with a scan passing down it; Ekho, a voice as a
- * waveform with echoes ringing out of it. Achromatic like the rest of the
- * site (the red strike stays the only colour). The drawings move only while a
- * plate is pointed at, or, on a touch screen, while it is on screen
- * (components/products-live.tsx); reduced motion holds them still.
+ * Products, straight after the three words (Kai, 2026-12-09). One heading,
+ * then one tile per product in THAT PRODUCT'S OWN colours with a real
+ * snapshot of it, each tile a link out to the product's site (new tab).
+ * Kai, same day: no subtitle, no ledger rule, "products to products".
+ *
+ * DARCE: the app's red (#B91F00) with two real app screens from darce-web
+ * (public/products/darce-*.avif, 440px AVIF, lazy). Ekho: heyekho.com's
+ * green-black, cream and sage, with the live site drawn in HTML as a
+ * browser window (no image, so it is sharp at every size and costs nothing).
+ * The only motion is the snapshot lifting on hover or press.
  */
-
-/** A boxer's guard, as tracked keypoints, in the 200 x 160 frame. */
-const JOINTS: Record<string, [number, number]> = {
-  head: [100, 30],
-  neck: [100, 45],
-  ls: [86, 51],
-  rs: [115, 52],
-  le: [78, 70],
-  lw: [91, 50],
-  re: [125, 72],
-  rw: [112, 55],
-  lh: [92, 94],
-  rh: [110, 94],
-  lk: [80, 120],
-  rk: [124, 118],
-  la: [70, 146],
-  ra: [134, 145],
-};
-const BONES: [string, string][] = [
-  ["head", "neck"],
-  ["neck", "ls"],
-  ["neck", "rs"],
-  ["ls", "le"],
-  ["le", "lw"],
-  ["rs", "re"],
-  ["re", "rw"],
-  ["ls", "lh"],
-  ["rs", "rh"],
-  ["lh", "rh"],
-  ["lh", "lk"],
-  ["lk", "la"],
-  ["rh", "rk"],
-  ["rk", "ra"],
-];
-
-function DarceMotif() {
-  return (
-    <svg viewBox="0 0 200 160" className="motif motif-darce" aria-hidden="true">
-      {/* The viewfinder: film a round. */}
-      <path className="mf-frame" d="M24 22V10H40M160 10H176V22M176 138V150H160M40 150H24V138" />
-      <g className="mf-bones">
-        {BONES.map(([a, b]) => (
-          <line key={`${a}${b}`} x1={JOINTS[a][0]} y1={JOINTS[a][1]} x2={JOINTS[b][0]} y2={JOINTS[b][1]} />
-        ))}
-      </g>
-      <g className="mf-joints">
-        {Object.entries(JOINTS).map(([k, [x, y]]) => (
-          <circle
-            key={k}
-            cx={x}
-            cy={y}
-            r={k === "head" ? 6 : 2.6}
-            style={{ "--d": `${Math.round(((y - 10) / 140) * 2400)}ms` } as React.CSSProperties}
-          />
-        ))}
-      </g>
-      {/* The scan: get the breakdown. */}
-      <g className="mf-scan">
-        <rect x={24} y={10} width={152} height={1} />
-        <rect className="mf-scan-glow" x={24} y={-14} width={152} height={24} />
-      </g>
-    </svg>
-  );
-}
-
-function EkhoMotif() {
-  const bars = [0.3, 0.55, 0.85, 0.6, 1, 0.7, 0.9, 0.5, 0.35];
-  return (
-    <svg viewBox="0 0 200 160" className="motif motif-ekho" aria-hidden="true">
-      <g className="mf-rings">
-        {[0, 1, 2, 3].map((i) => (
-          <circle key={i} cx={100} cy={80} r={70} style={{ "--i": i } as React.CSSProperties} />
-        ))}
-      </g>
-      <g className="mf-bars">
-        {bars.map((h, i) => (
-          <rect
-            key={i}
-            x={100 - 4 * 9 + i * 8 + 1.5}
-            y={80 - 22 * h}
-            width={4}
-            height={44 * h}
-            rx={2}
-            style={{ "--i": i } as React.CSSProperties}
-          />
-        ))}
-      </g>
-    </svg>
-  );
-}
 
 function Arrow() {
   return (
-    <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="square">
+    <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="square">
       <path d="M5 11 11 5M6 5h5v5" />
     </svg>
+  );
+}
+
+function DarceShot() {
+  return (
+    <span className="pshot pshot-darce" aria-hidden="true">
+      <span className="phone phone-back">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/products/darce-train.avif" alt="" width={440} height={956} loading="lazy" decoding="async" />
+      </span>
+      <span className="phone phone-front">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/products/darce-home.avif" alt="" width={440} height={956} loading="lazy" decoding="async" />
+      </span>
+    </span>
+  );
+}
+
+function EkhoShot() {
+  return (
+    <span className="pshot pshot-ekho" aria-hidden="true">
+      <span className="browser">
+        <span className="browser-bar">
+          <span className="browser-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="browser-url">heyekho.com</span>
+        </span>
+        <span className="browser-page">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ekho-mark" src="/products/ekho-wordmark.svg" alt="" width={1950} height={700} loading="lazy" decoding="async" />
+          <span className="ekho-card">
+            <span className="ekho-h">
+              Speak freely. <em>Ekho</em> keeps up.
+            </span>
+            <span className="ekho-s">Something new is on the way.</span>
+          </span>
+        </span>
+      </span>
+    </span>
   );
 }
 
 export function Products() {
   return (
     <section id="products" className={`products ${SHELL}`} aria-labelledby="products-title">
-      <LedgerRule index="Products" fact={`${PRODUCTS.length} products`} />
-      <h2 id="products-title" className="type-display-3 text-chalk mt-[clamp(40px,6vh,72px)]">
+      <h2 id="products-title" className="type-display-3 text-chalk">
         Products
       </h2>
-      <p className="type-body mt-4">What the studio makes.</p>
-      <ul className="products-grid mt-[clamp(40px,7vh,80px)]">
-        {PRODUCTS.map((p, i) => (
+      <ul className="products-grid">
+        {PRODUCTS.map((p) => (
           <li key={p.slug}>
             <a
               href={p.href}
               target="_blank"
               rel="noopener"
               className={`product product-${p.slug}`}
-              aria-label={`${p.name}, ${p.line} Visit ${p.host} (opens in a new tab)`}
+              aria-label={`${p.name}. ${p.line} ${p.status}. Visit ${p.host} (opens in a new tab)`}
             >
-              <span className="product-top">
-                <span className="product-index">{String(i + 1).padStart(2, "0")}</span>
+              <span className="product-head">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="product-logo"
+                  src={p.logo.src}
+                  alt=""
+                  width={p.logo.w}
+                  height={p.logo.h}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <span className="product-status">{p.status}</span>
               </span>
-              <span className="product-motif">{p.slug === "darce" ? <DarceMotif /> : <EkhoMotif />}</span>
-              <span className="product-body">
-                <span className={`product-name product-name-${p.slug}`}>{p.name}</span>
+              <span className="product-copy">
                 <span className="product-line">{p.line}</span>
-                <span className="product-sub">{p.sub}</span>
-              </span>
-              <span className="product-foot">
-                <span>{p.host}</span>
-                <span className="product-arrow">
+                {p.sub ? <span className="product-sub">{p.sub}</span> : null}
+                <span className="product-cta">
+                  {p.host}
                   <Arrow />
                 </span>
               </span>
+              {p.slug === "darce" ? <DarceShot /> : <EkhoShot />}
             </a>
           </li>
         ))}
       </ul>
-      <ProductsLive />
     </section>
   );
 }

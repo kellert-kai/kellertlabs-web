@@ -107,11 +107,16 @@ Details in `DESIGN.md`, Motion.
 ## Products (added 2026-12-09)
 
 Straight after the three words (Kai): `components/products-section.tsx`, data
-`PRODUCTS` in `lib/site.ts`, worded only from each product's live site. Two
-black plates linking out (new tab), each with a drawing (DARCE: a tracked
-pose in a viewfinder with a scan; Ekho: a waveform with echo rings) that
-moves only on hover/focus, or on touch while on screen
-(`components/products-live.tsx`). Without reduced motion it rides up over
+`PRODUCTS` in `lib/site.ts`, worded only from each product's live site. Just
+the heading "Products" (no subtitle, no ledger rule, Kai), then one rounded
+tile per product IN THAT PRODUCT'S OWN COLOURS, linking out (new tab): DARCE
+in its red #B91F00 with two real app screens from darce-web
+(`public/products/darce-*.avif`, 440px AVIF, lazy, about 33 KB), Ekho in
+heyekho.com's #0E0F0C, cream #F4EEDC and sage #7FC29B with the live site
+drawn in HTML as a browser window. Logos are each product's own files in
+`public/products/`. The only motion is the snapshot lifting on hover or
+press. Product colours are the recorded exception to the one-colour rule
+(DESIGN.md, Colour). Without reduced motion the section rides up over
 the white tail of the pinned stage (`margin-top: -50svh`) and pins the white
 page's palette, so there is no blank white screen after the zoom.
 

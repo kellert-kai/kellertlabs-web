@@ -63,15 +63,18 @@ export const PRODUCTS = [
     line: "The app for martial artists.",
     sub: "Film a round. Get the breakdown.",
     status: "Private beta",
+    logo: { src: "/products/darce-logo.svg", w: 244, h: 64 },
   },
   {
     slug: "ekho",
     name: "Ekho",
     href: "https://heyekho.com",
     host: "heyekho.com",
-    line: "Speak freely. Ekho keeps up.",
-    sub: "Something new is on the way.",
+    // The site's own headline is in the snapshot, so the tile does not say it twice.
+    line: "Something new is on the way.",
+    sub: "",
     status: "Coming soon",
+    logo: { src: "/products/ekho-wordmark.svg", w: 1950, h: 700 },
   },
 ] as const;
 
