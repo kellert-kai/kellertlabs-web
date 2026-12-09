@@ -81,6 +81,15 @@ the seams read as a plaid over the type (fixed 2026-09-10). Do not go back to th
 that is what made the two S's of OBSESSION different shapes. The red strike is
 cells on the same grid, so it pixelates and scatters with the word.
 
+**Since 2026-12-09 (Kai) the h1 never paints when script is on**: the solid
+words then a cut to the dots read as a glitch on a phone, so the cells fade in
+once drawn and the h1 shows only without script or if the canvas has not
+arrived after 3s (`@media (scripting: enabled)` in globals.css). The h1 is
+still in the document and the accessibility tree, but it is no longer the
+LCP element. **A finger drags the cells too** (words and the KELLERT
+wordmark): passive touch events, since pointer events cancel once a drag
+becomes a scroll.
+
 On scroll, MOTIVATION and DISCIPLINE scatter and fade, OBSESSION zooms until
 its MIDDLE letter, the middle S, fills the screen white, and the palette
 follows. A pointer crossing the words scatters them too, on the
@@ -94,6 +103,26 @@ wordmark (`components/wordmark*.tsx`, restored
 token remap on `html` is unlayered on purpose so it beats Tailwind's
 `@layer theme`. Reduced motion: static cells, graphite page, no paints.
 Details in `DESIGN.md`, Motion.
+
+## Products (added 2026-12-09)
+
+Straight after the three words (Kai): `components/products-section.tsx`, data
+`PRODUCTS` in `lib/site.ts`, worded only from each product's live site. Just
+the heading "Products" (no subtitle, no ledger rule, Kai), then one rounded
+tile per product IN THAT PRODUCT'S OWN COLOURS, linking out (new tab): DARCE
+in its red #B91F00 with two real app screens from darce-web
+(`public/products/darce-*.avif`, 440px AVIF, lazy, about 33 KB), Ekho in
+heyekho.com's #0E0F0C, cream #F4EEDC and sage #7FC29B with the live site
+drawn in HTML as a browser window. Logos are each product's own files in
+`public/products/`. The only motion is the snapshot lifting on hover or
+press. Product colours are the recorded exception to the one-colour rule
+(DESIGN.md, Colour). Without reduced motion the section rides up over
+the white tail of the pinned stage (`margin-top: -50svh`) and pins the white
+page's palette, so there is no blank white screen after the zoom.
+
+`/story` (Kai, linked under Company in the footer) holds only facts already on
+the record until Kai writes the story; never write it for them. Footer links
+show their arrow and slide on press on touch screens, held 350ms after lift.
 
 ## The Library (added 2026-09-19)
 
@@ -264,6 +293,15 @@ unless Kai wants the words card back. The old icon and the old card are in
 `old-logos/` with rollback steps. The closing dot-matrix KELLERT wordmark
 section was left in place as page art.
 
+## Dot titles (added 2026-12-09)
+
+Kai: every section title in the KELLERT dot style. `components/dot-title.tsx`
+keeps the real heading in the document and lays the wordmark's own renderer
+(`components/wordmark-canvas.tsx`, `title` prop) over it, sized by
+`--dot-cap` and flush left; a pointer or finger scatters it like the
+wordmark. Masks are baked in `lib/titles.ts` (Products, The Library, Story)
+from `.type-display-1`; a new title needs a new bake, never an edit.
+
 ## The footer (rebuilt 2026-12-06)
 
 Kai's call: the footer copies darce.app's layout. A black band on every page
@@ -271,13 +309,16 @@ Kai's call: the footer copies darce.app's layout. A black band on every page
 never reaches it; the mark is always the light file via `KlMark fixed="light"`),
 with the KL mark and wordmark, the descriptor, the email beside Instagram and
 Facebook icons, and the company line (© year, ABN, Sunshine Coast) on the left,
-then Products (darce in lower case, Ekho), Company (Brand kit) and Legal columns, four like darce.app. This replaces the old rules of no
+then Products (darce in lower case, Ekho), Company (Brand kit) and Legal columns, four like darce.app.
+**Inverted to white on the black pages** (Kai, 2026-12-09): every page but
+home, and home under reduced motion; black only under home's white tail. The
+mark swaps between its light and dark files (`.foot-mark-*`). This replaces the old rules of no
 social row and a mono identity line. The Record ledger rule above it is gone.
 
 ## The Brand kit page (added 2026-12-06)
 
 `/brand` (Kai's call), laid out like darce.app's press page since 2026-12-06:
-a centred heading, the KL construction drawing across nearly the full width,
+no visible heading since 2026-12-09 (Kai; the h1 is `sr-only`), the KL construction drawing across nearly the full width,
 light on the page's black (no white panel), and the downloads straight under
 it (the ZIP between two dimension rails, then Light, Dark and Grey mark SVGs),
 then the colours. `components/logo-build.tsx` uses the official SVG's own
@@ -285,7 +326,10 @@ coordinates and follows Kai's Canva construction sheet (design DAHbjI-UZuo,
 page 1: everything a multiple of the gap x). It plays once per page load when
 in view (no Replay button, Kai's call), and pointing at a piece with a mouse
 keeps that piece and its own measurements and fades the rest. CSS keyframes
-in globals.css under THE BRAND KIT; reduced motion shows it finished. Kai cut
+in globals.css under THE BRAND KIT; reduced motion shows it finished. Since
+2026-12-09 the mark builds the "Dominoes, top slides out" way Kai picked in the
+KL logo build artifact: rigid moves only, clip paths hide each piece until it
+leaves the shape it comes out of. Kai cut
 the lockup, rules, spec cards and explanatory lines ("remove all that is not
 necessary"). The ZIP at `public/brand/kellert-labs-brand-kit.zip` is built
 from `../kl-brand-assets` (README, svg, png, icons, favicon, web); rebuild it

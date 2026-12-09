@@ -19,14 +19,16 @@ export function KlMark({
   className?: string;
   /** True when the name is already written beside it, so it is not read twice. */
   decorative?: boolean;
-  /** "light" always shows the light mark, for surfaces that stay dark (the footer). */
-  fixed?: "light";
+  /** "light" always shows the light mark, for surfaces that stay dark (the
+   *  footer); "dark" always shows the dark mark, for surfaces that stay light
+   *  (the top bar, white since 2026-12-08). */
+  fixed?: "light" | "dark";
 }) {
-  if (fixed === "light") {
+  if (fixed) {
     return (
       <span className={`kl-mark ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo/kl-mark-light.svg" alt={decorative ? "" : "Kellert Labs"} width={190} height={100} />
+        <img src={`/logo/kl-mark-${fixed}.svg`} alt={decorative ? "" : "Kellert Labs"} width={190} height={100} />
       </span>
     );
   }

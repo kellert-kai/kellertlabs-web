@@ -443,6 +443,38 @@ body {
   }
 }
 
+/* TAP FEEDBACK (Kai, 2026-12-09: "a small feedback loop of what the user
+   pressed"). A touch screen has no hover, so the arrow and the slide show
+   on press, and hold for a beat after the finger lifts before easing back,
+   so a quick tap is still seen. */
+@media (hover: none) {
+  .type-footer-link,
+  .type-footer-link > span,
+  .type-footer-link::before {
+    transition-delay: 350ms;
+  }
+  .type-footer-link:active,
+  .type-footer-link:active > span,
+  .type-footer-link:active::before {
+    transition-delay: 0ms;
+  }
+  .type-footer-link:active {
+    color: var(--color-chalk);
+  }
+  .type-footer-link:active > span {
+    transform: translateX(1.15em);
+  }
+  .type-footer-link:active::before {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  .type-footer-link:active > span {
+    transform: translateX(1.4em);
+  }
+}
+
 /* The footer email: a plain link, no arrow and no slide (Kai, 2026-12-06),
    so it never pushes into the social icons beside it. */
 .type-footer-link.no-arrow::before {
@@ -627,6 +659,116 @@ a {
    pill with chalk type reading straight through to the headline behind it. */
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .glass {
+    background: color-mix(in srgb, var(--color-void) 94%, transparent);
+  }
+}
+
+/* ============================================================================
+   LIQUID GLASS (the top bar). 2026-12-08, Kai's call.
+
+   Kai picked option 4, "Apple clear glass", from the options page
+   (claude.ai artifact "Glass bar options"), square, with a stronger rim.
+   Built on Shu Ding's liquid-glass (github.com/shuding/liquid-glass, MIT):
+   components/liquid-lens.tsx bends a band along each edge, with a faint
+   colour split, wherever the browser can (Chromium, `data-lens="on"`).
+   - Clear: a light blur and an 8% tint, white on the white sections and
+     black on the black ones (--bg: 0 black, 1 white).
+   - The rim: a 1.5px border of light, brightest top left with a glint
+     bottom right, plus a top highlight; on white a fine dark hairline
+     carries the edge, since white light vanishes there.
+   - No drop shadow (Kai: "weird shading").
+   - Where the lens is off (Safari, Firefox, every iPhone browser) a firmer
+     frost stands in so the name stays readable.
+   Square corners: Kai, 2026-12-06. Layered on .glass, which keeps the
+   no-backdrop fallback.
+   ========================================================================== */
+.liquid-glass {
+  --lg-dark: calc(1 - var(--bg, 0));
+  --lg-light: var(--bg, 0);
+  /* The light that runs round the edge: white on the black sections, ink
+     on the white ones, so it always reads against the page. */
+  --lg-run: color-mix(in srgb, #ffffff calc(100% * var(--lg-dark)), #0a0a0a);
+  position: relative;
+  /* The same clear glass on every background, black sections included
+     (Kai, 2026-12-09: "the same exact glass effect"). The mark and the name
+     follow the page instead: chalk on black, ink on white. */
+  background: rgb(255 255 255 / 0.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+  /* No fixed outline (Kai, 2026-12-09: "just make the line there in the
+     light section"): the only line on the edge is the running light. */
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.liquid-glass[data-lens="on"] {
+  background: rgb(255 255 255 / 0.1);
+  backdrop-filter: url(#kl-lens) blur(1.5px) saturate(1.5);
+}
+/* The running light (Kai, 2026-12-08: "a slight light animation running
+   around the outside"). A 2px ring just outside the bar, transparent but for
+   one soft bright head that circles it every 7 seconds. Off under reduced
+   motion. A recorded exception to DESIGN.md's ban on decoration that moves
+   while the reader reads, at Kai's request. */
+@property --lg-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  /* On the rim itself, the same 1.5px ring as ::before, so the light runs
+     along the bar's own outline rather than a line outside it (Kai,
+     2026-12-09). plus-lighter makes it brighten the rim it passes over. */
+  inset: 0;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--lg-angle),
+    transparent 0deg,
+    transparent 250deg,
+    color-mix(in srgb, var(--lg-run) 35%, transparent) 310deg,
+    var(--lg-run) 350deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: lg-run 7s linear infinite;
+}
+@keyframes lg-run {
+  to { --lg-angle: 360deg; }
+}
+/* The rim of light. Off since 2026-12-09 (Kai): the running light is the
+   only line, so it is kept here only for a rollback. */
+.liquid-glass::before {
+  display: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / calc(0.95 - 0.15 * var(--lg-light))) 0%,
+    rgb(255 255 255 / 0.3) 22%,
+    rgb(255 255 255 / 0.06) 50%,
+    rgb(255 255 255 / 0.18) 78%,
+    rgb(255 255 255 / calc(0.75 - 0.1 * var(--lg-light))) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.liquid-glass:has(a:active) {
+  transform: scale(0.995);
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass { transition: none; }
+  .liquid-glass::after { animation: none; display: none; }
+  .liquid-glass:has(a:active) { transform: none; }
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .liquid-glass {
     background: color-mix(in srgb, var(--color-void) 94%, transparent);
   }
 }
@@ -862,6 +1004,332 @@ html {
      document, they simply stop painting under the cells that replaced them. */
   visibility: hidden;
 }
+/* NO SWAP ON LOAD (Kai, 2026-12-09: "a glitch at the start"). The solid h1
+   and the dot cells differ in weight, spacing and the red strikes, so
+   showing one and then cutting to the other read as a glitch on a phone,
+   where the canvas lands about a second after first paint. With script on,
+   the h1 never paints: the cells fade in over 280ms once they are drawn.
+   Without script (`scripting: none`) the h1 shows as before, and if the
+   canvas has not arrived after 3s the h1 fades in anyway, so the words can
+   never be lost. The h1 stays in the document and the accessibility tree
+   throughout; the cost is that it is no longer the LCP element. */
+@media (scripting: enabled) {
+  .words:not([data-words="ready"]) h1 {
+    opacity: 0;
+    animation: words-fallback 300ms ease 3s forwards;
+  }
+  .words-canvas {
+    opacity: 0;
+    transition: opacity 280ms var(--ease-out);
+  }
+  .words[data-words="ready"] .words-canvas {
+    opacity: 1;
+  }
+}
+@keyframes words-fallback { to { opacity: 1; } }
+
+/* ============================================================================
+   PRODUCTS (components/products-section.tsx). 2026-12-09, Kai.
+
+   Straight after the three words, on the white page. It rides up over the
+   last stretch of the pinned stage (the screen is already solid white from
+   p = 0.9), which is what used to read as a blank page under the top bar.
+   Each tile carries its product's own colours (hex, never tokens), so the
+   scroll fade never reaches it.
+   ========================================================================== */
+.products {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(96px, 12vh, 160px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .products {
+    /* The screen is solid white from p = 0.75 (lib/timeline.ts), so the
+       section rides up over the pinned stage from about p = 0.81 instead of
+       leaving half a screen of blank page. It pins the white page's palette
+       and paints its own white, because the page underneath is still
+       fading from graphite until p = 0.9. */
+    margin-top: -50svh;
+    padding-top: clamp(48px, 8vh, 96px);
+    background: #f2f4f5;
+    --color-chalk: #08090a;
+    --color-chalk-2: #3a3f44;
+    --color-chalk-3: #5c636a;
+    --color-line: #d3d7da;
+    --color-line-lit: #c1c6ca;
+  }
+}
+.products-grid {
+  display: grid;
+  gap: clamp(12px, 1.4vw, 20px);
+  margin-top: clamp(32px, 5vh, 56px);
+}
+@media (min-width: 48rem) {
+  .products-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* A tile: the product's own colours, its logo, two lines, a link, and a
+   snapshot rising out of the bottom edge. Every colour here is the
+   product's, recorded in DESIGN.md, Colour (Kai, 2026-12-09). */
+.product {
+  --ink: #f3efe6;
+  --ink-2: rgb(243 239 230 / 0.72);
+  --hair: rgb(243 239 230 / 0.28);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(24px, 3vw, 44px) clamp(24px, 3vw, 44px) 0;
+  border-radius: clamp(20px, 2vw, 28px);
+  color: var(--ink);
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
+  transition: transform 500ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.product-darce {
+  background:
+    radial-gradient(90% 70% at 50% 108%, rgb(255 120 80 / 0.35), transparent 70%),
+    linear-gradient(180deg, #b91f00 0%, #9c1a00 100%);
+}
+.product-ekho {
+  --ink: #f4eedc;
+  --ink-2: #a9a595;
+  --hair: rgb(244 238 220 / 0.22);
+  background:
+    radial-gradient(80% 60% at 50% 112%, rgb(127 194 155 / 0.28), transparent 72%),
+    #0e0f0c;
+}
+.product:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 4px;
+}
+.product:active {
+  transform: scale(0.99);
+}
+.product-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.product-logo {
+  display: block;
+  height: clamp(28px, 2.6vw, 36px);
+  width: auto;
+}
+.product-status {
+  padding: 6px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.product-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 0 auto;
+  margin-top: clamp(28px, 4vh, 48px);
+}
+.product-line {
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.3vw, 2.125rem);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.product-ekho .product-line {
+  font-family: "EB Garamond", Garamond, "Iowan Old Style", Georgia, "Noto Serif", serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-size: clamp(1.75rem, 2.7vw, 2.5rem);
+  line-height: 1.05;
+}
+.product-sub {
+  margin-top: 10px;
+  font-family: var(--font-sans);
+  font-size: clamp(0.95rem, 1.1vw, 1.0625rem);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.product-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(18px, 2.4vh, 26px);
+  padding: 10px 16px 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #0e0c0a;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  transition: transform 400ms var(--ease-out);
+}
+.product-ekho .product-cta { color: #0e0f0c; }
+.product-cta svg { transition: transform 400ms var(--ease-out); }
+
+/* The snapshot: rises out of the bottom edge, cropped by the tile. */
+.pshot {
+  position: relative;
+  display: block;
+  height: clamp(300px, 30vw, 420px);
+  margin-top: clamp(32px, 5vh, 56px);
+  pointer-events: none;
+}
+.phone {
+  position: absolute;
+  top: 0;
+  width: clamp(150px, 14vw, 205px);
+  aspect-ratio: 440 / 956;
+  padding: 5px;
+  border-radius: clamp(26px, 2.4vw, 34px);
+  background: #0e0c0a;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08) inset,
+    0 30px 60px -20px rgb(0 0 0 / 0.55),
+    0 12px 24px -12px rgb(0 0 0 / 0.4);
+  transition: transform 600ms var(--ease-out);
+}
+.phone img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(clamp(26px, 2.4vw, 34px) - 5px);
+}
+.phone-front { left: 50%; translate: -18% 0; z-index: 1; }
+.phone-back  { left: 50%; translate: -86% 48px; opacity: 0.96; }
+
+.browser {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(100%, 460px);
+  translate: -50% 0;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  background: #0e0f0c;
+  box-shadow:
+    0 0 0 1px rgb(244 238 220 / 0.12),
+    0 30px 60px -20px rgb(0 0 0 / 0.7);
+  transition: transform 600ms var(--ease-out);
+}
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #1a1c17;
+  border-bottom: 1px solid rgb(244 238 220 / 0.08);
+}
+.browser-dots { display: flex; gap: 6px; }
+.browser-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(244 238 220 / 0.18);
+}
+.browser-url {
+  flex: 1;
+  max-width: 220px;
+  margin-inline: auto;
+  translate: -24px 0;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgb(244 238 220 / 0.07);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1;
+  color: #a9a595;
+  text-align: center;
+}
+.browser-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(18px, 2vw, 26px);
+  height: 420px;
+  padding: clamp(18px, 2vw, 24px) clamp(16px, 2vw, 24px) 0;
+}
+.ekho-mark {
+  width: 56px;
+  height: auto;
+}
+.ekho-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 20px;
+  border-radius: 18px;
+  background: #7fc29b;
+  color: #0e0f0c;
+  text-align: center;
+}
+.ekho-h {
+  font-family: "EB Garamond", Garamond, "Iowan Old Style", Georgia, "Noto Serif", serif;
+  font-size: clamp(1.4rem, 2.3vw, 2rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ekho-h em { color: #1f4d38; }
+.ekho-s {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #0e0f0c;
+}
+
+@media (hover: hover) {
+  .product:hover .phone-front,
+  .product:hover .browser { transform: translateY(-14px); }
+  .product:hover .phone-back { transform: translateY(-6px); }
+  .product:hover .product-cta svg { transform: translate(2px, -2px); }
+}
+.product:focus-visible .phone-front,
+.product:focus-visible .browser { transform: translateY(-14px); }
+.product:active .phone-front,
+.product:active .browser { transform: translateY(-8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .product,
+  .phone,
+  .browser,
+  .product-cta svg { transition: none; }
+  .product:active { transform: none; }
+}
+
+/* The story page's record (app/story/page.tsx): a dated list on hairlines. */
+.story-record {
+  border-top: 1px solid var(--color-line);
+}
+.story-record li {
+  display: grid;
+  gap: 8px;
+  padding-block: clamp(20px, 3vh, 32px);
+  border-bottom: 1px solid var(--color-line);
+}
+@media (min-width: 48rem) {
+  .story-record li {
+    grid-template-columns: 12rem 1fr auto;
+    align-items: baseline;
+    gap: 24px;
+  }
+}
 
 /* ============================================================================
    THE CLOSING WORDMARK (components/wordmark.tsx).
@@ -901,6 +1369,23 @@ html {
 
 .wordmark-canvas {
   width: 100%;
+}
+
+/* Section titles in the wordmark's dot style (components/dot-title.tsx),
+   Kai 2026-12-09. --dot-cap is the cap height the canvas draws at; the
+   canvas hangs out past the title so scattered cells are not clipped. */
+.dot-title {
+  position: relative;
+  --dot-cap: clamp(30px, 5.2vw, 76px);
+}
+.dot-title-canvas {
+  position: absolute;
+  pointer-events: none;
+}
+.dot-title[data-canvas="ready"] .dot-title-text {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
 }
 
 /* ============================================================================
@@ -2060,6 +2545,32 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   background-color: #0a0a0a;
   color: var(--color-chalk-2);
 }
+.foot-mark-dark { display: none; }
+/* Inverted on the black pages (Kai, 2026-12-09): every page but home, and
+   home itself under reduced motion, where it never turns white. Home's
+   white tail is the one place the black band stays. */
+html:not(:has(.fade-track)) .site-footer {
+  --color-void: #f5f5f5;
+  --color-chalk: #0a0a0a;
+  --color-chalk-2: #3a3f44;
+  --color-chalk-3: #5c636a;
+  --color-line: #d3d7da;
+  background-color: #f5f5f5;
+}
+html:not(:has(.fade-track)) .foot-mark-light { display: none; }
+html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .site-footer {
+    --color-void: #f5f5f5;
+    --color-chalk: #0a0a0a;
+    --color-chalk-2: #3a3f44;
+    --color-chalk-3: #5c636a;
+    --color-line: #d3d7da;
+    background-color: #f5f5f5;
+  }
+  .foot-mark-light { display: none; }
+  .foot-mark-dark { display: inline-block; }
+}
 .type-footer-heading {
   font-family: var(--font-sans);
   font-weight: 600;
@@ -2159,29 +2670,89 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   fill: #f5f5f5;
 }
 
+/* The build, from 850ms (after the grid, guides and rulers): Kai's pick from
+   the KL logo build artifact, 2026-12-09, "Dominoes" with the top triangle
+   sliding out. Rigid moves only; the clip paths in logo-build.tsx hide each
+   piece until it leaves the shape it comes out of. Easings: in = quad in,
+   out = cubic out, io = quad in-out. */
 @keyframes lb-fade { to { opacity: 1; } }
-@keyframes lb-rise { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
-@keyframes lb-slide-r { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-@keyframes lb-slide-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes lb-stop { 0% { opacity: 0; transform: scale(0.4); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 0.5; transform: none; } }
+@keyframes lb-drop { from { transform: translateY(-122px); } to { transform: none; } }
+@keyframes lb-sink { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(20px); } }
+@keyframes lb-rise { from { opacity: 1; transform: translateY(100px); } to { opacity: 1; transform: none; } }
+@keyframes lb-tip-l { from { opacity: 1; transform: rotate(90deg); } to { opacity: 1; transform: none; } }
+@keyframes lb-tip-r { from { opacity: 1; transform: rotate(-90deg); } to { opacity: 1; transform: none; } }
+@keyframes lb-gap-l { from { transform: translateX(10px); } to { transform: none; } }
+@keyframes lb-gap-r { from { transform: translateX(-10px); } to { transform: none; } }
+@keyframes lb-slide-out { from { opacity: 1; transform: translateX(-55px); } to { opacity: 1; transform: none; } }
+@keyframes lb-stop { from { opacity: 0.5; } to { opacity: 0.5; } }
+
+.lb-drop,
+.lb-slide,
+.logo-build .lb-sink,
+.logo-build .lb-1,
+.logo-build .lb-2,
+.logo-build .lb-3,
+.logo-build .lb-4,
+.logo-build .lb-5 {
+  transform-box: view-box;
+}
+.lb-3 { transform-origin: 75px 100px; }
+.lb-5 { transform-origin: 115px 100px; }
 
 .logo-build[data-play="true"] .lb-grid { animation: lb-fade 700ms var(--ease-out) forwards; }
 .logo-build[data-play="true"] .lb-guide { animation: lb-fade 600ms var(--ease-out) 300ms forwards; }
 .logo-build[data-play="true"] .lb-measure { animation: lb-fade 600ms var(--ease-out) 550ms forwards; }
-.logo-build[data-play="true"] .lb-1 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 850ms forwards; }
-.logo-build[data-play="true"] .lb-2 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1200ms forwards; }
-.logo-build[data-play="true"] .lb-3 { animation: lb-slide-r 600ms cubic-bezier(0.22, 1, 0.36, 1) 1350ms forwards; }
-.logo-build[data-play="true"] .lb-4 { transform-origin: bottom; animation: lb-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) 1600ms forwards; }
-.logo-build[data-play="true"] .lb-5 { animation: lb-slide-up 600ms cubic-bezier(0.22, 1, 0.36, 1) 1950ms forwards; }
-.logo-build[data-play="true"] .lb-stop { transform-origin: center; animation: lb-stop 800ms cubic-bezier(0.22, 1, 0.36, 1) 2350ms forwards; }
+/* 1. a square drops into the middle, sinks into the baseline, the L pillar rises out of it */
+.logo-build[data-play="true"] .lb-drop-mid { animation: lb-drop 300ms cubic-bezier(0.11, 0, 0.5, 0) 850ms both; }
+.logo-build[data-play="true"] .lb-sink-mid { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1210ms both; }
+.logo-build[data-play="true"] .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1230ms both; }
+/* 2. the bottom triangles tip out of it like dominoes, then slide one gap into place */
+.logo-build[data-play="true"] .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
+.logo-build[data-play="true"] .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
+.logo-build[data-play="true"] .lb-slide-l { animation: lb-gap-l 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
+.logo-build[data-play="true"] .lb-slide-r { animation: lb-gap-r 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
+/* 3. meanwhile the full stop and the K pillar's square drop in together; the K pillar rises */
+.logo-build[data-play="true"] .lb-drop-end { animation: lb-drop 260ms cubic-bezier(0.11, 0, 0.5, 0) 1550ms both; }
+.logo-build[data-play="true"] .lb-stop { animation: lb-stop 1ms linear 1550ms both; }
+.logo-build[data-play="true"] .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1850ms both; }
+.logo-build[data-play="true"] .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1870ms both; }
+/* 4. the K's top triangle slides out from behind its pillar */
+.logo-build[data-play="true"] .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 2090ms both; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo-build .lb-grid,
   .logo-build .lb-guide,
   .logo-build .lb-measure,
-  .logo-build .lb-piece { opacity: 1; animation: none !important; transform: none; }
+  .logo-build .lb-piece,
+  .logo-build .lb-drop,
+  .logo-build .lb-slide { opacity: 1; animation: none !important; transform: none; }
   .logo-build .lb-stop { opacity: 0.5; }
+  .logo-build .lb-sink { display: none; }
   .lb-part { transition: none; }
+}
+
+/* Download buttons answer the press: they sink and dim while held, and the
+   label turns to a tick and "Download started" (components/download-link.tsx). */
+.dl-btn {
+  transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.dl-btn:active {
+  transform: scale(0.97);
+  opacity: 0.75;
+}
+.dl-btn:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 3px;
+}
+.dl-done {
+  animation: dl-in 220ms var(--ease-out);
+}
+@keyframes dl-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dl-btn { transition: none; }
+  .dl-btn:active { transform: none; }
+  .dl-done { animation: none; }
 }
 
 /* The download row, drawn like the sheet's own dimensions: a rail either side

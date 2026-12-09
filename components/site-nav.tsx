@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { KlMark } from "@/components/kl-mark";
+import { LiquidLens } from "@/components/liquid-lens";
 import { SITE_NAME } from "@/lib/site";
 
 /**
@@ -12,7 +13,8 @@ import { SITE_NAME } from "@/lib/site";
  * It carried four route links and a `usePathname` scrollspy while the site was
  * split across ten routes. With one page there is nothing to navigate to, so
  * the links moved to the footer as anchors and the client boundary went with
- * them. The bar now ships zero JavaScript.
+ * them. The bar shipped zero JavaScript until 2026-12-08, when the liquid
+ * glass lens (components/liquid-lens.tsx, about 0.6 KB) was added.
  *
  * That also settles a real collision. Measured at 1440 while the links were
  * still here: the hero figure's topmost drawn pixel sat at y=26, inside a bar
@@ -24,6 +26,12 @@ import { SITE_NAME } from "@/lib/site";
  * about as tall as the darce.app bar, not a thin pill, with the mark on the
  * left and the wordmark on the right.
  *
+ * Since 2026-12-08 the bar is liquid glass (`.liquid-glass` in globals.css),
+ * with the lens from components/liquid-lens.tsx (after shuding/liquid-glass).
+ * Since 2026-12-09 it is the same clear glass on every background (Kai), and
+ * the mark and name follow the page: the mark cross-fades by `--bg` and the
+ * name is `text-chalk`, which the scroll fade remaps.
+ *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
  * reason that exception exists.
@@ -31,7 +39,7 @@ import { SITE_NAME } from "@/lib/site";
 export function SiteNav() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 px-3 sm:top-5 sm:px-4">
-      <div className="glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-start gap-3 rounded-none border border-white/10 px-5 py-4 shadow-[0_10px_44px_-14px_rgba(0,0,0,0.8)] sm:px-7 sm:py-5">
+      <div className="glass liquid-glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-start gap-3 rounded-none px-5 py-4 sm:px-7 sm:py-5">
         {/*
           The KL monogram and the wordmark, set separately (brand kit,
           2026-11-22): the mark is the official file, the name is live text in
@@ -49,7 +57,7 @@ export function SiteNav() {
             {SITE_NAME}
           </span>
         </Link>
-
+        <LiquidLens />
       </div>
     </header>
   );
