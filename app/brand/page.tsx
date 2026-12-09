@@ -54,8 +54,7 @@ function Rail() {
 export default function BrandKit() {
   return (
     <main id="main" className="page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
-      {/* No visible title since 2026-12-09 (Kai: "Remove brand kit title");
-          the h1 stays for screen readers and the page outline. */}
+      {/* No visible title since 2026-12-08 (Kai); the heading stays for screen readers. */}
       <h1 className="sr-only">Brand kit</h1>
 
       <section aria-label="Logo construction" className="mx-auto max-w-[80rem] px-4 sm:px-10">
