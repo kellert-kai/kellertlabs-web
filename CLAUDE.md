@@ -295,6 +295,18 @@ The top bar (2026-12-06, Kai): a thick, square-cornered rectangle, the KL
 mark on the left and the wordmark on the right, no DARCE button. The footer
 names the product "Darce" and its email link has no hover arrow.
 
+**The bar is `position: sticky; top: 0` on a zero-height header, not `fixed`
+(2026-12-11, Kai).** The fixed bar jumped and sat half off screen on Android
+Chrome when the address bar showed and hid on a scroll back up. Sticky is laid
+out in the document, so the address bar cannot move it; zero height keeps it
+floating over the page where the fixed one sat. The header must stay a direct
+child of `<body>` with no overflow or transform on body. No hide-on-scroll or
+scroll-linked script on it, and nothing sized in `100vh` (use svh or dvh).
+
+**The Library heading has no ledger rule (2026-12-11, Kai):** "The Library"
+and "13 books I recommend." stand flush left on the shell's edge; the count
+comes from `LIBRARY.length`.
+
 ## Design system
 
 Chalk on graphite, achromatic **except for one red strike** through MOTIVATION

@@ -24,13 +24,27 @@ import { SITE_NAME } from "@/lib/site";
  * about as tall as the darce.app bar, not a thin pill, with the mark on the
  * left and the wordmark on the right.
  *
+ * Since 2026-12-11 the header is `position: sticky; top: 0` with ZERO height,
+ * not `position: fixed`. On Android Chrome the fixed bar jumped and sat half
+ * off screen while the address bar showed and hid on a scroll back up (Kai,
+ * on his phone). A sticky box is laid out in the document and scrolls with
+ * the content on the compositor, so the address bar cannot move it. It has
+ * zero height so it takes no room in the flow and the bar still floats over
+ * the page exactly where the fixed one sat. It must stay a direct child of
+ * <body>, with no overflow or transform on body, or it stops sticking. No
+ * script touches it and nothing here may be sized in vh (use svh or dvh).
+ *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
  * reason that exception exists.
  */
 export function SiteNav() {
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-3 z-50 px-3 sm:top-5 sm:px-4">
+    <header className="pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
+      {/* The 12px (20px from sm) the bar floats below the top edge is this
+          spacer, inside the zero-height sticky header, so the header itself
+          sticks at exactly top: 0. */}
+      <div aria-hidden="true" className="h-3 sm:h-5" />
       <div className="glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-start gap-3 rounded-none border border-white/10 px-5 py-4 shadow-[0_10px_44px_-14px_rgba(0,0,0,0.8)] sm:px-7 sm:py-5">
         {/*
           The KL monogram and the wordmark, set separately (brand kit,
