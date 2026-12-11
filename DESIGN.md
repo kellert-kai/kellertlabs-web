@@ -33,6 +33,14 @@ photograph of a book would be. That is the whole exception. A coloured
 button, heading, rule or accent is still banned, and if the site ever spends
 colour on its own chrome again, this section needs rewriting, not stretching.
 
+**Rewritten 2026-12-09, at Kai's call: the Products tiles are in each
+product's own brand colours** (DARCE #B91F00 and cream #F3EFE6; Ekho #0E0F0C,
+cream #F4EEDC, sage #7FC29B, green #1F4D38) with real snapshots of each
+product. Like the books, these are the products' colours, not the site's.
+The tiles are also the one place cards, rounded corners and gradients are
+allowed, because each tile is the product's own surface. The site's chrome
+stays achromatic.
+
 
 Achromatic. Tokens in `app/globals.css`: `--color-void` #08090a (page),
 `--color-panel`, `--color-raised`, `--color-line` hairlines, and the chalk

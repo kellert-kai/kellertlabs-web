@@ -48,6 +48,36 @@ export const SOCIAL = [
   { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61593461696765" },
 ] as const;
 
+/**
+ * The products section on the home page (added 2026-12-09, Kai). Every line is
+ * the product's own words from its live site, checked that day: darce.app's
+ * headline and logo line, heyekho.com's headline and its one status line.
+ * Update them here when those sites change; never write claims of our own.
+ */
+export const PRODUCTS = [
+  {
+    slug: "darce",
+    name: "DARCE",
+    href: "https://darce.app",
+    host: "darce.app",
+    line: "The app for martial artists.",
+    sub: "Film a round. Get the breakdown.",
+    status: "Private beta",
+    logo: { src: "/products/darce-logo.svg", w: 244, h: 64 },
+  },
+  {
+    slug: "ekho",
+    name: "Ekho",
+    href: "https://heyekho.com",
+    host: "heyekho.com",
+    // The site's own headline is in the snapshot, so the tile does not say it twice.
+    line: "Something new is on the way.",
+    sub: "",
+    status: "Coming soon",
+    logo: { src: "/products/ekho-wordmark.svg", w: 1950, h: 700 },
+  },
+] as const;
+
 export const PRODUCT = {
   name: "DARCE",
   href: "https://darce.app",

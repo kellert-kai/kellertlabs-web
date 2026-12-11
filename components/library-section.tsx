@@ -1,6 +1,6 @@
 import { Book3D } from "@/components/book";
 import { BookFlight } from "@/components/book-flight";
-import { LedgerRule } from "@/components/motion";
+import { DotTitle } from "@/components/dot-title";
 import { OpenBookScroll } from "@/components/open-book-scroll";
 import { ShelfDrift } from "@/components/shelf-drift";
 import { LIBRARY, bookYear, coverSize, type Book } from "@/lib/library";
@@ -167,17 +167,14 @@ export function Library() {
   return (
     <section
       id="library"
-      className={`section-step-rest ${SHELL}`}
+      className={`section-step ${SHELL}`}
       aria-labelledby="library-title"
     >
-      <LedgerRule index="Library" fact={`${LIBRARY.length} books`} />
-      <h2
-        id="library-title"
-        className="type-display-3 text-chalk mt-[clamp(40px,6vh,72px)]"
-      >
-        The Library
-      </h2>
-      <p className="type-body mt-4">The books I recommend.</p>
+      {/* No ledger rule here since 2026-12-11 (Kai): the heading stands alone,
+          flush left on the shell's edge like the rest of the page, and the
+          count moved into the line under it. */}
+      <DotTitle name="library" id="library-title" label="The Library" />
+      <p className="type-body mt-4 text-left">{LIBRARY.length} books I recommend.</p>
       <div className="shelf-wrap mt-[clamp(48px,8vh,96px)]">
         <div
           className="shelf-scroller"

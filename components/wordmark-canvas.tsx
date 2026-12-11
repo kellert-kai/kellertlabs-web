@@ -2,7 +2,18 @@
 
 import { useEffect, useRef } from "react";
 
-import { WORDMARK, unpackWordmark } from "@/lib/wordmark";
+import { TITLES, type TitleName } from "@/lib/titles";
+import { WORDMARK } from "@/lib/wordmark";
+
+/** Unpack a mask to a flat Uint8Array of 0/1, row-major, LSB first. */
+function unpack(m: { cols: number; rows: number; mask: string }): Uint8Array {
+  const bin = atob(m.mask);
+  const cells = new Uint8Array(m.cols * m.rows);
+  for (let i = 0; i < cells.length; i++) {
+    cells[i] = (bin.charCodeAt(i >> 3) >> (i & 7)) & 1;
+  }
+  return cells;
+}
 
 /**
  * The dot-matrix wordmark, disturbed by the pointer.
@@ -21,7 +32,7 @@ import { WORDMARK, unpackWordmark } from "@/lib/wordmark";
  * and a visitor who never moves a mouse over it, or cannot, should still read
  * it. Reduced motion and pointerless devices get exactly that and nothing else.
  */
-export function WordmarkCanvas() {
+export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -31,13 +42,14 @@ export function WordmarkCanvas() {
     if (!wrap || !canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const host = wrap.closest<HTMLElement>(".wordmark") ?? wrap;
+    const host = wrap.closest<HTMLElement>(".wordmark, .dot-title") ?? wrap;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
 
-    const cells = unpackWordmark();
-    const { cols, rows } = WORDMARK;
+    const source = title ? TITLES[title] : WORDMARK;
+    const cells = unpack(source);
+    const { cols, rows } = source;
 
     /*
       The canvas is BIGGER than the word, by PAD_CELLS on every side, because
@@ -146,6 +158,29 @@ export function WordmarkCanvas() {
     const resize = () => {
       const r = wrap.getBoundingClientRect();
       dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (title) {
+        /*
+          A section title (Kai, 2026-12-09): sized by its cap height,
+          --dot-cap on the host, capped so the word fits the column, and set
+          flush left. The canvas hangs out by its padding on every side so
+          scattered cells are not clipped, while the host keeps exactly the
+          word's height in the flow.
+        */
+        const want_cap = Number.parseFloat(getComputedStyle(host).getPropertyValue("--dot-cap")) || 48;
+        const cap = Math.min(want_cap, (host.clientWidth * rows) / cols);
+        const raw = cap / rows;
+        const want = Math.max(1, Math.ceil(MIN_CELL / raw));
+        if (want !== step || ink.length === 0) buildGrid(want);
+        cell = raw * step;
+        pad = cell * PAD_CELLS;
+        cssW = gCols * cell + pad * 2;
+        cssH = gRows * cell + pad * 2;
+        wrap.style.width = `${Math.round(cssW)}px`;
+        wrap.style.height = `${Math.round(cssH)}px`;
+        wrap.style.left = `${-pad}px`;
+        wrap.style.top = `${-pad}px`;
+        host.style.height = `${Math.round(gRows * cell)}px`;
+      } else {
       cssW = r.width;
       const raw = cssW / (cols + PAD_CELLS * 2);
       const want = Math.max(1, Math.ceil(MIN_CELL / raw));
@@ -154,6 +189,7 @@ export function WordmarkCanvas() {
       pad = cell * PAD_CELLS;
       cssH = gRows * cell + pad * 2;
       wrap.style.height = `${Math.round(cssH)}px`;
+      }
       const bw = Math.round(cssW * dpr);
       const bh = Math.round(cssH * dpr);
       if (canvas.width !== bw || canvas.height !== bh) {
@@ -284,12 +320,30 @@ export function WordmarkCanvas() {
     const interactive = () => fine.matches && !still.matches;
 
     const onMove = (e: PointerEvent) => {
-      if (!interactive()) return;
+      if (e.pointerType === "touch" || !interactive()) return;
       cx = e.clientX;
       cy = e.clientY;
       wake();
     };
-    const onLeave = () => {
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      cx = null;
+      cy = null;
+      wake();
+    };
+    // Touch, since 2026-12-09 (Kai): a finger drags through the cells as a
+    // cursor does. Passive, and touch events keep coming while the page
+    // scrolls, so scrolling stays native.
+    const onTouch = (e: TouchEvent) => {
+      if (still.matches) return;
+      const t = e.touches[0];
+      if (!t) return;
+      cx = t.clientX;
+      cy = t.clientY;
+      wake();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length) return;
       cx = null;
       cy = null;
       wake();
@@ -321,7 +375,7 @@ export function WordmarkCanvas() {
       resize();
       settle();
     });
-    ro.observe(wrap);
+    ro.observe(title ? host : wrap);
 
     // Never simulate off screen.
     const io = new IntersectionObserver(
@@ -335,6 +389,10 @@ export function WordmarkCanvas() {
 
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerleave", onLeave);
+    host.addEventListener("touchstart", onTouch, { passive: true });
+    host.addEventListener("touchmove", onTouch, { passive: true });
+    host.addEventListener("touchend", onTouchEnd, { passive: true });
+    host.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     still.addEventListener("change", settle);
     fine.addEventListener("change", settle);
@@ -345,15 +403,20 @@ export function WordmarkCanvas() {
       io.disconnect();
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
+      host.removeEventListener("touchstart", onTouch);
+      host.removeEventListener("touchmove", onTouch);
+      host.removeEventListener("touchend", onTouchEnd);
+      host.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("scroll", onScroll);
       still.removeEventListener("change", settle);
       fine.removeEventListener("change", settle);
       delete host.dataset.canvas;
+      if (title) host.style.height = "";
     };
-  }, []);
+  }, [title]);
 
   return (
-    <div ref={wrapRef} className="wordmark-canvas" aria-hidden="true">
+    <div ref={wrapRef} className={title ? "dot-title-canvas" : "wordmark-canvas"} aria-hidden="true">
       <canvas ref={canvasRef} className="block h-full w-full" />
     </div>
   );

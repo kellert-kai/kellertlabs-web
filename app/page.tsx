@@ -1,4 +1,5 @@
 import { Library } from "@/components/library-section";
+import { Products } from "@/components/products-section";
 import { ScrollFade } from "@/components/scroll-fade";
 import { Wordmark } from "@/components/wordmark";
 import { WordsMount } from "@/components/words-mount";
@@ -46,6 +47,7 @@ export default function HomePage() {
         </div>
         <ScrollFade />
       </main>
+      <Products />
       <Library />
       <Wordmark />
     </>

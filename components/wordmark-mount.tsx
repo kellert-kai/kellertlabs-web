@@ -2,6 +2,8 @@
 
 import { Suspense, lazy } from "react";
 
+import type { TitleName } from "@/lib/titles";
+
 /**
  * The entry-side half of the wordmark. Deliberately almost empty.
  *
@@ -18,10 +20,10 @@ const WordmarkCanvas = lazy(() =>
   import("@/components/wordmark-canvas").then((m) => ({ default: m.WordmarkCanvas })),
 );
 
-export function WordmarkMount() {
+export function WordmarkMount({ title }: { title?: TitleName } = {}) {
   return (
     <Suspense fallback={null}>
-      <WordmarkCanvas />
+      <WordmarkCanvas title={title} />
     </Suspense>
   );
 }

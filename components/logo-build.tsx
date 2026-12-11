@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /**
  * The KL monogram building itself, for the Brand Kit page.
@@ -22,6 +22,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * load, when it scrolls into view. The motion is CSS (`.logo-build` in
  * globals.css); this component flips `data-play` and `data-focus`. Under
  * reduced motion the CSS shows the finished drawing at once.
+ *
+ * The build (Kai's pick, 2026-12-09: "Dominoes" with the top triangle
+ * sliding out, from the KL logo build artifact) moves rigid pieces only:
+ * a square drops into the middle and the L's pillar rises out of it; the two
+ * bottom triangles tip over flat out of that pillar like dominoes, left and
+ * right, and slide one gap into place; meanwhile the grey full stop and the
+ * K pillar's square drop in together and the K pillar rises; then the K's
+ * top triangle slides out from behind it. Clip paths keep each piece hidden
+ * until it leaves the shape it comes out of.
  */
 
 type PartId = "k-stem" | "k-arm" | "k-leg" | "l-stem" | "l-foot" | "stop";
@@ -83,6 +92,8 @@ const ALL: PartId[] = ["k-stem", "k-arm", "k-leg", "l-stem", "l-foot", "stop"];
 
 export function LogoBuild({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const clip = (name: string) => `url(#lb-${name}-${uid})`;
   const [playing, setPlaying] = useState(false);
   const [focus, setFocus] = useState<PartId | null>(null);
 
@@ -197,24 +208,62 @@ export function LogoBuild({ className = "" }: { className?: string }) {
           <Part of={ALL} focus={focus}><Tick y={100} label="10x" /></Part>
         </g>
 
-        {/* The mark itself, piece by piece. */}
+        {/* The mark itself, piece by piece. Clips: above the baseline (and
+            below the drawing's top edge), left of the L pillar, right of the
+            L pillar, right of the K pillar. */}
+        <defs>
+          <clipPath id={`lb-g-${uid}`}><rect x={-60} y={-22} width={280} height={122} /></clipPath>
+          <clipPath id={`lb-lm-${uid}`}><rect x={-60} y={-60} width={145} height={200} /></clipPath>
+          <clipPath id={`lb-rm-${uid}`}><rect x={105} y={-60} width={140} height={200} /></clipPath>
+          <clipPath id={`lb-rl-${uid}`}><rect x={20} y={-60} width={225} height={200} /></clipPath>
+        </defs>
+        <Part of={["l-stem"]} focus={focus}>
+          <g clipPath={clip("g")}>
+            <g className="lb-drop lb-drop-mid">
+              <rect className="lb-piece lb-sink lb-sink-mid" x={85} y={80} width={20} height={20} />
+            </g>
+            <rect className="lb-piece lb-4" x={85} y={0} width={20} height={100} />
+          </g>
+        </Part>
         <Part of={["k-stem"]} focus={focus}>
-          <rect className="lb-piece lb-1" x={0} y={0} width={20} height={100} />
+          <g clipPath={clip("g")}>
+            <g clipPath={clip("lm")}>
+              <g className="lb-drop lb-drop-end">
+                <rect className="lb-piece lb-sink lb-sink-end" x={0} y={80} width={20} height={20} />
+              </g>
+            </g>
+            <rect className="lb-piece lb-1" x={0} y={0} width={20} height={100} />
+          </g>
         </Part>
         <Part of={["k-arm"]} focus={focus}>
-          <polygon className="lb-piece lb-2" points="30,0 75,0 30,45" />
+          <g clipPath={clip("rl")}>
+            <polygon className="lb-piece lb-2" points="30,0 75,0 30,45" />
+          </g>
         </Part>
         <Part of={["k-leg"]} focus={focus}>
-          <polygon className="lb-piece lb-3" points="30,55 30,100 75,100" />
-        </Part>
-        <Part of={["l-stem"]} focus={focus}>
-          <rect className="lb-piece lb-4" x={85} y={0} width={20} height={100} />
+          <g clipPath={clip("g")}>
+            <g clipPath={clip("lm")}>
+              <g className="lb-slide lb-slide-l">
+                <polygon className="lb-piece lb-3" points="30,55 30,100 75,100" />
+              </g>
+            </g>
+          </g>
         </Part>
         <Part of={["l-foot"]} focus={focus}>
-          <polygon className="lb-piece lb-5" points="115,100 160,100 160,55" />
+          <g clipPath={clip("g")}>
+            <g clipPath={clip("rm")}>
+              <g className="lb-slide lb-slide-r">
+                <polygon className="lb-piece lb-5" points="115,100 160,100 160,55" />
+              </g>
+            </g>
+          </g>
         </Part>
         <Part of={["stop"]} focus={focus}>
-          <rect className="lb-piece lb-stop" x={170} y={80} width={20} height={20} />
+          <g clipPath={clip("g")}>
+            <g className="lb-drop lb-drop-end">
+              <rect className="lb-piece lb-stop" x={170} y={80} width={20} height={20} />
+            </g>
+          </g>
         </Part>
 
         {/* The mouse areas: invisible, on top. */}
