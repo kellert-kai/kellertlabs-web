@@ -15,12 +15,14 @@ const SWAY = 1700;
 
 /** How far the spiral swings either side of its centre line. */
 export function flockReach(w: number): number {
-  return Math.min(110, Math.max(26, w * 0.085));
+  return Math.min(110, Math.max(22, w * 0.085));
 }
 
 /** The centre line at page height `y` on a page `w` wide. */
 export function flockCentre(y: number, w: number): number {
-  return w / 2 + Math.sin((y / SWAY) * Math.PI * 2) * w * 0.24;
+  // A phone has no room to swing wide: a narrower sway keeps the line off
+  // the screen's edges.
+  return w / 2 + Math.sin((y / SWAY) * Math.PI * 2) * w * (w < 640 ? 0.2 : 0.24);
 }
 
 /** The spiral's angle at page height `y`, `t` seconds in. */

@@ -36,6 +36,12 @@ import { TIMELINE, slice } from "@/lib/timeline";
  *   content; the dots are spread down the full height of the screen and
  *   travel slowly along it, and the spiral turns, so it is never still and
  *   never off screen. Past the KL mark there is no line.
+ * - ROUND dots at the screen's real pixel density (up to 3x), spaced so each
+ *   reads as a dot: Kai's phone showed the first version as a jagged,
+ *   pixel-stepped stroke, because 2px squares were packed 2px apart on a
+ *   canvas capped at 2x.
+ * - It keeps clear of words: the line fades out where it would cross the top
+ *   bar, a title, or the shelf's hint (QUIET below), and returns after.
  * - Idle motion is time-driven, a recorded exception to "motion is caused",
  *   at Kai's request. Nothing at all under reduced motion.
  */
@@ -61,13 +67,22 @@ export function FlockCanvas() {
     let px: number | null = null;
     let py = 0;
 
+    /** Things the line must not draw across, re-measured every frame. */
+    const QUIET = ".liquid-glass, .thread-zone .dot-title, .shelf-hint, .wordmark, .site-footer a, .site-footer p";
+    let quiet: Element[] = [];
+    /** Each one's box on screen this frame: left, top, right, bottom. */
+    let boxes = new Float32Array(0);
+
     const resize = () => {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(3, window.devicePixelRatio || 1);
+      quiet = [...document.querySelectorAll(QUIET)].filter((el) => !el.closest(".kl-mark"));
+      boxes = new Float32Array(quiet.length * 4);
       w = canvas.clientWidth;
       h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      const want = w < 640 ? 520 : 900;
+      // Spaced about 4px apart down the line, so each dot is a dot.
+      const want = Math.round((h * 1.16) / (w < 640 ? 4.2 : 3.6));
       if (want !== n) {
         n = want;
         a = new Float32Array(n);
@@ -111,8 +126,22 @@ export function FlockCanvas() {
       const endX = mark ? mark.left + mark.width / 2 : w / 2;
       const endY = mark ? mark.top + mark.height / 2 + y0 : Infinity;
 
+      // Only the boxes on screen matter; the rest are skipped in the loop.
+      let live = 0;
+      for (const el of quiet) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -40 || r.top > h + 40 || r.width === 0) continue;
+        boxes[live++] = r.left;
+        boxes[live++] = r.top;
+        boxes[live++] = r.right;
+        boxes[live++] = r.bottom;
+      }
+      /** How close the line may come to words before it starts to fade. */
+      const margin = w < 640 ? 10 : 16;
+      const soft = 22;
+
       const reach = flockReach(w);
-      const dot = w < 640 ? 2 : 2.6;
+      const dot = w < 640 ? 2.2 : 2.8;
       const stir = w < 640 ? 70 : 110;
       ctx.fillStyle = "#ffffff";
       for (let i = 0; i < n; i++) {
@@ -151,9 +180,21 @@ export function FlockCanvas() {
             y += (dy / d) * f;
           }
         }
-        ctx.globalAlpha = alive * (1 - g * (1 - shown)) * (0.5 + 0.2 * (1 - g) + 0.42 * g * (depth + 1) * 0.5);
+        // Clear of words: full ink `soft` pixels from a box, none inside it.
+        let clear = 1;
+        for (let k = 0; k < live; k += 4) {
+          const ox = Math.max(boxes[k] - margin - x, 0, x - boxes[k + 2] - margin);
+          const oy = Math.max(boxes[k + 1] - margin - y, 0, y - boxes[k + 3] - margin);
+          const out = Math.max(ox, oy) / soft;
+          if (out < clear) clear = out;
+        }
+        const alpha = alive * clear * (1 - g * (1 - shown)) * (0.5 + 0.2 * (1 - g) + 0.42 * g * (depth + 1) * 0.5);
+        if (alpha < 0.01) continue;
+        ctx.globalAlpha = alpha;
         const size = dot * (1 + 0.3 * depth * g);
-        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        ctx.beginPath();
+        ctx.arc(x, y, size / 2, 0, 6.2832);
+        ctx.fill();
       }
       raf = requestAnimationFrame(frame);
     };

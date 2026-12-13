@@ -75,6 +75,14 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       thin strokes thicken slightly instead of dropping out.
     */
     const MIN_CELL = 2.4;
+    /*
+      A section title is far smaller than the wordmark (30px of cap height on
+      a phone), so it takes a finer grid, and its blocks are a MAJORITY vote
+      and not an OR. At a 4 to 1 coarsening an OR thickens every stroke by up
+      to three source columns a side, which closed the gaps between letters:
+      the I and B of LIBRARY ran together on Kai's phone (2026-12-13).
+    */
+    const MIN_TITLE_CELL = 1.9;
 
     /*
       Simulation, tuned against captures of both states rather than by feel.
@@ -135,15 +143,18 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       for (let gy = 0; gy < gRows; gy++) {
         for (let gx = 0; gx < gCols; gx++) {
           let on = 0;
-          for (let sy = 0; sy < step && !on; sy++) {
+          let seen = 0;
+          for (let sy = 0; sy < step; sy++) {
             const y = gy * step + sy;
             if (y >= rows) break;
             for (let sx = 0; sx < step; sx++) {
               const x = gx * step + sx;
-              if (x < cols && cells[y * cols + x]) { on = 1; break; }
+              if (x >= cols) break;
+              seen++;
+              on += cells[y * cols + x];
             }
           }
-          if (on) ink.push(gy * gCols + gx);
+          if (title ? on * 2 >= seen && on > 0 : on > 0) ink.push(gy * gCols + gx);
         }
       }
       ox = new Float32Array(ink.length);
@@ -215,7 +226,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         const want_cap = Number.parseFloat(getComputedStyle(host).getPropertyValue("--dot-cap")) || 48;
         const cap = Math.min(want_cap, (host.clientWidth * rows) / cols);
         const raw = cap / rows;
-        const want = Math.max(1, Math.ceil(MIN_CELL / raw));
+        const want = Math.max(1, Math.ceil(MIN_TITLE_CELL / raw));
         if (want !== step || ink.length === 0) buildGrid(want);
         cell = raw * step;
         pad = cell * PAD_CELLS;

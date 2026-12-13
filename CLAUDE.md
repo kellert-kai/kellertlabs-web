@@ -356,9 +356,9 @@ floating over the page where the fixed one sat. The header must stay a direct
 child of `<body>` with no overflow or transform on body. No hide-on-scroll or
 scroll-linked script on it, and nothing sized in `100vh` (use svh or dvh).
 
-**The Library heading has no ledger rule (2026-12-11, Kai):** "The Library"
-and "13 books I recommend." stand flush left on the shell's edge; the count
-comes from `LIBRARY.length`.
+**The Library heading stands alone (2026-12-11 and 2026-12-13, Kai):** no
+ledger rule, and no "13 books I recommend." line under it; "The Library" sits
+flush left on the shell's edge.
 
 ## White pages (2026-12-13, Kai)
 
@@ -387,6 +387,13 @@ is white unless it opts out the same way.
   titles, passes behind what was built and read, and ends in the footer's KL
   mark. The curve is `lib/flock.ts`, fixed to the page; the dots are spread
   down the whole screen and drift along it, so it is never off screen.
+- **On a phone** (Kai's Android, about 360px): the dots are ROUND, drawn at
+  the screen's real density (up to 3x) and spaced about 4px apart, because
+  2px squares packed on a 2x canvas read as a jagged stroke. The line fades
+  out wherever it would cross the top bar, a title, the shelf hint or footer
+  text (`QUIET` in `flock-canvas.tsx`) and returns after. Section titles
+  coarsen by MAJORITY vote on a finer grid (`MIN_TITLE_CELL`), not OR, which
+  had run the I and B of LIBRARY together.
 - **Layering is the trick; do not disturb it.** `.flock` is fixed at z-index 0
   after the hero in the document, so it paints over the hero; `.thread-zone`
   (everything after the three words, app/page.tsx) is z-index 1, so tiles and

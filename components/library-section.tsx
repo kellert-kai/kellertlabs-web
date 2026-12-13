@@ -171,10 +171,9 @@ export function Library() {
       aria-labelledby="library-title"
     >
       {/* No ledger rule here since 2026-12-11 (Kai): the heading stands alone,
-          flush left on the shell's edge like the rest of the page, and the
-          count moved into the line under it. */}
+          flush left on the shell's edge like the rest of the page. The
+          "13 books I recommend." line under it went on 2026-12-13 (Kai). */}
       <DotTitle name="library" id="library-title" label="The Library" />
-      <p className="type-body mt-4 text-left">{LIBRARY.length} books I recommend.</p>
       <div className="shelf-wrap mt-[clamp(48px,8vh,96px)]">
         <div
           className="shelf-scroller"
