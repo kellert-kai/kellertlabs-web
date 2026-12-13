@@ -1294,14 +1294,15 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 }
 
 /* The story page's record (app/story/page.tsx): a dated list on hairlines. */
+/* Each row is a glass panel since 2026-12-13 (GLASS PANELS, below). */
 .story-record {
-  border-top: 1px solid var(--color-line);
+  display: grid;
+  gap: 12px;
 }
 .story-record li {
   display: grid;
   gap: 8px;
-  padding-block: clamp(20px, 3vh, 32px);
-  border-bottom: 1px solid var(--color-line);
+  padding: clamp(20px, 3vh, 32px) clamp(16px, 2.4vw, 32px);
 }
 @media (min-width: 48rem) {
   .story-record li {
@@ -1348,6 +1349,9 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 }
 
 .wordmark-canvas {
+  /* The canvas inside is taller than this box: it reaches up into the page
+     above, where the cells wait before the word forms (wordmark-canvas.tsx). */
+  position: relative;
   width: 100%;
 }
 
@@ -2510,6 +2514,43 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 }
 
 /* ============================================================================
+   GLASS PANELS. 2026-12-13, Kai: "make the page more like the glass colour
+   scheme", on flat white (no gradient behind it, his call the same day).
+
+   The top bar's clear glass as a surface for boxed content: a faint tint of
+   the page's own ink (white on the black pages, ink on the white ones, by
+   --bg), a fine rim brightest at the top left, a top highlight, a light blur
+   and square corners. No lens and no running light; those stay the bar's.
+   On: the legal info boxes and contents list, the Story rows, the Brand kit's
+   mark downloads, and the footer's top edge on the white pages. Not on the
+   product tiles, the shelf or the open book. This is the second call site
+   the .glass note above asks to be recorded: glass is now a system for
+   boxed content, still never for body text columns. Unlayered, so it beats
+   the border and background utilities at a call site.
+   ========================================================================== */
+.glass-panel,
+.story-record li {
+  --gp: color-mix(in srgb, #ffffff calc((1 - var(--bg, 0)) * 100%), #0a0a0a);
+  border: 1px solid color-mix(in srgb, var(--gp) 16%, transparent);
+  border-top-color: color-mix(in srgb, var(--gp) 30%, transparent);
+  border-left-color: color-mix(in srgb, var(--gp) 24%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gp) 8%, transparent),
+    color-mix(in srgb, var(--gp) 2.5%, transparent) 60%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+}
+a.glass-panel {
+  transition: border-color var(--dur-2) var(--ease-out);
+}
+a.glass-panel:hover {
+  border-color: color-mix(in srgb, var(--gp) 40%, transparent);
+}
+
+/* ============================================================================
    THE FOOTER BAND (components/site-chrome.tsx). Added 2026-12-06.
 
    A black band on every page, like darce.app's footer. It re-declares the
@@ -2542,6 +2583,10 @@ html:not(:has(.fade-track)) .site-footer {
 html:not(:has(.fade-track)):not(:has(.brand-page)) .site-footer {
   --color-void: #ffffff;
   background-color: #ffffff;
+  /* A glass edge, not a grey band: the rim and a tint that is gone within
+     96px, so the footer stays white (GLASS PANELS, above). */
+  border-top: 1px solid rgb(10 10 10 / 0.14);
+  background-image: linear-gradient(rgb(10 10 10 / 0.035), transparent 96px);
 }
 html:not(:has(.fade-track)) .foot-mark-light { display: none; }
 html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }

@@ -56,6 +56,8 @@ export function WordsCanvas() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const CHALK = "#ffffff";
+    /** How much of a struck word stays behind once its cells have gone. */
+    const GHOST = 0.14;
     /** Rows between words. */
     const GAP_ROWS = 7;
     /** Below this the dots vanish into solid type, so the grid coarsens. */
@@ -878,6 +880,24 @@ export function WordsCanvas() {
       const z = slice(still.matches ? 0 : p, TIMELINE.zoom);
       words.forEach((word, i) => {
         const scattering = word.scatter;
+        /*
+          A struck word never leaves (Kai, 2026-12-13: "when these disappear
+          keep them faint on the page"). As its cells scatter, the resting
+          word, strike included, stays where it stood at GHOST strength, and
+          goes only as the zoom takes the screen.
+        */
+        if (i < 2 && scattering > 0) {
+          const a = GHOST * scattering * (1 - Math.min(1, z * 3));
+          if (a > 0) {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = a;
+            for (const c of [word, strikes[i]]) {
+              if (c?.cache) ctx.drawImage(c.cache, px(c.x0), px(c.y0));
+            }
+            ctx.restore();
+          }
+        }
         if (i < 2 && scattering >= 1) return;
         if (i === 2 && z > 0) {
           drawZoom(word);

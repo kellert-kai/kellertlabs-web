@@ -139,7 +139,7 @@ function Block({ block, k }: { block: LegalBlock; k: string }) {
     // A recessed field with a hairline. No colour: on this site colour means
     // live measurement, and a legal warning is neither live nor a measurement.
     return (
-      <div className="my-5 border border-line bg-panel p-5">
+      <div className="glass-panel my-5 p-5">
         {block.title && <p className="type-label mb-1.5 text-chalk-3">{block.title}</p>}
         <p className="type-body text-chalk">{renderInline(block.callout, k)}</p>
       </div>
@@ -207,7 +207,7 @@ export function LegalArticle({
 
       {/* plain-English summary */}
       {keyPoints && keyPoints.length > 0 && (
-        <div className="mt-10 max-w-[68ch] border border-line p-6">
+        <div className="glass-panel mt-10 max-w-[68ch] p-6">
           <p className="type-label text-chalk-3">In plain English</p>
           <ul className="mt-4 flex list-none flex-col gap-2.5">
             {keyPoints.map((point, idx) => (
@@ -244,7 +244,7 @@ export function LegalArticle({
       <div className="mt-12 lg:grid lg:grid-cols-12 lg:gap-8">
         <nav
           aria-label="Contents"
-          className="max-w-[68ch] border-t border-b border-line py-6 lg:sticky lg:top-[90px] lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:max-h-[calc(100svh-120px)] lg:max-w-none lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-t-0 lg:border-l lg:py-0 lg:pl-6"
+          className="glass-panel max-w-[68ch] p-6 lg:sticky lg:top-[90px] lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:max-h-[calc(100svh-120px)] lg:max-w-none lg:self-start lg:overflow-y-auto"
         >
           <p className="type-label text-chalk-3">Contents</p>
           <ol className="mt-4 flex list-none flex-col gap-2">

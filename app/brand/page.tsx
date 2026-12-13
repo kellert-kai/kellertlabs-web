@@ -79,7 +79,7 @@ export default function BrandKit() {
               <li key={m.file}>
                 <DownloadLink
                   href={`/logo/${m.file}`}
-                  className="flex h-12 items-center justify-center gap-2.5 border border-white/15 bg-white/[0.03] px-4 text-sm text-chalk hover:border-white/30 hover:bg-white/[0.07]"
+                  className="flex h-12 items-center justify-center gap-2.5 glass-panel px-4 text-sm text-chalk"
                 >
                   <span aria-hidden="true" className={`size-4 shrink-0 ${m.swatch}`} />
                   <span>{m.label} mark</span>
