@@ -28,15 +28,18 @@ function unpack(m: { cols: number; rows: number; mask: string }): Uint8Array {
  * between an instrument that responds and a decoration that animates, which is
  * the line DESIGN.md draws.
  *
- * ARRIVAL (Kai, 2026-12-13: "the dots moving around the page transitioning
- * into the new titles as the user scrolls down"). Before a title reaches the
- * screen its cells hang loose in the band of page above it, faint; as the
- * reader scrolls it up the screen they travel in and form the word, complete
- * by mid screen. A pure function of the scroll position, so scrolling back
- * looses them again, and nothing moves unless the reader does. The canvas
- * element is therefore larger than its wrapper: `lift` taller, and for a
- * title as wide as the screen. While a pointer has cells thrown, a faint copy
- * of the word stays where it stood (GHOST), so a title never vanishes.
+ * ARRIVAL (Kai, 2026-12-13: "just the dots floating around ... affected by
+ * the mouse ... as we scroll through, they form into a cool spirally line
+ * into the next section"). Before a title reaches the screen its cells float
+ * loose in the band of page above it, each wandering a small loop, and a
+ * pointer or finger stirs them. As the reader scrolls the title up the
+ * screen they fall into line along a spiral that winds down the band,
+ * tightening, and run off its end into the word, complete by mid screen.
+ * Where a cell is on that journey is a pure function of the scroll position,
+ * so scrolling back looses them again; only the floating runs on time, and
+ * only while the band is on screen. The canvas element is therefore larger
+ * than its wrapper: `lift` taller, and for a title as wide as the screen. No
+ * faint copy of the word is ever left standing (Kai, the same day).
  *
  * It rests solid rather than scattered on purpose: this is the studio's name,
  * and a visitor who never moves a mouse over it, or cannot, should still read
@@ -184,7 +187,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let lift = 0;
     /** 0 loose, 1 formed. */
     let arrive = 1;
-    const GHOST = 0.14;
+    /** Turns the spiral makes on its way down the band. */
+    const TURNS = 2.25;
     let dpr = 1;
 
     const arrival = () => {
@@ -278,11 +282,46 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     };
     let lastInk = "";
 
+    /*
+      Where cell n is on its way in, as an offset from home, into ax/ay, with
+      `away` 1 while it is loose and 0 once home. Each cell runs the journey
+      on its own beat (`late`), which is what strings them along the spiral
+      as a line instead of moving them as one sheet: loose and floating, then
+      drawn onto the spiral, down it, and off its end to its place.
+    */
+    let ax = 0;
+    let ay = 0;
+    let away = 0;
+    const smooth = (v: number) => {
+      const c = Math.min(1, Math.max(0, v));
+      return c * c * (3 - 2 * c);
+    };
+    const place = (n: number, homeX: number, homeY: number, T: number) => {
+      const t = Math.min(1, Math.max(0, arrive * 1.7 - late[n] * 0.7));
+      const band = padT + gRows * cell * 0.5;
+      // Loose: its own spot in the band, wandering.
+      const lx = fromX[n] * cssW + Math.sin(T * 0.6 + n * 1.7) * cell * 5;
+      const ly = fromY[n] * band + Math.cos(T * 0.5 + n * 2.3) * cell * 5;
+      // The spiral: wide at the top of the band, wound tight by the title,
+      // a few cells thick.
+      const turn = 6.2832 * TURNS * t + 1.2;
+      const reach = Math.min(cssW * 0.36, 340) * (1 - t) + (late[n] - 0.5) * cell * 7;
+      const sx = padL + gCols * cell * 0.5 + Math.cos(turn) * reach;
+      const sy = t * band + Math.sin(turn) * reach * 0.22;
+      const on = smooth(t / 0.3);
+      const off = smooth((t - 0.72) / 0.28);
+      const x = lx + (sx - lx) * on;
+      const y = ly + (sy - ly) * on;
+      ax = (x + (homeX - x) * off) - homeX;
+      ay = (y + (homeY - y) * off) - homeY;
+      away = 1 - off;
+    };
+
     const paint = () => {
       const dot = Math.max(1, cell * 0.72);
       ctx.clearRect(0, 0, cssW, cssH);
       ctx.fillStyle = inkColour();
-      const wordH = gRows * cell;
+      const T = performance.now() / 1000;
       for (let n = 0; n < ink.length; n++) {
         const i = ink[n];
         const gx = i % gCols;
@@ -291,25 +330,18 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         const homeY = padT + gy * cell;
         const thrown = Math.abs(ox[n]) + Math.abs(oy[n]);
         const dispersed = Math.min(1, thrown / (cell * 10));
-        let x = homeX + ox[n];
-        let y = homeY + oy[n];
         // Thrown cells dim slightly, which is what reads as the word dissolving
         // rather than merely rearranging.
         let alpha = 1 - dispersed * 0.45;
         if (arrive < 1) {
-          // Each cell leaves on its own beat and eases home (smoothstep),
-          // swaying a little on the way.
-          const t = Math.min(1, Math.max(0, arrive * 1.6 - late[n] * 0.6));
-          const away = 1 - t * t * (3 - 2 * t);
-          x += (fromX[n] * cssW - homeX) * away + Math.sin(t * 3.1 + n) * cell * 6 * away * t;
-          y += (fromY[n] * (padT + wordH) - homeY) * away;
-          alpha *= 1 - 0.7 * away;
-        } else if (thrown > cell) {
-          ctx.globalAlpha = GHOST;
-          ctx.fillRect(homeX, homeY, dot, dot);
+          place(n, homeX, homeY, T);
+          alpha *= 1 - 0.55 * away;
+        } else {
+          ax = 0;
+          ay = 0;
         }
         ctx.globalAlpha = alpha;
-        ctx.fillRect(x, y, dot, dot);
+        ctx.fillRect(homeX + ax + ox[n], homeY + ay + oy[n], dot, dot);
       }
       ctx.globalAlpha = 1;
     };
@@ -330,6 +362,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         py = cy - b.top;
       }
 
+      const loose = arrive < 1;
+      const T = performance.now() / 1000;
       for (let n = 0; n < ink.length; n++) {
         const i = ink[n];
         const gx = i % gCols;
@@ -338,15 +372,19 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         const homeY = padT + gy * cell;
 
         if (cx !== null) {
-          const ax = homeX + ox[n] - px;
-          const ay = homeY + oy[n] - py;
-          const d2 = ax * ax + ay * ay;
+          // Measured from where the cell is DRAWN, journey included, or a
+          // pointer through the loose cells would stir the empty title.
+          if (loose) place(n, homeX, homeY, T);
+          else ax = ay = 0;
+          const qx = homeX + ax + ox[n] - px;
+          const qy = homeY + ay + oy[n] - py;
+          const d2 = qx * qx + qy * qy;
           if (d2 < r2) {
             const d = Math.sqrt(d2) || 0.0001;
             // Falloff squared: a soft edge, so the disturbance has no rim.
             const f = (1 - d / r) ** 2 * push * jitter[n];
-            vx[n] += (ax / d) * f;
-            vy[n] += (ay / d) * f;
+            vx[n] += (qx / d) * f;
+            vy[n] += (qy / d) * f;
           }
         }
 
@@ -372,7 +410,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       */
       const moving = motion > REST_V;
       const bent = offset > REST_D;
-      if (visible && (moving || (bent && cx === null))) {
+      if (visible && (moving || (bent && cx === null) || loose)) {
+        // Loose cells float on time, so the loop runs while they are on screen.
         raf = requestAnimationFrame(tick);
       } else if (!moving && !bent && cx === null) {
         // Snap the residue away on the last frame. The spring leaves a couple
@@ -419,6 +458,23 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       cy = null;
       wake();
     };
+    // While the cells are loose they are in the band above the title, outside
+    // the host, so the pointer is followed across the window instead.
+    const onWindowMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch" || !interactive() || !visible) return;
+      if (arrive < 1) {
+        cx = e.clientX;
+        cy = e.clientY;
+        wake();
+      } else if (cx !== null && !host.matches(":hover")) {
+        cx = null;
+        cy = null;
+        wake();
+      }
+    };
+    const onWindowTouch = (e: TouchEvent) => {
+      if (arrive < 1 && visible) onTouch(e);
+    };
     // A parked cursor plus a scrolling page is a moving cursor as far as the
     // canvas is concerned, and no pointer event is fired for it.
     let pending = 0;
@@ -431,6 +487,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       if (now !== lastInk || a !== arrive) {
         lastInk = now;
         arrive = a;
+        if (a < 1) wake();
         if (!pending && !raf) {
           pending = requestAnimationFrame(() => {
             pending = 0;
@@ -465,7 +522,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       },
       { rootMargin: "120px" },
     );
-    io.observe(wrap);
+    // The canvas, not the wrapper: it includes the band the loose cells float in.
+    io.observe(canvas);
 
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerleave", onLeave);
@@ -474,6 +532,10 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     host.addEventListener("touchend", onTouchEnd, { passive: true });
     host.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pointermove", onWindowMove, { passive: true });
+    window.addEventListener("touchstart", onWindowTouch, { passive: true });
+    window.addEventListener("touchmove", onWindowTouch, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
     still.addEventListener("change", settle);
     fine.addEventListener("change", settle);
 
@@ -489,6 +551,10 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       host.removeEventListener("touchend", onTouchEnd);
       host.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onWindowMove);
+      window.removeEventListener("touchstart", onWindowTouch);
+      window.removeEventListener("touchmove", onWindowTouch);
+      window.removeEventListener("touchend", onTouchEnd);
       still.removeEventListener("change", settle);
       fine.removeEventListener("change", settle);
       delete host.dataset.canvas;

@@ -373,19 +373,27 @@ its black footer; `/brand` keeps its black page and off-white footer
 (`.brand-page` on its main is what exempts it, do not remove it). A new page
 is white unless it opts out the same way.
 
-## Faint words, travelling dots, glass panels (2026-12-13, Kai)
+## Floating dots, spiralling titles, glass panels (2026-12-13, Kai)
 
-- **Struck words stay faint.** On home, MOTIVATION and DISCIPLINE (strikes
-  included) stay where they stood at 14% (`GHOST` in `words-canvas.tsx`) once
-  their cells have scattered, until the zoom takes the screen. A dot title or
-  the KELLERT wordmark keeps a 14% copy under any cells a pointer has thrown.
-- **Dots travel into each title.** Products, The Library and KELLERT: before
-  the title reaches the screen its cells hang loose and faint in the page
-  above it, across the full width, and form the word as it scrolls up, done by
-  mid screen (ARRIVAL in `wordmark-canvas.tsx`). A pure function of scroll,
-  reversible, nothing under reduced motion. The canvas is therefore bigger
-  than its wrapper and overlaps the section above; it takes no pointer events.
-  Both canvases are lazy chunks, so none of this is in the 125 KB budget.
+- **No ghost words.** A faint copy of MOTIVATION and DISCIPLINE left standing
+  behind their scattered cells was built and rejected the same day ("don't
+  have the words in the background"); do not bring it back, on home or under
+  a scattered dot title.
+- **Loose dots float.** On home the struck words' cells stay on the page once
+  thrown, at half ink (`LOOSE` in `words-canvas.tsx`), each wandering a small
+  loop, and a pointer or finger still stirs them, until the zoom has filled
+  the screen. This is time-driven motion, a recorded exception to "motion is
+  caused", at Kai's request; the loop runs only between the first word going
+  and the zoom landing.
+- **Dots spiral into each title.** Products, The Library and KELLERT: before
+  the title reaches the screen its cells float loose in the page above it,
+  across the full width, stirred by the pointer; as it scrolls up they fall
+  into line along a spiral that winds down and pours into the word, done by
+  mid screen (ARRIVAL and `place()` in `wordmark-canvas.tsx`). The journey is
+  a pure function of scroll and reversible; nothing under reduced motion. The
+  canvas is bigger than its wrapper and overlaps the section above; it takes
+  no pointer events. Both canvases are lazy chunks, so none of this is in the
+  125 KB budget.
 - **Glass panels** (`.glass-panel`, globals.css GLASS PANELS): the bar's clear
   glass, without lens or running light, on the legal info boxes and contents
   list, the Story rows, the Brand kit's mark downloads, and as a rim on the

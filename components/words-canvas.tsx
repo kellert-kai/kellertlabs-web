@@ -56,8 +56,10 @@ export function WordsCanvas() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const CHALK = "#ffffff";
-    /** How much of a struck word stays behind once its cells have gone. */
-    const GHOST = 0.14;
+    /** How much of a thrown cell's ink is left once its word has gone. */
+    const LOOSE = 0.5;
+    /** How far a loose cell wanders round its spot, in cells. */
+    const FLOAT = 2.4;
     /** Rows between words. */
     const GAP_ROWS = 7;
     /** Below this the dots vanish into solid type, so the grid coarsens. */
@@ -686,9 +688,10 @@ export function WordsCanvas() {
       let motion = 0;
       let offset = 0;
       for (const w of sim) {
-        // A word that has finished scattering is off the page, so it is not
-        // drawn and there is nothing to disturb.
-        if (w.scatter >= 1) {
+        // A scattered word's cells stay on the page, loose, and a pointer
+        // still stirs them. Once the zoom has filled the screen they are
+        // under it, and there is nothing to disturb.
+        if (w.scatter >= 1 && p >= TIMELINE.zoom[1]) {
           w.bent = false;
           continue;
         }
@@ -793,15 +796,20 @@ export function WordsCanvas() {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = c.colour;
-      ctx.globalAlpha = 1 - d;
+      ctx.globalAlpha = 1 - d * (1 - LOOSE);
+      // Loose cells float: each wanders a small loop of its own, wider the
+      // further its word has gone. Time moves them, so frame() keeps running
+      // while any are loose.
+      const T = performance.now() / 1000;
+      const wander = FLOAT * cell * d;
       for (let i = 0; i < c.ink.length; i++) {
         const n = c.ink[i];
         const gx = n % c.cols;
         const gy = (n - gx) / c.cols;
         const k = c.tw[i] * reach;
         ctx.fillRect(
-          Math.round((c.x0 + gx * cell + c.ox[i] + c.tx[i] * k) * dpr),
-          Math.round((c.y0 + gy * cell + c.oy[i] + c.ty[i] * k) * dpr),
+          Math.round((c.x0 + gx * cell + c.ox[i] + c.tx[i] * k + Math.sin(T * 0.7 + i * 1.7) * wander) * dpr),
+          Math.round((c.y0 + gy * cell + c.oy[i] + c.ty[i] * k + Math.cos(T * 0.6 + i * 2.3) * wander) * dpr),
           dot,
           dot,
         );
@@ -880,25 +888,9 @@ export function WordsCanvas() {
       const z = slice(still.matches ? 0 : p, TIMELINE.zoom);
       words.forEach((word, i) => {
         const scattering = word.scatter;
-        /*
-          A struck word never leaves (Kai, 2026-12-13: "when these disappear
-          keep them faint on the page"). As its cells scatter, the resting
-          word, strike included, stays where it stood at GHOST strength, and
-          goes only as the zoom takes the screen.
-        */
-        if (i < 2 && scattering > 0) {
-          const a = GHOST * scattering * (1 - Math.min(1, z * 3));
-          if (a > 0) {
-            ctx.save();
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.globalAlpha = a;
-            for (const c of [word, strikes[i]]) {
-              if (c?.cache) ctx.drawImage(c.cache, px(c.x0), px(c.y0));
-            }
-            ctx.restore();
-          }
-        }
-        if (i < 2 && scattering >= 1) return;
+        // A struck word's cells never leave (Kai, 2026-12-13): once thrown
+        // they float where they landed until the zoom has taken the screen.
+        if (i < 2 && z >= 1) return;
         if (i === 2 && z > 0) {
           drawZoom(word);
           return;
@@ -934,7 +926,8 @@ export function WordsCanvas() {
         Both things that can change it, the cursor moving and the reader
         scrolling, wake the loop themselves.
       */
-      if (moving || (bent && px === null)) {
+      const floating = !still.matches && p > TIMELINE.word1[0] && p < TIMELINE.zoom[1];
+      if (moving || (bent && px === null) || floating) {
         raf = requestAnimationFrame(frame);
       } else if (!moving && !bent && px === null) {
         // Snap the residue away, so the resting word is pixel-identical to
