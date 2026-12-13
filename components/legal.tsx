@@ -1,11 +1,9 @@
 import Link from "next/link";
 
-import { LedgerRule } from "@/components/motion";
 import {
   ABN_DISPLAY,
   COMPANY,
   EFFECTIVE_DATE,
-  EFFECTIVE_DATE_DOT,
   EFFECTIVE_DATE_ISO,
   LEGAL_DOCS,
   getDoc,
@@ -27,8 +25,7 @@ import {
  *   [[OAIC|https://oaic.gov.au]]  → external link (opens in a new tab)
  *
  * The body of every document is rendered statically, not behind a scroll
- * reveal: legal text must be readable with JavaScript off. Only the top
- * ledger rule animates, and it has its own no-JS fallback in globals.css.
+ * reveal: legal text must be readable with JavaScript off.
  * ------------------------------------------------------------------ */
 
 export type LegalBlock =
@@ -189,8 +186,6 @@ export function LegalArticle({
       >
         <span aria-hidden>←</span> All legal documents
       </Link>
-
-      <LedgerRule fact={`Revised ${EFFECTIVE_DATE_DOT}`} className="mt-6" />
 
       <h1 className="type-display-2 mt-[clamp(24px,4vh,56px)] max-w-[18ch] text-chalk">
         {doc.title}

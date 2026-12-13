@@ -62,9 +62,10 @@ three words sit under the clamp with slack. Measure before changing a word: a
 hidden span in the class at `font-size:100px` after `document.fonts.ready`,
 width / 100.
 
-The ledger rule (`LedgerRule` in `components/motion.tsx`) is the signature
-move: two mono facts anchoring a hairline. Mono is reserved for things that are
-true and countable.
+The ledger rule (a label, a hairline and a fact in one row above a heading) was
+removed site-wide on 2026-12-13 (Kai), with its `LedgerRule` component and
+`.ledger-line` CSS; do not bring it back. The `.type-ledger` mono type remains.
+Mono is reserved for things that are true and countable.
 
 ## Layout
 

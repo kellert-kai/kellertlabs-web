@@ -53,7 +53,7 @@ function Rail() {
  */
 export default function BrandKit() {
   return (
-    <main id="main" className="page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
+    <main id="main" className="brand-page page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
       {/* No visible title since 2026-12-08 (Kai); the heading stays for screen readers. */}
       <h1 className="sr-only">Brand kit</h1>
 

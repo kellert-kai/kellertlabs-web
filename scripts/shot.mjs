@@ -172,7 +172,7 @@ try {
     await send(ws, "Runtime.evaluate", {
       expression: `(() => {
         const s = document.createElement('style');
-        s.textContent = '.reveal,.mask-line{opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}.ledger-line{transform:scaleX(1)!important;transition:none!important}';
+        s.textContent = '.reveal,.mask-line{opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}';
         document.head.appendChild(s);
       })()`,
     }, sessionId);

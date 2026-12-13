@@ -34,7 +34,7 @@ export const instrument = Instrument_Sans({
 });
 
 // Not a variable font, so explicit weights. 400 for data readouts, 500 for the
-// ledger rule's uppercase facts.
+// ledger type's uppercase facts.
 export const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],

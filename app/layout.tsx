@@ -59,7 +59,7 @@ export default function RootLayout({
         {/* Without JS the IntersectionObserver never fires, so every reveal
             would stay at opacity 0 and the page would render blank. */}
         <noscript>
-          <style>{`.reveal,.mask-line{opacity:1!important;transform:none!important;clip-path:none!important}.ledger-line{transform:scaleX(1)!important}`}</style>
+          <style>{`.reveal,.mask-line{opacity:1!important;transform:none!important;clip-path:none!important}`}</style>
         </noscript>
       </head>
       <body className="bg-void text-chalk-2 antialiased">

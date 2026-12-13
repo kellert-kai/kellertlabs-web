@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 
 import { DotTitle } from "@/components/dot-title";
-import { LedgerRule } from "@/components/motion";
-import { ACN, LOCATION, PRODUCTS, SHELL, WORDS } from "@/lib/site";
+import { ACN, PRODUCTS, SHELL, WORDS } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Story",
@@ -26,8 +25,7 @@ const RECORD = [
 export default function Story() {
   return (
     <main id="main" className={`page-top ${SHELL} pb-[clamp(96px,14vh,176px)]`}>
-      <LedgerRule index="Story" fact={LOCATION} />
-      <DotTitle name="story" as="h1" label="Story" className="mt-[clamp(40px,6vh,72px)]" />
+      <DotTitle name="story" as="h1" label="Story" />
       <p className="type-lede mt-6">
         A one-person studio on the Sunshine Coast, building the things it wants to exist.
       </p>

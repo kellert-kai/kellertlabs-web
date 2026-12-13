@@ -547,16 +547,6 @@ a {
 }
 
 /* ============================================================================
-   The ledger rule — the signature typographic move.
-
-   Every section opens with one full-bleed hairline carrying two facts, the rule
-   broken around them:  01 ─────────────────────────  THE MISSION
-   This replaces decoration with an index and makes the page scan like a lab
-   logbook. The mono uppercase eyebrow is deliberately banned: that is DARCE's
-   move, and repeating it would collapse the distinction between the two brands.
-   ========================================================================== */
-
-/* ============================================================================
    SECTION RHYTHM. Three steps, not one constant.
 
    Added 2026-08-30. Every section used to be separated by the identical
@@ -773,22 +763,6 @@ a {
   }
 }
 
-.ledger-line {
-  flex: 1;
-  height: 1px;
-  background: var(--color-line);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition:
-    transform var(--dur-5) var(--ease-out),
-    background var(--dur-2) var(--ease-out);
-}
-
-[data-inview="true"] > .ledger-line {
-  transform: scaleX(1);
-  background: var(--color-line-lit);
-}
-
 /* ============================================================================
    Entrance grammar.
 
@@ -853,11 +827,6 @@ a {
     transition: none !important;
   }
 
-  /* The ledger rule is present at full width rather than drawing in. */
-  .ledger-line {
-    transform: scaleX(1) !important;
-    transition: none !important;
-  }
 
   /* The footer chevron still appears, because it says which link is under the
      pointer, but it arrives without sliding. */
@@ -910,7 +879,7 @@ a {
 html {
   --p: 0;
   --bg: 0;
-  --color-void: color-mix(in oklab, #08090a calc((1 - var(--bg)) * 100%), #f2f4f5);
+  --color-void: color-mix(in oklab, #08090a calc((1 - var(--bg)) * 100%), #ffffff);
   --color-panel: color-mix(in oklab, #101214 calc((1 - var(--bg)) * 100%), #e9ecee);
   --color-raised: color-mix(in oklab, #16191b calc((1 - var(--bg)) * 100%), #dfe3e6);
   --color-line: color-mix(in oklab, #212528 calc((1 - var(--bg)) * 100%), #d3d7da);
@@ -918,6 +887,16 @@ html {
   --color-chalk: color-mix(in oklab, #f2f4f5 calc((1 - var(--bg)) * 100%), #08090a);
   --color-chalk-2: color-mix(in oklab, #a8aeb3 calc((1 - var(--bg)) * 100%), #3a3f44);
   --color-chalk-3: color-mix(in oklab, #7b8288 calc((1 - var(--bg)) * 100%), #5c636a);
+}
+
+/* WHITE PAGES (Kai, 2026-12-13). Every page but home and the Brand kit is
+   white from the top: the same remap the scroll fade ends on, pinned at 1, so
+   the nav, the KL mark and the dot titles all follow without knowing. Home
+   keeps its scroll from graphite to white, and /brand (`.brand-page` on its
+   main) keeps its black. The white end of the palette is pure #ffffff. */
+html:not(:has(.fade-track)):not(:has(.brand-page)) {
+  --bg: 1;
+  color-scheme: light;
 }
 
 .fade-track {
@@ -935,7 +914,8 @@ html {
 
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  /* Home only: the white pages are white with or without motion. */
+  html:has(.fade-track) {
     --p: 0 !important;
     --bg: 0 !important;
   }
@@ -1051,7 +1031,7 @@ html {
        fading from graphite until p = 0.9. */
     margin-top: -50svh;
     padding-top: clamp(48px, 8vh, 96px);
-    background: #f2f4f5;
+    background: #ffffff;
     --color-chalk: #08090a;
     --color-chalk-2: #3a3f44;
     --color-chalk-3: #5c636a;
@@ -2556,6 +2536,12 @@ html:not(:has(.fade-track)) .site-footer {
   --color-chalk-3: #5c636a;
   --color-line: #d3d7da;
   background-color: #f5f5f5;
+}
+/* On the white pages the band is white too, not grey (Kai, 2026-12-13). The
+   Brand kit keeps the off-white band above. */
+html:not(:has(.fade-track)):not(:has(.brand-page)) .site-footer {
+  --color-void: #ffffff;
+  background-color: #ffffff;
 }
 html:not(:has(.fade-track)) .foot-mark-light { display: none; }
 html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }

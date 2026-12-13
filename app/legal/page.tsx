@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LedgerRule } from "@/components/motion";
 import {
   COMPANY,
   EFFECTIVE_DATE,
-  EFFECTIVE_DATE_DOT,
   EFFECTIVE_DATE_ISO,
   LEGAL_DOCS,
   legalPath,
@@ -24,9 +22,7 @@ export default function LegalIndex() {
       id="main"
       className="page-top mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)] pb-[clamp(80px,12vh,160px)]"
     >
-      <LedgerRule fact={`Revised ${EFFECTIVE_DATE_DOT}`} />
-
-      <h1 className="type-display-2 mt-[clamp(24px,4vh,56px)] max-w-[14ch] text-chalk">
+      <h1 className="type-display-2 max-w-[14ch] text-chalk">
         Legal centre
       </h1>
 

@@ -351,6 +351,19 @@ scroll-linked script on it, and nothing sized in `100vh` (use svh or dvh).
 and "13 books I recommend." stand flush left on the shell's edge; the count
 comes from `LIBRARY.length`.
 
+## White pages (2026-12-13, Kai)
+
+Every page but home and `/brand` is WHITE from the top: `/story` and all of
+`/legal`. One rule in globals.css (WHITE PAGES) pins `--bg: 1` on any page
+with no `.fade-track` and no `.brand-page`, so the nav, the KL mark and the dot
+titles follow; `app/story/layout.tsx` and `app/legal/layout.tsx` set the
+browser's theme colour to match. The footer on those pages is white too, not
+the old #f5f5f5 grey. The white end of the palette is pure #ffffff everywhere,
+home's white tail included. Home keeps its scroll from graphite to white and
+its black footer; `/brand` keeps its black page and off-white footer
+(`.brand-page` on its main is what exempts it, do not remove it). A new page
+is white unless it opts out the same way.
+
 ## Design system
 
 Chalk on graphite, achromatic **except for one red strike** through MOTIVATION
@@ -358,8 +371,11 @@ and DISCIPLINE, which is the only colour on the site and carries the page's
 argument; a second use of colour means the rule in `DESIGN.md`, Colour, needs
 rewriting rather than stretching. Archivo expanded on the `wdth` axis. Type goes
 through the `.type-*` classes in `globals.css`, never stacked utilities. Glass
-is permitted on floating chrome only (the nav bar). The ledger rule is the
-signature move. Section spacing goes through `.section-step*`. **Anton never
+is permitted on floating chrome only (the nav bar). **No ledger rule rows
+anywhere (2026-12-13, Kai):** the label, hairline and fact row that opened
+/story ("Story ... Sunshine Coast, Australia") and the legal pages ("Revised
+...") is gone, along with `LedgerRule` and `.ledger-line`; headings stand
+alone and the legal pages keep their "Last updated" line. Section spacing goes through `.section-step*`. **Anton never
 appears on this site.** Full doctrine in `DESIGN.md`.
 
 ## Copy rules

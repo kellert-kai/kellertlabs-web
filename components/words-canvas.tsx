@@ -55,7 +55,7 @@ export function WordsCanvas() {
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const CHALK = "#f2f4f5";
+    const CHALK = "#ffffff";
     /** Rows between words. */
     const GAP_ROWS = 7;
     /** Below this the dots vanish into solid type, so the grid coarsens. */
