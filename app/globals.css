@@ -1020,33 +1020,30 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 .products {
   margin-top: clamp(96px, 12vh, 160px);
 }
-/* THE THREAD ZONE (app/page.tsx, components/thread-canvas.tsx). 2026-12-13.
-   Everything on home after the three words. The thread's canvas is sticky
-   inside .thread-layer, which sits BEHIND the sections, so tiles, books and
-   buttons cover the line and only open page shows it. */
+/* THE FLOCK (app/page.tsx, components/flock-canvas.tsx). 2026-12-13.
+   One canvas pinned to the screen for the whole of home. It is fixed at
+   z-index 0, after the hero in the document, so it paints over the hero;
+   .thread-zone, everything after the three words, is a layer above it, so
+   tiles, books and buttons cover the dots and open page shows them. The zone
+   therefore has NO ground of its own: what is behind it is the hero's own
+   white fill until the stage unpins, and the white page after. White dots in
+   difference read chalk on graphite and ink on white. */
+.flock {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
 .thread-zone {
   position: relative;
   z-index: 1;
 }
-.thread-zone > section {
-  position: relative;
-  z-index: 1;
-}
-.thread-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.thread-layer canvas {
-  position: sticky;
-  top: 0;
-  display: block;
-  width: 100%;
-  height: 100lvh;
-}
 @media (prefers-reduced-motion: reduce) {
-  .thread-layer { display: none; }
+  .flock { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .products {
@@ -1056,11 +1053,10 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   .thread-zone {
     /* The screen is solid white from p = 0.75 (lib/timeline.ts), so the
        zone rides up over the pinned stage from about p = 0.81 instead of
-       leaving half a screen of blank page. It pins the white page's palette
-       and paints its own white, because the page underneath is still
-       fading from graphite until p = 0.9. */
+       leaving half a screen of blank page. It pins the white page's palette,
+       because the page underneath is still fading from graphite until
+       p = 0.9; the white behind it there is the hero's own fill. */
     margin-top: -50svh;
-    background: #ffffff;
     --color-chalk: #08090a;
     --color-chalk-2: #3a3f44;
     --color-chalk-3: #5c636a;
@@ -2885,3 +2881,9 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   .brand-rail { display: flex; }
 }
 
+
+/* Without script nothing turns the page white, so the zone keeps a ground of
+   its own under its dark ink (see THE FLOCK). */
+@media (scripting: none) and (prefers-reduced-motion: no-preference) {
+  .thread-zone { background: #ffffff; }
+}

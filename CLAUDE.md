@@ -373,40 +373,36 @@ its black footer; `/brand` keeps its black page and off-white footer
 (`.brand-page` on its main is what exempts it, do not remove it). A new page
 is white unless it opts out the same way.
 
-## Floating dots, spiralling titles, glass panels (2026-12-13, Kai)
+## The flock, and glass panels (2026-12-13, Kai)
 
-- **No ghost words.** A faint copy of MOTIVATION and DISCIPLINE left standing
-  behind their scattered cells was built and rejected the same day ("don't
-  have the words in the background"); do not bring it back, on home or under
-  a scattered dot title.
-- **Loose dots float.** On home the struck words' cells stay on the page once
-  thrown, at half ink (`LOOSE` in `words-canvas.tsx`), each wandering a small
-  loop, and a pointer or finger still stirs them, until the zoom has filled
-  the screen. This is time-driven motion, a recorded exception to "motion is
-  caused", at Kai's request; the loop runs only between the first word going
-  and the zoom landing.
-- **Dots spiral into each title.** Products, The Library and KELLERT: before
-  the title reaches the screen its cells float loose in the page above it,
-  across the full width, stirred by the pointer; as it scrolls up they fall
-  into line along a spiral that winds down and pours into the word, done by
-  mid screen (ARRIVAL and `place()` in `wordmark-canvas.tsx`). The journey is
-  a pure function of scroll and reversible; nothing under reduced motion. The
-  canvas is bigger than its wrapper and overlaps the section above; it takes
-  no pointer events. Both canvases are lazy chunks, so none of this is in the
-  125 KB budget.
-- **The thread.** One line of dots spirals down home from the white the zoom
-  leaves to the KELLERT wordmark, always slowly turning. The story it tells,
-  in order: two words break into loose dots (effort with no direction),
-  OBSESSION takes the screen, the loose dots draw into ONE line, the line
-  carries the cells of PRODUCTS and THE LIBRARY into their titles and passes
-  behind what was built and what was read, then tightens to a point and runs
-  into the name. Curve in `lib/thread.ts`, drawn by
-  `components/thread-canvas.tsx` (lazy) on a sticky canvas in `.thread-layer`,
-  BEHIND the sections of `.thread-zone` (app/page.tsx), which now carries the
-  ride-up margin and white ground `.products` used to. Title cells ride the
-  same curve (`threadX` in `wordmark-canvas.tsx`), but their canvases are in
-  front of the sections, so keep their loose band to the lower 55% of the
-  lift or they cross the tiles. No thread under reduced motion.
+- **The flock: ONE set of dots for all of home, hero to footer.** Kai, on his
+  phone, rejected every version built from separate dot sets (a white gap,
+  then a cloud: "disconnected chunks"); the bar is the scroll-driven particle
+  sites, one pinned canvas and one set of particles. `components/flock-canvas.tsx`
+  (lazy, via `flock-mount.tsx`) is a fixed canvas the size of the screen. The
+  story it tells: two words break up and the flock appears as a loose cloud
+  (effort with no direction, a pointer or finger stirs it); OBSESSION takes
+  the screen and the cloud draws into ONE line; the line spirals down the
+  page, sheds the cells of PRODUCTS, THE LIBRARY and KELLERT into their
+  titles, passes behind what was built and read, and ends in the footer's KL
+  mark. The curve is `lib/flock.ts`, fixed to the page; the dots are spread
+  down the whole screen and drift along it, so it is never off screen.
+- **Layering is the trick; do not disturb it.** `.flock` is fixed at z-index 0
+  after the hero in the document, so it paints over the hero; `.thread-zone`
+  (everything after the three words, app/page.tsx) is z-index 1, so tiles and
+  books cover the dots. The zone has NO background: behind it is the hero's
+  own white fill, then the white page. The dots are white in
+  `mix-blend-mode: difference`, which is what makes them chalk on graphite,
+  ink on white and light on the black footer with no colour logic.
+- **Titles are shed by the line** (ARRIVAL in `wordmark-canvas.tsx`): cells
+  appear on the flock's curve in the open page above a title and leave it for
+  their places as it scrolls up. Off home there is no flock and no arrival.
+- **Rejected the same day, do not bring back:** a faint copy of the struck
+  words left standing; the struck words' own cells left floating; a separate
+  loose cloud above each title; a thread canvas only inside the zone.
+- The idle drift and turn are time-driven, a recorded exception to "motion is
+  caused". Nothing under reduced motion. All of it is in lazy chunks, outside
+  the 125 KB budget.
 - **Glass panels** (`.glass-panel`, globals.css GLASS PANELS): the bar's clear
   glass, without lens or running light, on the legal info boxes and contents
   list, the Story rows, the Brand kit's mark downloads, and as a rim on the
