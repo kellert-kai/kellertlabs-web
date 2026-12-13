@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { threadX, threadZone } from "@/lib/thread";
 import { TITLES, type TitleName } from "@/lib/titles";
 import { WORDMARK } from "@/lib/wordmark";
 
@@ -187,8 +188,18 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let lift = 0;
     /** 0 loose, 1 formed. */
     let arrive = 1;
-    /** Turns the spiral makes on its way down the band. */
+    /** Turns the spiral makes on its way down the band, off the home page. */
     const TURNS = 2.25;
+    /*
+      On home the spiral is THE THREAD (lib/thread.ts), the one line that runs
+      the length of the page, and the cells ride it. These place this canvas
+      on it: where the thread ends, the canvas's top and left in the thread
+      zone's coordinates, and the zone's width. `threadEnd` 0 means no zone.
+    */
+    let threadEnd = 0;
+    let zoneTop = 0;
+    let zoneLeft = 0;
+    let zoneW = 0;
     let dpr = 1;
 
     const arrival = () => {
@@ -245,6 +256,15 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       canvas.style.top = `${-lift}px`;
       canvas.style.width = `${cssW}px`;
       canvas.style.height = `${cssH}px`;
+      const found = threadZone(host);
+      threadEnd = found && lift ? found.end : 0;
+      if (found) {
+        const z = found.zone.getBoundingClientRect();
+        const c = canvas.getBoundingClientRect();
+        zoneTop = c.top - z.top;
+        zoneLeft = c.left - z.left;
+        zoneW = z.width;
+      }
       arrive = arrival();
       const bw = Math.round(cssW * dpr);
       const bh = Math.round(cssH * dpr);
@@ -301,13 +321,22 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       const band = padT + gRows * cell * 0.5;
       // Loose: its own spot in the band, wandering.
       const lx = fromX[n] * cssW + Math.sin(T * 0.6 + n * 1.7) * cell * 5;
-      const ly = fromY[n] * band + Math.cos(T * 0.5 + n * 2.3) * cell * 5;
+      // Only the lower part of the band, the open page between two sections,
+      // so loose cells keep off the tiles and books above.
+      const ly = (0.45 + 0.55 * fromY[n]) * band + Math.cos(T * 0.5 + n * 2.3) * cell * 5;
       // The spiral: wide at the top of the band, wound tight by the title,
       // a few cells thick.
-      const turn = 6.2832 * TURNS * t + 1.2;
-      const reach = Math.min(cssW * 0.36, 340) * (1 - t) + (late[n] - 0.5) * cell * 7;
-      const sx = padL + gCols * cell * 0.5 + Math.cos(turn) * reach;
-      const sy = t * band + Math.sin(turn) * reach * 0.22;
+      let sx = 0;
+      let sy = (0.45 + 0.55 * t) * band;
+      if (threadEnd) {
+        // On the thread itself, at the height this cell has reached.
+        sx = threadX(zoneTop + sy, threadEnd, zoneW, window.innerHeight, T) - zoneLeft;
+      } else {
+        const turn = 6.2832 * TURNS * t + 1.2;
+        const reach = Math.min(cssW * 0.36, 340) * (1 - t);
+        sx = padL + gCols * cell * 0.5 + Math.cos(turn) * reach;
+        sy += Math.sin(turn) * reach * 0.22;
+      }
       const on = smooth(t / 0.3);
       const off = smooth((t - 0.72) / 0.28);
       const x = lx + (sx - lx) * on;
@@ -335,7 +364,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         let alpha = 1 - dispersed * 0.45;
         if (arrive < 1) {
           place(n, homeX, homeY, T);
-          alpha *= 1 - 0.55 * away;
+          alpha *= 1 - 0.65 * away;
         } else {
           ax = 0;
           ay = 0;

@@ -394,6 +394,19 @@ is white unless it opts out the same way.
   canvas is bigger than its wrapper and overlaps the section above; it takes
   no pointer events. Both canvases are lazy chunks, so none of this is in the
   125 KB budget.
+- **The thread.** One line of dots spirals down home from the white the zoom
+  leaves to the KELLERT wordmark, always slowly turning. The story it tells,
+  in order: two words break into loose dots (effort with no direction),
+  OBSESSION takes the screen, the loose dots draw into ONE line, the line
+  carries the cells of PRODUCTS and THE LIBRARY into their titles and passes
+  behind what was built and what was read, then tightens to a point and runs
+  into the name. Curve in `lib/thread.ts`, drawn by
+  `components/thread-canvas.tsx` (lazy) on a sticky canvas in `.thread-layer`,
+  BEHIND the sections of `.thread-zone` (app/page.tsx), which now carries the
+  ride-up margin and white ground `.products` used to. Title cells ride the
+  same curve (`threadX` in `wordmark-canvas.tsx`), but their canvases are in
+  front of the sections, so keep their loose band to the lower 55% of the
+  lift or they cross the tiles. No thread under reduced motion.
 - **Glass panels** (`.glass-panel`, globals.css GLASS PANELS): the bar's clear
   glass, without lens or running light, on the legal info boxes and contents
   list, the Story rows, the Brand kit's mark downloads, and as a rim on the

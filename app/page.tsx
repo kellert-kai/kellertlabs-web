@@ -1,3 +1,4 @@
+import { ThreadMount } from "@/components/thread-mount";
 import { Library } from "@/components/library-section";
 import { Products } from "@/components/products-section";
 import { ScrollFade } from "@/components/scroll-fade";
@@ -47,9 +48,16 @@ export default function HomePage() {
         </div>
         <ScrollFade />
       </main>
-      <Products />
-      <Library />
-      <Wordmark />
+      {/* The thread zone (components/thread-canvas.tsx): one line of dots
+          spirals from here to the wordmark, behind these three sections. */}
+      <div className="thread-zone">
+        <div className="thread-layer" aria-hidden="true">
+          <ThreadMount />
+        </div>
+        <Products />
+        <Library />
+        <Wordmark />
+      </div>
     </>
   );
 }
