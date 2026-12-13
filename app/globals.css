@@ -2718,11 +2718,11 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
 }
 
 /* THE BAR'S LOGO BUILD (components/site-nav.tsx, logo-tap.tsx). 2026-12-13.
-   A tap on the bar's logo plays the same Dominoes build on the mark, once,
-   like darce.app's bar logo (Kai). Same keyframes and order as above, 850ms
+   The same Dominoes build plays on the bar's mark once when a page arrives
+   and once on a tap, like darce.app's bar logo (Kai). Same keyframes and order as above, 850ms
    earlier since there is no grid to wait for; done by 1580ms. The pieces
    stand in for the official files only while it plays, in the files' own
-   two colours by --bg. Never under reduced motion (logo-tap.tsx). */
+   two colours by --bg. Never under reduced motion (the rule at the end). */
 .nav-mark {
   position: relative;
   display: inline-flex;
@@ -2759,6 +2759,10 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
 [data-play] .nav-build .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1000ms both; }
 [data-play] .nav-build .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1020ms both; }
 [data-play] .nav-build .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 1240ms both; }
+@media (prefers-reduced-motion: reduce) {
+  [data-play] .nav-build { display: none; }
+  [data-play] .nav-mark .kl-mark { visibility: visible; }
+}
 
 /* Download buttons answer the press: they sink and dim while held, and the
    label turns to a tick and "Download started" (components/download-link.tsx). */

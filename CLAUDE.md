@@ -339,13 +339,14 @@ The top bar (2026-12-06, Kai): a thick, square-cornered rectangle, the KL
 mark on the left and the wordmark on the right, no DARCE button. The footer
 names the product "Darce" and its email link has no hover arrow.
 
-**A tap on the bar's logo plays the logo build on the mark (2026-12-13, Kai:
-"same as Darce").** The Dominoes build from the Brand kit, once per tap, about
-1.6s, carrying on across the trip home. The pieces are server-rendered in
+**The bar's logo plays the logo build on the mark, on page arrival and on a
+tap (2026-12-13, Kai: "same as Darce", then "also play on load").** The
+Dominoes build from the Brand kit, once each time, about 1.6s; a tap's build
+carries on across the trip home. The link is server-rendered with `data-play`
+so a first load builds from first paint. The pieces are server-rendered in
 `components/site-nav.tsx` (`.nav-build`), `components/logo-tap.tsx` only flips
 `data-play` on the link, and the motion reuses the `lb-*` keyframes (globals.css,
-THE BAR'S LOGO BUILD). No build under reduced motion. It does not play on page
-arrival, only on a tap.
+THE BAR'S LOGO BUILD). No build under reduced motion.
 
 **The bar is `position: sticky; top: 0` on a zero-height header, not `fixed`
 (2026-12-11, Kai).** The fixed bar jumped and sat half off screen on Android

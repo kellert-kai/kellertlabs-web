@@ -41,8 +41,8 @@ import { SITE_NAME } from "@/lib/site";
  * <body>, with no overflow or transform on body, or it stops sticking. No
  * script touches it and nothing here may be sized in vh (use svh or dvh).
  *
- * Since 2026-12-13 (Kai: "same as Darce") a tap on the logo plays the brand
- * kit's logo build on the mark, once. The pieces are the official mark's own
+ * Since 2026-12-13 (Kai: "same as Darce") the brand kit's logo build plays on
+ * the mark once when a page arrives and once on a tap. The pieces are the official mark's own
  * geometry, as in components/logo-build.tsx, rendered here on the server and
  * hidden until components/logo-tap.tsx flips `data-play` on the link.
  *
