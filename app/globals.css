@@ -2717,6 +2717,49 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   .lb-part { transition: none; }
 }
 
+/* THE BAR'S LOGO BUILD (components/site-nav.tsx, logo-tap.tsx). 2026-12-13.
+   A tap on the bar's logo plays the same Dominoes build on the mark, once,
+   like darce.app's bar logo (Kai). Same keyframes and order as above, 850ms
+   earlier since there is no grid to wait for; done by 1580ms. The pieces
+   stand in for the official files only while it plays, in the files' own
+   two colours by --bg. Never under reduced motion (logo-tap.tsx). */
+.nav-mark {
+  position: relative;
+  display: inline-flex;
+}
+.nav-build {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-play] .nav-build { display: block; }
+[data-play] .nav-mark .kl-mark { visibility: hidden; }
+.nav-build .lb-piece {
+  fill: color-mix(in srgb, #f5f5f5 calc((1 - var(--bg, 0)) * 100%), #0a0a0a);
+}
+.nav-build .lb-sink,
+.nav-build .lb-1,
+.nav-build .lb-2,
+.nav-build .lb-3,
+.nav-build .lb-4,
+.nav-build .lb-5 {
+  transform-box: view-box;
+}
+[data-play] .nav-build .lb-drop-mid { animation: lb-drop 300ms cubic-bezier(0.11, 0, 0.5, 0) both; }
+[data-play] .nav-build .lb-sink-mid { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 360ms both; }
+[data-play] .nav-build .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 380ms both; }
+[data-play] .nav-build .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms both; }
+[data-play] .nav-build .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms both; }
+[data-play] .nav-build .lb-slide-l { animation: lb-gap-l 180ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
+[data-play] .nav-build .lb-slide-r { animation: lb-gap-r 180ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
+[data-play] .nav-build .lb-drop-end { animation: lb-drop 260ms cubic-bezier(0.11, 0, 0.5, 0) 700ms both; }
+[data-play] .nav-build .lb-stop { animation: lb-stop 1ms linear 700ms both; }
+[data-play] .nav-build .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1000ms both; }
+[data-play] .nav-build .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1020ms both; }
+[data-play] .nav-build .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 1240ms both; }
+
 /* Download buttons answer the press: they sink and dim while held, and the
    label turns to a tick and "Download started" (components/download-link.tsx). */
 .dl-btn {

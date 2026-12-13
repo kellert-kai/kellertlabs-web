@@ -1,7 +1,6 @@
-import Link from "next/link";
-
 import { KlMark } from "@/components/kl-mark";
 import { LiquidLens } from "@/components/liquid-lens";
+import { LogoTap } from "@/components/logo-tap";
 import { SITE_NAME } from "@/lib/site";
 
 /**
@@ -42,6 +41,11 @@ import { SITE_NAME } from "@/lib/site";
  * <body>, with no overflow or transform on body, or it stops sticking. No
  * script touches it and nothing here may be sized in vh (use svh or dvh).
  *
+ * Since 2026-12-13 (Kai: "same as Darce") a tap on the logo plays the brand
+ * kit's logo build on the mark, once. The pieces are the official mark's own
+ * geometry, as in components/logo-build.tsx, rendered here on the server and
+ * hidden until components/logo-tap.tsx flips `data-play` on the link.
+ *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
  * reason that exception exists.
@@ -60,17 +64,50 @@ export function SiteNav() {
           Inter. The mark's img carries the accessible name, so the text is
           hidden from screen readers to avoid "Kellert Labs Kellert Labs".
         */}
-        <Link
-          href="/"
-          prefetch={false}
-          aria-label={SITE_NAME}
+        <LogoTap
+          label={SITE_NAME}
           className="flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
         >
-          <KlMark className="h-7 sm:h-8" />
+          <span className="nav-mark">
+            <KlMark className="h-7 sm:h-8" />
+            <svg aria-hidden="true" viewBox="0 0 190 100" className="nav-build">
+              <defs>
+                <clipPath id="nb-lm"><rect x={-60} y={-60} width={145} height={200} /></clipPath>
+                <clipPath id="nb-rm"><rect x={105} y={-60} width={140} height={200} /></clipPath>
+                <clipPath id="nb-rl"><rect x={20} y={-60} width={225} height={200} /></clipPath>
+              </defs>
+              <g className="lb-drop lb-drop-mid">
+                <rect className="lb-piece lb-sink lb-sink-mid" x={85} y={80} width={20} height={20} />
+              </g>
+              <rect className="lb-piece lb-4" x={85} y={0} width={20} height={100} />
+              <g clipPath="url(#nb-lm)">
+                <g className="lb-drop lb-drop-end">
+                  <rect className="lb-piece lb-sink lb-sink-end" x={0} y={80} width={20} height={20} />
+                </g>
+              </g>
+              <rect className="lb-piece lb-1" x={0} y={0} width={20} height={100} />
+              <g clipPath="url(#nb-rl)">
+                <polygon className="lb-piece lb-2" points="30,0 75,0 30,45" />
+              </g>
+              <g clipPath="url(#nb-lm)">
+                <g className="lb-slide lb-slide-l">
+                  <polygon className="lb-piece lb-3" points="30,55 30,100 75,100" />
+                </g>
+              </g>
+              <g clipPath="url(#nb-rm)">
+                <g className="lb-slide lb-slide-r">
+                  <polygon className="lb-piece lb-5" points="115,100 160,100 160,55" />
+                </g>
+              </g>
+              <g className="lb-drop lb-drop-end">
+                <rect className="lb-piece lb-stop" x={170} y={80} width={20} height={20} />
+              </g>
+            </svg>
+          </span>
           <span aria-hidden="true" className="type-wordmark">
             {SITE_NAME}
           </span>
-        </Link>
+        </LogoTap>
         <LiquidLens />
       </div>
     </header>
