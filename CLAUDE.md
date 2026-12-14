@@ -134,7 +134,7 @@ real colour, with title and author printed up the spine
 (`text-orientation: sideways`, or Chrome sets the apostrophe in CAN'T
 upright). Each is a CSS 3D box shaped like ITS OWN cover (`--aspect` from
 covers.json, never a shared crop) and as THICK AS ITS PAGE COUNT
-(`--t = max(16px, pages * 0.00045 * --w + 3px)`), CLOSED on all six sides:
+(`--t = max(20px, pages * 0.00045 * --w + 3px)`), CLOSED on all six sides:
 `.book-top`/`.book-bottom` and the fore edge are paper framed by board
 edges in `--spine`, overlap their neighbours 0.5px so a tilted book shows no
 seam, and hide their backfaces, or at rest they paint a hairline over the
@@ -275,6 +275,16 @@ per route, since the open book reuses the shelf's cover. The Art of War's
 Every summary passed an adversarial fact check on 2026-09-19; a new book
 needs the same. Hover, popovers, the swing, the drift and swipes need real
 CDP input events to verify.
+
+SHELF POLISH (2026-12-14, Kai: "keep the current design with the 3d, we just
+need to improve the look of it"). Spines are lit as a rounded back (dark into
+each board, an off-centre highlight, a fall from head to tail) and carry a
+pair of fine head and tail bands in `--spine-ink`, all light ON the drawing of
+the book, nothing cast onto the shelf, which stays flat. The minimum
+thickness went from 16px to 20px and the spine title's floor from 7px to 8px,
+so the thin books read. The hint under the shelf speaks to the device:
+"Point at a spine… Click to open it." under a mouse, "Tap a book to open it.
+Swipe the shelf for more." under `(hover: none)`.
 
 ## The KL monogram (added 2026-11-22)
 

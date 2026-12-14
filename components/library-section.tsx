@@ -221,7 +221,12 @@ export function Library() {
           </ol>
         </div>
         <p className="shelf-hint type-label" aria-hidden="true">
-          Point at a spine to see the cover. Click to open it.
+          <span className="hint-pointer">
+            Point at a spine to see the cover. Click to open it.
+          </span>
+          <span className="hint-touch">
+            Tap a book to open it. Swipe the shelf for more.
+          </span>
         </p>
       </div>
       <ShelfDrift />

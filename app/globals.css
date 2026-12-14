@@ -1447,9 +1447,10 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 
 .shelf-item {
   /* Thickness: 0.045% of the cover's width per page, plus the boards, never
-     under 16px so the thinnest spine can still be pointed at and read. */
+     under 20px so the thinnest spine can still be tapped and its title read
+     (16px until 2026-12-14, when The Art of War's title set at 7px). */
   --w: calc(var(--h) * var(--aspect, 0.66)); /* this cover's own width */
-  --t: max(16px, calc(var(--pages) * 0.00045 * var(--w) + 3px));
+  --t: max(20px, calc(var(--pages) * 0.00045 * var(--w) + 3px));
   flex: none;
   width: var(--t);
   height: calc(var(--h) + 1px);
@@ -1582,11 +1583,42 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* Lit as a rounded back, the way a cased spine is: dark where it turns
+     into each board, a soft highlight a little off centre where the lamp
+     catches the curve, and a fall from head to tail. Light on the drawing of
+     the book only (DESIGN.md, Chrome): nothing is cast onto the shelf. */
   background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.22), transparent 18%, transparent 82%, rgb(0 0 0 / 0.22)),
+    linear-gradient(180deg, rgb(255 255 255 / 0.09), transparent 16%, transparent 78%, rgb(0 0 0 / 0.16)),
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.34),
+      rgb(0 0 0 / 0.08) 13%,
+      rgb(255 255 255 / 0.15) 36%,
+      rgb(255 255 255 / 0.04) 54%,
+      rgb(0 0 0 / 0.07) 78%,
+      rgb(0 0 0 / 0.32)
+    ),
     var(--spine);
   color: var(--spine-ink);
   transform: rotateY(-90deg);
+}
+/* Head and tail bands: a pair of fine rules near each end in the spine's own
+   ink, as a cloth hardback is stamped. */
+.book-spine::before,
+.book-spine::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-block: 1px solid currentColor;
+  opacity: 0.32;
+  pointer-events: none;
+}
+.book-spine::before {
+  inset-block: 3.2% calc(100% - 3.2% - 5px);
+}
+.book-spine::after {
+  inset-block: calc(100% - 3.2% - 5px) 3.2%;
 }
 .book-spine-text {
   writing-mode: vertical-rl;
@@ -1597,7 +1629,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   font-family: var(--font-display);
   /* Bounded by the spine's width AND its height, so a long title still fits
      on the shorter books a phone gets. */
-  font-size: clamp(7px, min(calc(var(--t) * 0.42), calc(var(--h) * 0.046)), 15px);
+  font-size: clamp(8px, min(calc(var(--t) * 0.42), calc(var(--h) * 0.046)), 15px);
   line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -1688,6 +1720,19 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 }
 .shelf-caption {
   opacity: 0;
+}
+/* The hint in the reader's own words: pointing and clicking under a mouse,
+   tapping and swiping on a touch screen. */
+.hint-touch {
+  display: none;
+}
+@media (hover: none) {
+  .hint-pointer {
+    display: none;
+  }
+  .hint-touch {
+    display: inline;
+  }
 }
 .shelf-book:hover .shelf-caption,
 .shelf-book:focus-visible .shelf-caption {
