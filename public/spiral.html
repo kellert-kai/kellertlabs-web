@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spiral directions</title>
+<meta name="claude:search" content="Four design directions for the dot spiral that runs down the Kellert Labs home page, each shown as a small animated phone that scrolls itself from the hero to the footer. Chalk on graphite, dot-matrix style. Compare a double helix, a vortex, a golden-angle bloom and a comet trail, with notes on story fit and phone cost.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@118,640&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08090a;--panel:#111315;--line:#24282b;--ink:#f2f4f5;--ink2:#a8aeb3;--red:#b91f00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:32px 16px 64px}
+h1{font:640 clamp(32px,6vw,52px)/1.05 Archivo,sans-serif;font-stretch:118%;text-transform:uppercase;margin:0 0 12px;letter-spacing:.01em}
+.lede{color:var(--ink2);max-width:62ch;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card.pick{border-color:var(--ink)}
+canvas{display:block;width:100%;aspect-ratio:9/16;max-height:440px;background:#000}
+h2{font:640 22px/1.1 Archivo,sans-serif;font-stretch:118%;text-transform:uppercase;margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font:600 13px "Instrument Sans",sans-serif;text-transform:none;background:var(--ink);color:var(--bg);padding:3px 8px}
+p{margin:0}
+dl{margin:0;display:grid;gap:8px}
+dt{font-weight:600;font-size:14px}
+dd{margin:0;color:var(--ink2);font-size:15px}
+.risk{display:flex;gap:4px;margin-top:4px}.risk i{width:22px;height:6px;background:var(--line)}.risk i.on{background:var(--ink)}
+.verdict{margin-top:32px;border-top:1px solid var(--line);padding-top:20px;max-width:70ch}
+.verdict b{color:var(--ink)}
+.small{font-size:13px;color:var(--ink2);margin-top:6px}
+</style></head><body><main>
+<h1>Spiral directions</h1>
+<p class="lede">Four ways the dot line could carry the home page story, scatter to focus to work to input to name. Each phone scrolls itself from the three words to the footer. None of these is built into the site yet.</p>
+<div class="grid" id="grid"></div>
+<div class="verdict"><p><b>My pick: Helix.</b> Your two struck words become two strands, they twist through your work and your reading, and they become one line exactly at KELLERT. It tells the story with the shape itself, costs about the same as today's line on a phone, and keeps the one continuous flow you asked for.</p>
+<p class="small">The phones are simplified sketches of the home page, not the real site. Pick one and I'll build it on the draft for you to try on your phone.</p></div>
+</main>
+<script>
+{
+const D = [
+ {id:'helix',name:'Helix',pick:true,
+  look:'Two strands of dots twist around each other down the page, like a rope. They pull apart behind each title and tighten again, then merge into a single line that runs into KELLERT.',
+  story:'Motivation and Discipline, the two struck words, each become a strand. Obsession is where they first cross. Through Products and the Library they braid, and at the name they are one.',
+  cost:'Low. Twice the dots of one line, still one canvas and simple maths per dot.',risk:1},
+ {id:'vortex',name:'Vortex',
+  look:'The dots orbit a centre that follows you down the page, like water round a drain. At the top the orbit is wide and loose; every section pulls it tighter, until it collapses into KELLERT.',
+  story:'Scatter is the wide, lazy orbit. Each section is another turn of focus. The name is the point everything was circling.',
+  cost:'Low to medium. Fine on a phone, but the swirl moves a lot of screen, so it can feel busy while reading.',risk:2},
+ {id:'bloom',name:'Golden bloom',
+  look:'The loose cloud settles into a sunflower pattern on the golden angle under OBSESSION, then unwinds into two curling arms that pass behind the tiles and the shelf, and folds back into a tight bloom inside KELLERT.',
+  story:'Order out of scatter, then growth: the work and the reading feed it, and the name is the flower closing.',
+  cost:'Medium. More dots on screen at once while the bloom is open; needs a lower dot count on older phones.',risk:3},
+ {id:'comet',name:'Comet',
+  look:'One bright head rides the spiral at the middle of your screen, leaving a fading trail of dots above it. The trail grows longer the further down you go, and the head bursts into the cells of KELLERT.',
+  story:'One point of effort moving forward, with everything already done trailing behind it. The longer you scroll, the more history it carries.',
+  cost:'Lowest. Few dots, and only near the middle of the screen, so nothing ever crosses text for long.',risk:1},
+];
+const grid=document.getElementById('grid');
+grid.innerHTML=D.map(d=>`<article class="card${d.pick?' pick':''}"><canvas id="c-${d.id}" aria-label="${d.name} animated sketch"></canvas><h2>${d.name}${d.pick?'<span class="tag">My pick</span>':''}</h2><dl><div><dt>How it looks and moves</dt><dd>${d.look}</dd></div><div><dt>How it fits the story</dt><dd>${d.story}</dd></div><div><dt>Phone cost</dt><dd>${d.cost}<div class="risk">${[1,2,3].map(i=>`<i class="${i<=d.risk?'on':''}"></i>`).join('')}</div></dd></div></dl></article>`).join('');
+
+// The sketch page, in page units: 100 wide, view 178 tall.
+const VH=178, H=1000;
+const S={hero:[0,178],obs:[178,300],prod:[330,520],lib:[560,740],kel:[790,850],foot:[880,1000]};
+const KX=50, KY=820;
+const rnd=i=>{let v=((i+1)*2654435761)>>>0;v^=v>>>15;v=(v*2246822519)>>>0;return((v>>>8)&4095)/4095};
+const rnd2=i=>rnd(i*7+3);
+const sm=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)};
+const centre=y=>50+Math.sin(y/260*Math.PI*2)*18;
+
+function page(ctx,s,u){
+ // ground: graphite until the zoom ends, then white, black footer
+ const g=s<120?0:Math.min(1,(s-120)/120);
+ const c=Math.round(8+247*g);
+ ctx.fillStyle=`rgb(${c},${c},${c})`;ctx.fillRect(0,0,100*u,VH*u);
+ const Y=y=>(y-s)*u;
+ const ink=g>0.5?'#08090a':'#f2f4f5';
+ ctx.font=`700 ${7*u}px Archivo, sans-serif`;ctx.textAlign='center';ctx.fillStyle=ink;
+ if(s<200){['MOTIVATION','DISCIPLINE','OBSESSION'].forEach((w,i)=>{const y=Y(80+i*11);const a=i<2?Math.max(0,1-s/90):1;ctx.globalAlpha=a;ctx.fillText(w,50*u,y);if(i<2){ctx.fillStyle='#b91f00';ctx.fillRect(18*u,y-3*u,64*u,1.2*u);ctx.fillStyle=ink}});ctx.globalAlpha=1}
+ const title=(t,y)=>{ctx.textAlign='left';ctx.font=`700 ${6*u}px Archivo, sans-serif`;ctx.fillStyle='#08090a';ctx.fillText(t,8*u,Y(y))};
+ title('PRODUCTS',S.prod[0]+20);
+ ctx.fillStyle='#b91f00';ctx.fillRect(8*u,Y(S.prod[0]+30),84*u,70*u);
+ ctx.fillStyle='#0e0f0c';ctx.fillRect(8*u,Y(S.prod[0]+106),84*u,70*u);
+ title('THE LIBRARY',S.lib[0]+20);
+ const cols=['#1e3a8a','#b91f00','#16a34a','#7c3aed','#f59e0b','#0e7490','#111','#be185d','#2563eb','#ea580c'];
+ cols.forEach((col,i)=>{ctx.fillStyle=col;ctx.fillRect((6+i*9)*u,Y(S.lib[0]+40),8*u,70*u)});
+ // KELLERT in dots
+ ctx.fillStyle='#08090a';ctx.font=`900 ${15*u}px Archivo, sans-serif`;ctx.textAlign='center';
+ ctx.fillText('KELLERT',50*u,Y(KY+6));
+ ctx.fillStyle='#08090a';ctx.fillRect(0,Y(S.foot[0]),100*u,(S.foot[1]-S.foot[0])*u);
+ ctx.fillStyle='#f2f4f5';ctx.font=`700 ${6*u}px Archivo, sans-serif`;ctx.textAlign='left';ctx.fillText('KL  KELLERT LABS',8*u,Y(S.foot[0]+22));
+ ctx.font=`${4*u}px "Instrument Sans", sans-serif`;['Products','Legal','Company'].forEach((t,i)=>ctx.fillText(t,8*u+i*28*u,Y(S.foot[0]+44)));
+}
+// keep-out boxes in page units (titles, tiles, shelf, KELLERT) and the footer floor
+const QUIET=[[6,S.prod[0]+12,60,S.prod[0]+23],[6,S.lib[0]+12,70,S.lib[0]+23],[14,KY-6,86,KY+8]];
+function quiet(x,y){let c=1;for(const b of QUIET){const ox=Math.max(b[0]-x,0,x-b[2]),oy=Math.max(b[1]-y,0,y-b[3]);c=Math.min(c,Math.max(ox,oy)/5)}return Math.min(c,sm((S.foot[0]-4-y)/12))}
+// hero cloud position for dot i, in page units, given scroll s
+function cloud(i,s,t){return [8+rnd(i)*84+Math.sin(t*.5+i)*2, s+30+rnd2(i)*110+Math.cos(t*.4+i)*2]}
+
+const designs={
+ helix(i,n,s,t){
+  const half=n/2, strand=i<half?0:1, k=(i%half)/half;
+  const y=s-10+(k+t*0.015)%1*(VH+20);
+  const near=sm((KY-y)/140);
+  const amp=14*near*(0.7+0.3*Math.cos(y/90));
+  const ang=y/38-t*1.2+strand*Math.PI;
+  const x=KX+(centre(y)-KX)*near+Math.cos(ang)*amp;
+  return [x,y,Math.sin(ang),y<KY?1:0];
+ },
+ vortex(i,n,s,t){
+  const p=Math.min(1,s/(KY-VH/2));
+  const cy=s+VH*0.5, cx=50+Math.sin(s/120)*12*(1-p);
+  const R=(40-34*p)*Math.sqrt(rnd(i))+1.5;
+  const ang=rnd2(i)*6.283+t*(0.6+1.6*p)*(30/(R+10));
+  const tx=cx+(KX-cx)*sm((cy-(KY-120))/120), ty=cy+(KY-cy)*sm((cy-(KY-120))/120);
+  return [tx+Math.cos(ang)*R, ty+Math.sin(ang)*R*0.85, Math.sin(ang), 1];
+ },
+ bloom(i,n,s,t){
+  const cy=s+VH*0.5;
+  const p=s/(KY-VH/2);
+  const ga=2.39996;
+  if(p<0.55){ // sunflower under OBSESSION, wobbling
+   const r=1.9*Math.sqrt(i)*(0.6+0.4*Math.min(1,p/0.3)), a=i*ga+t*0.25;
+   return [50+Math.cos(a)*r*0.9, cy+Math.sin(a)*r*0.9, Math.cos(a*3), 1];
+  }
+  if(p<0.92){ // unwound into two arms trailing down the page
+   const arm=i%2, k=i/n, y=s-10+((k+t*0.02)%1)*(VH+20);
+   const a=y/30-t+arm*Math.PI, r=6+16*Math.abs(Math.sin(y/110));
+   return [centre(y)+Math.cos(a)*r, y, Math.sin(a), 1];
+  }
+  const r=0.9*Math.sqrt(i), a=i*ga+t*0.4; // closes inside KELLERT
+  return [KX+Math.cos(a)*r*1.6, KY+Math.sin(a)*r*0.35, 0, 1];
+ },
+ comet(i,n,s,t){
+  const head=s+VH*0.55, len=30+Math.min(1,s/KY)*170;
+  const k=i/n, y=head-k*len;
+  const near=sm((KY-y)/120);
+  const ang=y/34-t*0.8;
+  const x=KX+(centre(y)-KX)*near+Math.cos(ang)*14*near;
+  return [x,y,1-k*2,(1-k)**1.5*(y<KY+4?1:0)];
+ },
+};
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const cs=D.map(d=>({d,c:document.getElementById('c-'+d.id)}));
+const t0=performance.now();
+function frame(now){
+ const t=(now-t0)/1000;
+ const loop=16, k=still.matches?0.55:(t%loop)/loop;
+ const e=k<0.06?0:k>0.94?1:(k-0.06)/0.88;
+ const s=e*(H-VH);
+ for(const {d,c} of cs){
+  const w=c.clientWidth, h=c.clientHeight; if(!w) continue;
+  const dpr=Math.min(2,devicePixelRatio||1);
+  if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  const ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  const u=w/100;
+  ctx.globalCompositeOperation='source-over';page(ctx,s,u);
+  ctx.globalCompositeOperation='difference';ctx.fillStyle='#fff';
+  const n=d.id==='comet'?140:d.id==='bloom'?240:200;
+  const gather=sm((s-40)/120);
+  for(let i=0;i<n;i++){
+   let [x,y,depth,show]=designs[d.id](i,n,s,t);
+   const [qx,qy]=cloud(i,s,t);
+   x=qx+(x-qx)*gather; y=qy+(y-qy)*gather;
+   if(d.id==='comet'&&gather<1)show=Math.max(show,1-gather);
+   const a=show*quiet(x,y)*(0.55+0.45*(depth+1)/2);
+   if(a<0.02)continue;
+   ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x*u,(y-s)*u,(0.9+0.35*depth)*u*0.55,0,6.283);ctx.fill();
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ }
+ if(!still.matches)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+still.addEventListener('change',()=>requestAnimationFrame(frame));
+}
+</script></body></html>
