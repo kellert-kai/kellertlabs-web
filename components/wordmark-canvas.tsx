@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { helixX } from "@/lib/flock";
+import { helixOpen, helixX } from "@/lib/flock";
 import { TITLES, type TitleName } from "@/lib/titles";
 import { WORDMARK } from "@/lib/wordmark";
 
@@ -205,6 +205,9 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let screenLeft = 0;
     let screenW = 0;
     let scrolled = 0;
+    /** KELLERT's centre on screen, where the helix closes into one line. */
+    let nameX = 0;
+    let nameY = Number.POSITIVE_INFINITY;
     let dpr = 1;
 
     const arrival = () => {
@@ -350,7 +353,10 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       // sections, so no cell crosses the tiles or books above.
       const sy = (0.5 + 0.5 * t) * (padT + gRows * cell * 0.5);
       // Off one strand or the other, so the title draws from both.
-      const sx = helixX(screenTop + sy, scrolled, screenW, T, n & 1) - screenLeft;
+      const hy = screenTop + sy;
+      const hx = helixX(hy, scrolled, screenW, T, n & 1);
+      // Near KELLERT the helix has left its lane for the name's centre.
+      const sx = nameX + (hx - nameX) * helixOpen(hy, nameY, window.innerHeight) - screenLeft;
       const off = smooth((t - 0.3) / 0.7);
       ax = (sx + (homeX - sx) * off) - homeX;
       ay = (sy + (homeY - sy) * off) - homeY;
@@ -364,6 +370,9 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       screenLeft = r.left;
       screenW = document.documentElement.clientWidth;
       scrolled = window.scrollY;
+      const name = document.querySelector(".thread-zone .wordmark")?.getBoundingClientRect();
+      nameX = name ? name.left + name.width / 2 : screenW / 2;
+      nameY = name ? name.top + name.height / 2 : Number.POSITIVE_INFINITY;
     };
 
     const paint = () => {

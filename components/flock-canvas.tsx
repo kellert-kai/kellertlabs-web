@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { RUNG, helixAngle, helixAxis, helixReach } from "@/lib/flock";
+import { RUNG, helixAngle, helixAxis, helixOpen, helixReach } from "@/lib/flock";
 import { TIMELINE, slice } from "@/lib/timeline";
 
 /**
@@ -161,10 +161,8 @@ export function FlockCanvas() {
 
       const axis = helixAxis(w);
       const reach = helixReach(w);
-      /** The screen height over which the strands close up and leave the lane for KELLERT. */
-      const merge = Math.min(h * 0.42, 340);
       /** How open the helix is at screen height `y`: 1 in its lane, 0 at KELLERT. */
-      const opened = (y: number) => smooth((endY - y) / merge);
+      const opened = (y: number) => helixOpen(y, endY, h);
       const dot = w < 640 ? 2.2 : 2.8;
       const stir = w < 640 ? 70 : 110;
       ctx.fillStyle = "#ffffff";
