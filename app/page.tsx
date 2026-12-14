@@ -31,8 +31,6 @@ import { SHELL, WORDS } from "@/lib/site";
 export default function HomePage() {
   return (
     <>
-      {/* First in the page so everything positioned after it paints over it. */}
-      <ShapeFieldMount />
       <main id="main" className="fade-track">
         <div className="fade-stage">
           <div className="words">
@@ -50,6 +48,10 @@ export default function HomePage() {
         </div>
         <ScrollFade />
       </main>
+      {/* After the hero, so it paints over the hero's white fill (Kai's phone,
+          2026-12-14: the white screen was blank), and before the sections,
+          which sit above it at z-index 1. */}
+      <ShapeFieldMount />
       <div className="thread-zone">
         <Products />
         <Library />

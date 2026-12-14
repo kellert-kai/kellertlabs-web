@@ -3,25 +3,28 @@
 import { useEffect, useRef } from "react";
 
 /**
- * THE SHAPE FIELD (Kai, 2026-12-14: "a wall paper for the black screen and
- * white screen of triangles, squares and rectangles, the exact shapes as the
- * logo, in a repeating pattern, and sometimes they move in waves". He picked
- * this direction from three drafts, "Shape field but closer together").
+ * THE SHAPE FIELD, TIGHT (Kai, 2026-12-14: "a wall paper for the black screen
+ * and white screen of triangles, squares and rectangles, the exact shapes as
+ * the logo, in a repeating pattern, and sometimes they move in waves". From
+ * three drafts he picked Shape field, then asked for it closer together and
+ * for "waves moving through it when scrolling to a new section to rotate the
+ * shapes 90 degrees", and picked the Tight field draft).
  *
- * A grid behind the home page, one shape per cell, taken from the KL mark at
- * its own proportions: the 1:5 bar, the mark's three right triangles in their
- * three orientations, and the 20 x 20 full stop at half ink. The mark itself
- * is never redrawn here; these are its parts, at Kai's call, as a recorded
- * exception to DESIGN.md's no-texture rule.
+ * A grid behind the home page, about 24 shapes across, one per cell, taken
+ * from the KL mark at its own proportions: the 1:5 bar, the mark's three right
+ * triangles in their three orientations, and the 20 x 20 full stop at half
+ * ink. The mark itself is never redrawn here; these are its parts, at Kai's
+ * call, as a recorded exception to DESIGN.md's no-texture rule.
  *
- * At rest the field is faint and still. Every few seconds a ripple spreads
- * from one corner of the screen: as it passes, each triangle turns a quarter
- * and back, bars squash and recover, squares swell, and the ink lifts. Then
- * it rests again. The ink follows the scroll fade through --bg, so the same
- * field is light on the black screen and dark on the white one.
+ * At rest the field is faint and still. Each time the reader scrolls into a
+ * new section (the hero, Products, the Library, the wordmark), a wave sweeps
+ * across the screen in the direction of the scroll and turns every shape a
+ * quarter turn. The shapes stay turned until the next section. The ink
+ * follows the scroll fade through --bg, so the field is light on the black
+ * screen and dark on the white one.
  *
- * Cost: one fixed canvas, painted only while a ripple runs or the palette
- * moves. Under reduced motion it is painted once and never moves.
+ * Cost: one fixed canvas, painted only while a wave runs or the palette
+ * moves. Under reduced motion it is painted once and never turns.
  */
 
 /* The mark's shapes in its own units (public/logo/kl-mark-*.svg). */
@@ -33,17 +36,16 @@ const TRI: Record<"a" | "b" | "c", Tri> = {
 };
 const SEQ = ["bar", "a", "b", "bar", "c", "sq"] as const;
 
-/** A ripple's length, and the rest between ripples, in ms. */
-const RIPPLE = 3200;
-const EVERY = 9000;
-const FIRST = 1600;
+/** A wave's length in ms. */
+const WAVE = 1400;
 
-/** Ink at rest, on black and on white, and the lift a ripple adds. */
-const REST_DARK = 0.1;
-const REST_LIGHT = 0.075;
-const LIFT = 0.16;
+/** Ink at rest, on black and on white, and the lift a passing wave adds. */
+const REST_DARK = 0.11;
+const REST_LIGHT = 0.08;
+const LIFT = 0.14;
 
-const hump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.sin(x * Math.PI));
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 export function ShapeField() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -57,14 +59,16 @@ export function ShapeField() {
 
     let w = 0;
     let h = 0;
+    let turns = 0;
     let start = -1e9;
-    let origin = 0;
+    let down = true;
     let raf = 0;
-    let timer = 0;
     let lastBg = -1;
+    let lastY = window.scrollY;
+    let section: Element | null = null;
 
     const readBg = () =>
-      Math.min(1, Math.max(0, Number.parseFloat(getComputedStyle(root).getPropertyValue("--bg")) || 0));
+      clamp01(Number.parseFloat(getComputedStyle(root).getPropertyValue("--bg")) || 0);
 
     const size = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -75,13 +79,6 @@ export function ShapeField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const poly = (pts: Tri, x: number, y: number, s: number) => {
-      ctx.beginPath();
-      pts.forEach(([px, py], k) => (k ? ctx.lineTo(x + px * s, y + py * s) : ctx.moveTo(x + px * s, y + py * s)));
-      ctx.closePath();
-      ctx.fill();
-    };
-
     const paint = (now: number) => {
       const bg = readBg();
       lastBg = bg;
@@ -89,43 +86,46 @@ export function ShapeField() {
       const ink = `${mix(242, 8)}, ${mix(244, 9)}, ${mix(245, 10)}`;
       const rest = REST_DARK + (REST_LIGHT - REST_DARK) * bg;
 
-      // Closer together than the draft (Kai): about 15 cells across a phone,
-      // never bigger than 32px or smaller than 20px.
-      const cell = Math.max(20, Math.min(32, w / 15));
-      const s = (cell * 0.66) / 45;
+      // Tight (Kai): about 24 cells across a phone, 13 to 22px each.
+      const cell = Math.max(13, Math.min(22, w / 24));
+      const s = (cell * 0.74) / 45;
       const cols = Math.ceil(w / cell) + 1;
       const rows = Math.ceil(h / cell) + 1;
-      const e = now - start;
-      const p = e >= 0 && e < RIPPLE ? e / RIPPLE : -1;
-      const ox = origin % 2 ? w : 0;
-      const oy = origin > 1 ? h : 0;
-      const diag = Math.hypot(w, h);
+      const e = (now - start) / WAVE;
+      const run = e >= 0 && e < 1;
 
       ctx.clearRect(0, 0, w, h);
       for (let r = 0; r < rows; r++) {
+        const cy = r * cell + cell / 2;
+        // Where this row sits along the wave: top first when scrolling down.
+        const along = down ? cy / h : 1 - cy / h;
+        const t = run ? clamp01(e * 1.6 - along * 0.6) : 1;
+        const q = turns - 1 + ease(t);
+        const lift = run ? Math.sin(t * Math.PI) : 0;
+        ctx.fillStyle = `rgba(${ink}, ${rest + lift * LIFT})`;
         for (let k = 0; k < cols; k++) {
           const kind = SEQ[(k + r * 2) % SEQ.length];
-          const cx = k * cell + cell / 2;
-          const cy = r * cell + cell / 2;
-          const f = p < 0 ? 0 : hump((p * 1.5 - Math.hypot(cx - ox, cy - oy) / diag) / 0.25 + 0.5);
           ctx.save();
-          ctx.translate(cx, cy);
-          ctx.fillStyle = `rgba(${ink}, ${rest + f * LIFT})`;
+          ctx.translate(k * cell + cell / 2, cy);
+          ctx.rotate((q * Math.PI) / 2);
           if (kind === "bar") {
-            ctx.scale(1, 1 - f * 0.35);
             ctx.fillRect(-4.5 * s, -22.5 * s, 9 * s, 45 * s);
           } else if (kind === "sq") {
-            const z = 1 + f * 0.4;
             ctx.globalAlpha = 0.5;
-            ctx.fillRect(-10 * s * z, -10 * s * z, 20 * s * z, 20 * s * z);
+            ctx.fillRect(-10 * s, -10 * s, 20 * s, 20 * s);
           } else {
-            ctx.rotate((f * Math.PI) / 2);
-            poly(TRI[kind], -22.5 * s, -22.5 * s, s);
+            const pts = TRI[kind];
+            ctx.beginPath();
+            pts.forEach(([px, py], i) =>
+              i ? ctx.lineTo(-22.5 * s + px * s, -22.5 * s + py * s) : ctx.moveTo(-22.5 * s + px * s, -22.5 * s + py * s),
+            );
+            ctx.closePath();
+            ctx.fill();
           }
           ctx.restore();
         }
       }
-      return p >= 0;
+      return run;
     };
 
     const frame = (now: number) => {
@@ -136,25 +136,32 @@ export function ShapeField() {
       if (!raf) raf = requestAnimationFrame(frame);
     };
 
-    const ripple = () => {
-      timer = 0;
-      if (still.matches) return;
-      if (!document.hidden) {
-        start = performance.now();
-        origin = (origin + 1) % 4;
-        kick();
-      }
-      timer = window.setTimeout(ripple, EVERY);
-    };
-    const restart = () => {
-      window.clearTimeout(timer);
-      start = -1e9;
-      kick();
-      if (!still.matches) timer = window.setTimeout(ripple, FIRST);
-    };
+    // A new section under the middle of the screen sets a wave going.
+    const sections = [
+      document.getElementById("main"),
+      ...Array.from(document.querySelectorAll(".thread-zone > *")),
+    ].filter((el): el is Element => !!el);
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting || entry.target === section) continue;
+          const first = section === null;
+          section = entry.target;
+          if (first || still.matches) continue;
+          turns += 1;
+          start = performance.now();
+          kick();
+        }
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    sections.forEach((el) => seen.observe(el));
 
     // The palette moves only with the scroll; repaint when it does.
     const onScroll = () => {
+      const y = window.scrollY;
+      down = y >= lastY;
+      lastY = y;
       if (Math.abs(readBg() - lastBg) > 0.002) kick();
     };
     const onResize = () => {
@@ -162,17 +169,18 @@ export function ShapeField() {
       kick();
     };
 
+    turns = 1;
     size();
-    restart();
+    kick();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
-    still.addEventListener("change", restart);
+    still.addEventListener("change", kick);
     return () => {
       cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
+      seen.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
-      still.removeEventListener("change", restart);
+      still.removeEventListener("change", kick);
     };
   }, []);
 
