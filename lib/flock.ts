@@ -56,5 +56,22 @@ export function helixX(y: number, scroll: number, w: number, t: number, strand =
   return helixAxis(w) + Math.cos(helixAngle(y, scroll, t) + strand * Math.PI) * helixReach(w);
 }
 
+/**
+ * The screen height over which the two strands close up and leave the lane
+ * for KELLERT's centre, on a screen `h` tall.
+ */
+export function helixMerge(h: number): number {
+  return Math.min(h * 0.42, 340);
+}
+
+/**
+ * How open the helix is at screen height `y` when KELLERT's centre is at
+ * screen height `endY`: 1 in its lane, 0 at the name.
+ */
+export function helixOpen(y: number, endY: number, h: number): number {
+  const k = Math.min(1, Math.max(0, (endY - y) / helixMerge(h)));
+  return k * k * (3 - 2 * k);
+}
+
 /** Pixels of page between two rungs of the ladder: ten to a turn. */
 export const RUNG = 32;
