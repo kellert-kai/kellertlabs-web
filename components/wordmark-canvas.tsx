@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { flockX } from "@/lib/flock";
+import { helixX } from "@/lib/flock";
 import { TITLES, type TitleName } from "@/lib/titles";
 import { WORDMARK } from "@/lib/wordmark";
 
@@ -29,13 +29,13 @@ function unpack(m: { cols: number; rows: number; mask: string }): Uint8Array {
  * between an instrument that responds and a decoration that animates, which is
  * the line DESIGN.md draws.
  *
- * ARRIVAL (Kai, 2026-12-13). On home a title is shed by THE FLOCK's line
- * (components/flock-canvas.tsx): as the reader scrolls the title up the
- * screen, its cells appear on that line in the open page above it, each on
- * its own beat, and leave it for their places in the word, complete by mid
- * screen. Where a cell is on that journey is a pure function of the scroll
- * position, so scrolling back returns them to the line; the line itself
- * turns on time. The canvas element is therefore larger than its wrapper:
+ * ARRIVAL (Kai, 2026-12-13). On home a title is shed by THE FLOCK's helix
+ * (components/flock-canvas.tsx, lib/flock.ts): as the reader scrolls the
+ * title up the screen, its cells appear on the helix in its lane down the
+ * right edge, each on its own beat, and leave it for their places in the
+ * word, complete by mid screen. Where a cell is on that journey is a pure
+ * function of the scroll position, so scrolling back returns them to the
+ * helix; the helix itself turns on time. The canvas element is therefore larger than its wrapper:
  * `lift` taller, and for a title as wide as the screen. Off home there is no
  * flock and no arrival. No faint copy of the word is ever left standing.
  *
@@ -195,14 +195,16 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     /** 0 loose, 1 formed. */
     let arrive = 1;
     /*
-      On home the cells come off THE FLOCK's line (lib/flock.ts,
-      components/flock-canvas.tsx). These place this canvas on the page so a
-      cell can be put on that line: the canvas's top and left in page
-      coordinates, and the page's width. Refreshed every paint.
+      On home the cells come off THE FLOCK's helix (lib/flock.ts,
+      components/flock-canvas.tsx), which is pinned to the screen. These
+      place this canvas on the screen so a cell can be put on the helix: the
+      canvas's top and left on screen, the scroll position, and the screen's
+      width. Refreshed every paint.
     */
-    let pageTop = 0;
-    let pageLeft = 0;
-    let pageW = 0;
+    let screenTop = 0;
+    let screenLeft = 0;
+    let screenW = 0;
+    let scrolled = 0;
     let dpr = 1;
 
     const arrival = () => {
@@ -347,7 +349,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       // Down the lower part of the band only, the open page between two
       // sections, so no cell crosses the tiles or books above.
       const sy = (0.5 + 0.5 * t) * (padT + gRows * cell * 0.5);
-      const sx = flockX(pageTop + sy, pageW, T) - pageLeft;
+      // Off one strand or the other, so the title draws from both.
+      const sx = helixX(screenTop + sy, scrolled, screenW, T, n & 1) - screenLeft;
       const off = smooth((t - 0.3) / 0.7);
       ax = (sx + (homeX - sx) * off) - homeX;
       ay = (sy + (homeY - sy) * off) - homeY;
@@ -357,9 +360,10 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     };
     const locate = () => {
       const r = canvas.getBoundingClientRect();
-      pageTop = r.top + window.scrollY;
-      pageLeft = r.left;
-      pageW = document.documentElement.clientWidth;
+      screenTop = r.top;
+      screenLeft = r.left;
+      screenW = document.documentElement.clientWidth;
+      scrolled = window.scrollY;
     };
 
     const paint = () => {

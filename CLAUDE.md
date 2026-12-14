@@ -382,12 +382,24 @@ is white unless it opts out the same way.
   (lazy, via `flock-mount.tsx`) is a fixed canvas the size of the screen. The
   story it tells: two words break up and the flock appears as a loose cloud
   (effort with no direction, a pointer or finger stirs it); OBSESSION takes
-  the screen and the cloud draws into ONE line; the line spirals down the
-  page, sheds the cells of PRODUCTS, THE LIBRARY and KELLERT into their
-  titles, passes behind what was built and read, and ends in KELLERT, just
-  above the footer (2026-12-14, Kai: it had run on into the footer's KL mark;
-  the footer is now never drawn on). The curve is `lib/flock.ts`, fixed to the page; the dots are spread
-  down the whole screen and drift along it, so it is never off screen.
+  the screen and the cloud draws into a spinning DOUBLE HELIX; the helix
+  sheds the cells of PRODUCTS, THE LIBRARY and KELLERT into their titles,
+  and as KELLERT comes up the screen its two strands close into one line
+  that runs into the name, just above the footer (2026-12-14, Kai: it had
+  run on into the footer's KL mark; the footer is now never drawn on).
+- **The helix is pinned to the SCREEN, in its own lane, and the page is built
+  around it** (2026-12-14, Kai: "Design helix but as spinning and built the
+  page around it so the spiral is always on screen"). `lib/flock.ts` holds
+  the shape: a lane down the right edge (`helixLane`, 56px on a phone, 12vw
+  between 120 and 210px above 640px), two strands half a turn apart, faint
+  rungs every `RUNG` px of page. It spins on time and its twist is tied to
+  the scroll, so scrolling turns it like a screw. `--helix-lane` in
+  `app/globals.css` reserves the same lane: Products and the Library pad
+  their right side by it and the shelf stops at it, so nothing sits under
+  the helix. Change the lane in BOTH places. KELLERT stays full width on
+  purpose, because the helix closes into it. Until 2026-12-14 the line was
+  one spiral swinging across the middle of the page and passed behind tiles
+  and books.
 - **On a phone** (Kai's Android, about 360px): the dots are ROUND, drawn at
   the screen's real density (up to 3x) and spaced about 4px apart, because
   2px squares packed on a 2x canvas read as a jagged stroke. The line fades
@@ -402,9 +414,9 @@ is white unless it opts out the same way.
   own white fill, then the white page. The dots are white in
   `mix-blend-mode: difference`, which is what makes them chalk on graphite,
   ink on white and light on the black footer with no colour logic.
-- **Titles are shed by the line** (ARRIVAL in `wordmark-canvas.tsx`): cells
-  appear on the flock's curve in the open page above a title and leave it for
-  their places as it scrolls up. Off home there is no flock and no arrival.
+- **Titles are shed by the helix** (ARRIVAL in `wordmark-canvas.tsx`): cells
+  appear on the helix in its lane above a title and leave it for their places
+  as it scrolls up. Off home there is no flock and no arrival.
 - **Rejected the same day, do not bring back:** a faint copy of the struck
   words left standing; the struck words' own cells left floating; a separate
   loose cloud above each title; a thread canvas only inside the zone.

@@ -1,36 +1,60 @@
 /**
- * The curve the flock's line follows down the home page (Kai, 2026-12-13).
+ * THE HELIX: the shape the flock's line takes down the home page.
+ *
+ * Kai, 2026-12-14: "Design helix but as spinning and built the page around
+ * it so the spiral is always on screen." So the line is a double helix
+ * pinned to the SCREEN, in a lane of its own down the right edge, and the
+ * page is laid out around that lane (app/globals.css, --helix-lane): no
+ * tile, book or line of text sits in it. It spins on its own, and its twist
+ * is tied to the page, so scrolling turns it like a screw.
+ *
  * It lives here once, so the flock (components/flock-canvas.tsx) and the
- * title cells that leave the line to form each heading
- * (components/wordmark-canvas.tsx) are on the same curve at the same moment.
- * Everything is in page coordinates: y = 0 at the top of the document.
+ * title cells that leave it to form each heading
+ * (components/wordmark-canvas.tsx) are on the same helix at the same moment.
+ * Every function takes SCREEN coordinates (y = 0 at the top of the screen)
+ * plus the page's scroll position.
+ *
+ * Until 2026-12-14 the line was a single spiral swinging across the middle of
+ * the page, fixed to the page, which put it behind the tiles and the books.
  */
 
-/** Radians of turn per pixel travelled down the page: one turn every 320px. */
+/** Radians of turn per pixel of page: one full turn every 320px. */
 const TURN = (Math.PI * 2) / 320;
-/** Radians per second the spiral turns when nothing else moves. */
+/** Radians per second the helix turns when nothing else moves. */
 const SPIN = 0.9;
-/** Pixels of page for the centre line to swing across and back. */
-const SWAY = 1700;
+/** Below this width the page is laid out for a phone. */
+const PHONE = 640;
 
-/** How far the spiral swings either side of its centre line. */
-export function flockReach(w: number): number {
-  return Math.min(110, Math.max(22, w * 0.085));
+/**
+ * The lane's width: the strip down the right edge kept for the helix. Keep in
+ * step with --helix-lane in app/globals.css, which reserves it in the layout.
+ */
+export function helixLane(w: number): number {
+  return w < PHONE ? 56 : Math.min(210, Math.max(120, w * 0.12));
 }
 
-/** The centre line at page height `y` on a page `w` wide. */
-export function flockCentre(y: number, w: number): number {
-  // A phone has no room to swing wide: a narrower sway keeps the line off
-  // the screen's edges.
-  return w / 2 + Math.sin((y / SWAY) * Math.PI * 2) * w * (w < 640 ? 0.2 : 0.24);
+/** The helix's axis: the middle of the lane. */
+export function helixAxis(w: number): number {
+  return w - helixLane(w) / 2;
 }
 
-/** The spiral's angle at page height `y`, `t` seconds in. */
-export function flockAngle(y: number, t: number): number {
-  return y * TURN - t * SPIN;
+/** How far each strand swings either side of the axis. */
+export function helixReach(w: number): number {
+  return helixLane(w) * 0.34;
 }
 
-/** Where the line is at page height `y`: centre line plus the spiral. */
-export function flockX(y: number, w: number, t: number): number {
-  return flockCentre(y, w) + Math.cos(flockAngle(y, t)) * flockReach(w);
+/**
+ * The first strand's angle at screen height `y`, with the page scrolled
+ * `scroll` pixels, `t` seconds in. The second strand is half a turn on.
+ */
+export function helixAngle(y: number, scroll: number, t: number): number {
+  return (y + scroll) * TURN - t * SPIN;
 }
+
+/** Where a strand (0 or 1) is at screen height `y`. */
+export function helixX(y: number, scroll: number, w: number, t: number, strand = 0): number {
+  return helixAxis(w) + Math.cos(helixAngle(y, scroll, t) + strand * Math.PI) * helixReach(w);
+}
+
+/** Pixels of page between two rungs of the ladder: ten to a turn. */
+export const RUNG = 32;
