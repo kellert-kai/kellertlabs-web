@@ -1,4 +1,4 @@
-import { FlockMount } from "@/components/flock-mount";
+import { GlassMount } from "@/components/glass-mount";
 import { Library } from "@/components/library-section";
 import { Products } from "@/components/products-section";
 import { ScrollFade } from "@/components/scroll-fade";
@@ -48,10 +48,10 @@ export default function HomePage() {
         </div>
         <ScrollFade />
       </main>
-      {/* The flock (components/flock-canvas.tsx): one set of dots from the
-          hero to the footer, in front of the hero and behind the sections
-          below, which are a stacking layer above it. */}
-      <FlockMount />
+      {/* The glass (components/glass-canvas.tsx): a glass tube pinned to the
+          screen behind the sections below, which are a stacking layer above
+          it. It fades in as the hero hands the page over to white. */}
+      <GlassMount />
       <div className="thread-zone">
         <Products />
         <Library />

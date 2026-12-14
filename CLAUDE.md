@@ -373,56 +373,40 @@ its black footer; `/brand` keeps its black page and off-white footer
 (`.brand-page` on its main is what exempts it, do not remove it). A new page
 is white unless it opts out the same way.
 
-## The flock, and glass panels (2026-12-13, Kai)
+## The glass tube, and glass panels (2026-12-14, Kai)
 
-- **The flock: ONE set of dots for all of home, hero to footer.** Kai, on his
-  phone, rejected every version built from separate dot sets (a white gap,
-  then a cloud: "disconnected chunks"); the bar is the scroll-driven particle
-  sites, one pinned canvas and one set of particles. `components/flock-canvas.tsx`
-  (lazy, via `flock-mount.tsx`) is a fixed canvas the size of the screen. The
-  story it tells: two words break up and the flock appears as a loose cloud
-  (effort with no direction, a pointer or finger stirs it); OBSESSION takes
-  the screen and the cloud draws into a spinning DOUBLE HELIX; the helix
-  sheds the cells of PRODUCTS, THE LIBRARY and KELLERT into their titles,
-  and as KELLERT comes up the screen its two strands close into one line
-  that runs into the name, just above the footer (2026-12-14, Kai: it had
-  run on into the footer's KL mark; the footer is now never drawn on).
-- **The helix is pinned to the SCREEN, in its own lane, and the page is built
-  around it** (2026-12-14, Kai: "Design helix but as spinning and built the
-  page around it so the spiral is always on screen"). `lib/flock.ts` holds
-  the shape: a lane down the right edge (`helixLane`, 56px on a phone, 12vw
-  between 120 and 210px above 640px), two strands half a turn apart, faint
-  rungs every `RUNG` px of page. It spins on time and its twist is tied to
-  the scroll, so scrolling turns it like a screw. `--helix-lane` in
-  `app/globals.css` reserves the same lane: Products and the Library pad
-  their right side by it and the shelf stops at it, so nothing sits under
-  the helix. Change the lane in BOTH places. KELLERT stays full width on
-  purpose, because the helix closes into it. Until 2026-12-14 the line was
-  one spiral swinging across the middle of the page and passed behind tiles
-  and books.
-- **On a phone** (Kai's Android, about 360px): the dots are ROUND, drawn at
-  the screen's real density (up to 3x) and spaced about 4px apart, because
-  2px squares packed on a 2x canvas read as a jagged stroke. The line fades
-  out wherever it would cross the top bar, a title or the shelf hint
-  (`QUIET` in `flock-canvas.tsx`) and returns after. Section titles
-  coarsen by MAJORITY vote on a finer grid (`MIN_TITLE_CELL`), not OR, which
-  had run the I and B of LIBRARY together.
-- **Layering is the trick; do not disturb it.** `.flock` is fixed at z-index 0
-  after the hero in the document, so it paints over the hero; `.thread-zone`
-  (everything after the three words, app/page.tsx) is z-index 1, so tiles and
-  books cover the dots. The zone has NO background: behind it is the hero's
-  own white fill, then the white page. The dots are white in
-  `mix-blend-mode: difference`, which is what makes them chalk on graphite,
-  ink on white and light on the black footer with no colour logic.
-- **Titles are shed by the helix** (ARRIVAL in `wordmark-canvas.tsx`): cells
-  appear on the helix in its lane above a title and leave it for their places
-  as it scrolls up. Off home there is no flock and no arrival.
+- **The glass tube replaced the flock and its helix** (2026-12-14, Kai: "Remove
+  the spiral and makr the page this cool glass effect across it", with a
+  screenshot of the Codrops "Reactive Depth" scroll-driven 3D tube: a faceted
+  glass object in the middle of a curved grid tunnel). `components/glass-canvas.tsx`
+  (lazy, via `glass-mount.tsx`) is one fixed canvas the size of the screen
+  behind the page after the hero: a faint ink grid on the inside of a tube
+  whose rings slide past as you scroll, and a slowly turning faceted lump of
+  smoked glass in the middle that bends the grid. Where its red, green and
+  blue rays split, a grid line goes faintly RED: the only colour, and only a
+  trace of it. It fades in over the hero's white range and stops drawing
+  once the footer reaches the top of the screen.
+- **No three.js.** It is raw WebGL2: one full-screen triangle and one fragment
+  shader (ray-marched glass, analytic tube), about 4 KB. three.js alone is
+  bigger than the whole 125 KB budget. It renders at most 1.5x density,
+  low-power, and returns early with no WebGL2 or under reduced motion, so
+  the page is simply white there. The pointer leans the glass on desktop;
+  touch does not.
+- **Layering:** `.glass-tube` is fixed (NOT `.glass`, which is the nav bar's class) at z-index 0 after the hero, `.thread-zone`
+  is z-index 1, the footer is z-index 1, so tiles, books and the footer cover
+  it. The zone has NO background.
+- **Titles rest as their words.** They used to be shed by the helix (ARRIVAL
+  in `wordmark-canvas.tsx`); with the helix gone, every dot title simply sits
+  in place, and a pointer or finger still scatters it.
+- **On a phone** the dot titles coarsen by MAJORITY vote on a finer grid
+  (`MIN_TITLE_CELL`), not OR, which had run the I and B of LIBRARY together.
 - **Rejected the same day, do not bring back:** a faint copy of the struck
   words left standing; the struck words' own cells left floating; a separate
   loose cloud above each title; a thread canvas only inside the zone.
-- The idle drift and turn are time-driven, a recorded exception to "motion is
-  caused". Nothing under reduced motion. All of it is in lazy chunks, outside
-  the 125 KB budget.
+- The glass's slow turn is time-driven, a recorded exception to "motion is
+  caused". Nothing under reduced motion. Lazy chunk, outside the budget.
+- **Rejected 2026-12-14:** the flock of dots and its spinning double helix
+  (Kai swapped them for the glass tube).
 - **Glass panels** (`.glass-panel`, globals.css GLASS PANELS): the bar's clear
   glass, without lens or running light, on the legal info boxes and contents
   list, the Story rows, the Brand kit's mark downloads, and as a rim on the

@@ -1020,15 +1020,16 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 .products {
   margin-top: clamp(96px, 12vh, 160px);
 }
-/* THE FLOCK (app/page.tsx, components/flock-canvas.tsx). 2026-12-13.
-   One canvas pinned to the screen for the whole of home. It is fixed at
-   z-index 0, after the hero in the document, so it paints over the hero;
-   .thread-zone, everything after the three words, is a layer above it, so
-   tiles, books and buttons cover the dots and open page shows them. The zone
-   therefore has NO ground of its own: what is behind it is the hero's own
-   white fill until the stage unpins, and the white page after. White dots in
-   difference read chalk on graphite and ink on white. */
-.flock {
+/* THE GLASS (app/page.tsx, components/glass-canvas.tsx). 2026-12-14, Kai:
+   "Remove the spiral and make the page this cool glass effect across it",
+   after the Codrops glass-in-a-tube demo. One WebGL canvas pinned to the
+   screen at z-index 0, after the hero in the document, so it sits over the
+   hero's white fill and under .thread-zone, which is a layer above it: tiles,
+   books and text cover it and the open page shows it. It draws only ink on
+   transparent, so it reads on the white page and nowhere else, and it is
+   faded in only once the page has turned white. The footer is a layer above
+   it too. */
+.glass-tube {
   position: fixed;
   top: 0;
   left: 0;
@@ -1036,7 +1037,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   width: 100%;
   height: 100lvh;
   pointer-events: none;
-  mix-blend-mode: difference;
+  opacity: 0;
 }
 .thread-zone {
   position: relative;
@@ -1047,9 +1048,6 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
      hidden: it makes no scroll box, so vertical overhangs, the sticky top
      bar and the books' popovers are untouched. */
   overflow-x: clip;
-}
-@media (prefers-reduced-motion: reduce) {
-  .flock { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .products {
@@ -1068,38 +1066,6 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
     --color-chalk-3: #5c636a;
     --color-line: #d3d7da;
     --color-line-lit: #c1c6ca;
-  }
-}
-/* THE HELIX's lane (Kai, 2026-12-14: "built the page around it so the
-   spiral is always on screen"). The flock's double helix is pinned to the
-   screen in a strip down the right edge (lib/flock.ts, helixLane: keep the
-   two in step), and the sections in .thread-zone leave that strip empty, so
-   no tile, book or line of text ever sits under it. On a screen wider than
-   the shell the shell's own margin already covers part of the strip. KELLERT
-   is left full width on purpose: the helix closes into it. Without motion
-   there is no helix and no lane. */
-@media (prefers-reduced-motion: no-preference) {
-  .thread-zone {
-    --helix-lane: 56px;
-    --helix-gap: 8px;
-  }
-  .thread-zone > .products,
-  .thread-zone > #library {
-    padding-right: max(
-      clamp(20px, 4.5vw, 88px),
-      calc(var(--helix-lane) + var(--helix-gap) - max(0px, (100vw - 1512px) / 2))
-    );
-  }
-  /* The shelf runs out to the screen's left edge but stops at the lane. */
-  .thread-zone .shelf-scroller {
-    margin-right: 0;
-    padding-right: 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
-  .thread-zone {
-    --helix-lane: clamp(120px, 12vw, 210px);
-    --helix-gap: 16px;
   }
 }
 .products-grid {
@@ -2621,6 +2587,8 @@ a.glass-panel:hover {
    turns the page above it white) never reaches it.
    ========================================================================== */
 .site-footer {
+  position: relative;
+  z-index: 1;
   --color-void: #0a0a0a;
   --color-chalk: #f5f5f5;
   --color-chalk-2: #a8aeb3;

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-import { helixOpen, helixX } from "@/lib/flock";
 import { TITLES, type TitleName } from "@/lib/titles";
 import { WORDMARK } from "@/lib/wordmark";
 
@@ -29,15 +28,10 @@ function unpack(m: { cols: number; rows: number; mask: string }): Uint8Array {
  * between an instrument that responds and a decoration that animates, which is
  * the line DESIGN.md draws.
  *
- * ARRIVAL (Kai, 2026-12-13). On home a title is shed by THE FLOCK's helix
- * (components/flock-canvas.tsx, lib/flock.ts): as the reader scrolls the
- * title up the screen, its cells appear on the helix in its lane down the
- * right edge, each on its own beat, and leave it for their places in the
- * word, complete by mid screen. Where a cell is on that journey is a pure
- * function of the scroll position, so scrolling back returns them to the
- * helix; the helix itself turns on time. The canvas element is therefore larger than its wrapper:
- * `lift` taller, and for a title as wide as the screen. Off home there is no
- * flock and no arrival. No faint copy of the word is ever left standing.
+ * NO ARRIVAL (Kai, 2026-12-14). On home the titles used to be shed by the
+ * flock's helix, cell by cell, as they scrolled up. Kai swapped the helix for
+ * the glass (components/glass-canvas.tsx), so every title now simply rests
+ * as its word, on every page. No faint copy of the word is ever left standing.
  *
  * It rests solid rather than scattered on purpose: this is the studio's name,
  * and a visitor who never moves a mouse over it, or cannot, should still read
@@ -129,8 +123,6 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let gRows: number = rows;
     let ink: number[] = [];
     let jitter = new Float32Array(0);
-    /** Per cell, 0 to 1: how late it leaves the line. */
-    let late = new Float32Array(0);
     let ox = new Float32Array(0);
     let oy = new Float32Array(0);
     let vx = new Float32Array(0);
@@ -164,7 +156,6 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       vx = new Float32Array(ink.length);
       vy = new Float32Array(ink.length);
       jitter = new Float32Array(ink.length);
-      late = new Float32Array(ink.length);
       for (let n = 0; n < ink.length; n++) {
         // A hash, not Math.random(), so a cell behaves identically on every
         // resize and every visit. Gives each cell its own throw weight, which
@@ -173,11 +164,6 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         h ^= h >>> 15;
         h = (h * 2246822519) >>> 0;
         jitter[n] = 0.55 + (((h >>> 9) & 1023) / 1023) * 0.9;
-        // High bits of a second round: the low bits of the first line up in
-        // columns across the screen.
-        h ^= h >>> 13;
-        h = (h * 2654435761) >>> 0;
-        late[n] = ((h >>> 11) & 1023) / 1023;
       }
     };
 
@@ -190,40 +176,11 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     /** The canvas's left edge, relative to its wrapper. */
     let shiftX = 0;
     let padT = 0;
-    /** The band above the word that loose cells wait in; 0 under reduced motion. */
-    let lift = 0;
-    /** 0 loose, 1 formed. */
-    let arrive = 1;
-    /*
-      On home the cells come off THE FLOCK's helix (lib/flock.ts,
-      components/flock-canvas.tsx), which is pinned to the screen. These
-      place this canvas on the screen so a cell can be put on the helix: the
-      canvas's top and left on screen, the scroll position, and the screen's
-      width. Refreshed every paint.
-    */
-    let screenTop = 0;
-    let screenLeft = 0;
-    let screenW = 0;
-    let scrolled = 0;
-    /** KELLERT's centre on screen, where the helix closes into one line. */
-    let nameX = 0;
-    let nameY = Number.POSITIVE_INFINITY;
     let dpr = 1;
-
-    const arrival = () => {
-      if (!lift) return 1;
-      const vh = window.innerHeight;
-      const a = (vh * 0.98 - host.getBoundingClientRect().top) / (vh * 0.55);
-      return Math.min(1, Math.max(0, a));
-    };
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      // Only where there is a flock to come from: the home page.
-      lift = still.matches || !document.querySelector(".flock")
-        ? 0
-        : Math.round(Math.min(420, window.innerHeight * 0.45));
       if (title) {
         /*
           A section title (Kai, 2026-12-09): sized by its cap height,
@@ -289,13 +246,12 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       }
       wrap.style.height = `${Math.round(gRows * cell + pad * 2)}px`;
       }
-      padT = pad + lift;
+      padT = pad;
       cssH = gRows * cell + padT + pad;
       canvas.style.left = `${shiftX}px`;
-      canvas.style.top = `${-lift}px`;
+      canvas.style.top = "0px";
       canvas.style.width = `${cssW}px`;
       canvas.style.height = `${cssH}px`;
-      arrive = arrival();
       const bw = Math.round(cssW * dpr);
       const bh = Math.round(cssH * dpr);
       if (canvas.width !== bw || canvas.height !== bh) {
@@ -332,55 +288,10 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     };
     let lastInk = "";
 
-    /*
-      Where cell n is on its way in, as an offset from home, into ax/ay, with
-      `away` 1 while it is loose and 0 once home. Each cell runs the journey
-      on its own beat (`late`), which is what strings them along the spiral
-      as a line instead of moving them as one sheet: loose and floating, then
-      drawn onto the spiral, down it, and off its end to its place.
-    */
-    let ax = 0;
-    let ay = 0;
-    let away = 0;
-    let shown = 1;
-    const smooth = (v: number) => {
-      const c = Math.min(1, Math.max(0, v));
-      return c * c * (3 - 2 * c);
-    };
-    const place = (n: number, homeX: number, homeY: number, T: number) => {
-      const t = Math.min(1, Math.max(0, arrive * 1.7 - late[n] * 0.7));
-      // Down the lower part of the band only, the open page between two
-      // sections, so no cell crosses the tiles or books above.
-      const sy = (0.5 + 0.5 * t) * (padT + gRows * cell * 0.5);
-      // Off one strand or the other, so the title draws from both.
-      const hy = screenTop + sy;
-      const hx = helixX(hy, scrolled, screenW, T, n & 1);
-      // Near KELLERT the helix has left its lane for the name's centre.
-      const sx = nameX + (hx - nameX) * helixOpen(hy, nameY, window.innerHeight) - screenLeft;
-      const off = smooth((t - 0.3) / 0.7);
-      ax = (sx + (homeX - sx) * off) - homeX;
-      ay = (sy + (homeY - sy) * off) - homeY;
-      away = 1 - off;
-      // Unseen while it is still part of the line; it shows as it leaves.
-      shown = smooth((t - 0.22) / 0.3);
-    };
-    const locate = () => {
-      const r = canvas.getBoundingClientRect();
-      screenTop = r.top;
-      screenLeft = r.left;
-      screenW = document.documentElement.clientWidth;
-      scrolled = window.scrollY;
-      const name = document.querySelector(".thread-zone .wordmark")?.getBoundingClientRect();
-      nameX = name ? name.left + name.width / 2 : screenW / 2;
-      nameY = name ? name.top + name.height / 2 : Number.POSITIVE_INFINITY;
-    };
-
     const paint = () => {
       const dot = Math.max(1, cell * 0.72);
       ctx.clearRect(0, 0, cssW, cssH);
       ctx.fillStyle = inkColour();
-      const T = performance.now() / 1000;
-      if (arrive < 1) locate();
       for (let n = 0; n < ink.length; n++) {
         const i = ink[n];
         const gx = i % gCols;
@@ -391,16 +302,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         const dispersed = Math.min(1, thrown / (cell * 10));
         // Thrown cells dim slightly, which is what reads as the word dissolving
         // rather than merely rearranging.
-        let alpha = 1 - dispersed * 0.45;
-        if (arrive < 1) {
-          place(n, homeX, homeY, T);
-          alpha *= shown * (1 - 0.35 * away);
-        } else {
-          ax = 0;
-          ay = 0;
-        }
-        ctx.globalAlpha = alpha;
-        ctx.fillRect(homeX + ax + ox[n], homeY + ay + oy[n], dot, dot);
+        ctx.globalAlpha = 1 - dispersed * 0.45;
+        ctx.fillRect(homeX + ox[n], homeY + oy[n], dot, dot);
       }
       ctx.globalAlpha = 1;
     };
@@ -421,9 +324,6 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         py = cy - b.top;
       }
 
-      const loose = arrive < 1;
-      const T = performance.now() / 1000;
-      if (loose) locate();
       for (let n = 0; n < ink.length; n++) {
         const i = ink[n];
         const gx = i % gCols;
@@ -432,12 +332,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         const homeY = padT + gy * cell;
 
         if (cx !== null) {
-          // Measured from where the cell is DRAWN, journey included, or a
-          // pointer through the loose cells would stir the empty title.
-          if (loose) place(n, homeX, homeY, T);
-          else ax = ay = 0;
-          const qx = homeX + ax + ox[n] - px;
-          const qy = homeY + ay + oy[n] - py;
+          const qx = homeX + ox[n] - px;
+          const qy = homeY + oy[n] - py;
           const d2 = qx * qx + qy * qy;
           if (d2 < r2) {
             const d = Math.sqrt(d2) || 0.0001;
@@ -470,8 +366,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       */
       const moving = motion > REST_V;
       const bent = offset > REST_D;
-      if (visible && (moving || (bent && cx === null) || loose)) {
-        // Loose cells float on time, so the loop runs while they are on screen.
+      if (visible && (moving || (bent && cx === null))) {
         raf = requestAnimationFrame(tick);
       } else if (!moving && !bent && cx === null) {
         // Snap the residue away on the last frame. The spring leaves a couple
@@ -518,36 +413,16 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       cy = null;
       wake();
     };
-    // While the cells are loose they are in the band above the title, outside
-    // the host, so the pointer is followed across the window instead.
-    const onWindowMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch" || !interactive() || !visible) return;
-      if (arrive < 1) {
-        cx = e.clientX;
-        cy = e.clientY;
-        wake();
-      } else if (cx !== null && !host.matches(":hover")) {
-        cx = null;
-        cy = null;
-        wake();
-      }
-    };
-    const onWindowTouch = (e: TouchEvent) => {
-      if (arrive < 1 && visible) onTouch(e);
-    };
     // A parked cursor plus a scrolling page is a moving cursor as far as the
     // canvas is concerned, and no pointer event is fired for it.
     let pending = 0;
     const onScroll = () => {
       if (cx !== null) wake();
-      // The palette and the arrival both change with scroll; repaint only
-      // when the ink or the arrival does, once a frame.
+      // The palette changes with scroll; repaint only when the ink does,
+      // once a frame.
       const now = inkColour();
-      const a = arrival();
-      if (now !== lastInk || a !== arrive) {
+      if (now !== lastInk) {
         lastInk = now;
-        arrive = a;
-        if (a < 1) wake();
         if (!pending && !raf) {
           pending = requestAnimationFrame(() => {
             pending = 0;
@@ -582,7 +457,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       },
       { rootMargin: "120px" },
     );
-    // The canvas, not the wrapper: it includes the band the loose cells float in.
+    // The canvas, not the wrapper: it includes the padding scattered cells use.
     io.observe(canvas);
 
     host.addEventListener("pointermove", onMove);
@@ -592,9 +467,6 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     host.addEventListener("touchend", onTouchEnd, { passive: true });
     host.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onWindowMove, { passive: true });
-    window.addEventListener("touchstart", onWindowTouch, { passive: true });
-    window.addEventListener("touchmove", onWindowTouch, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     still.addEventListener("change", settle);
     fine.addEventListener("change", settle);
@@ -611,9 +483,6 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       host.removeEventListener("touchend", onTouchEnd);
       host.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onWindowMove);
-      window.removeEventListener("touchstart", onWindowTouch);
-      window.removeEventListener("touchmove", onWindowTouch);
       window.removeEventListener("touchend", onTouchEnd);
       still.removeEventListener("change", settle);
       fine.removeEventListener("change", settle);
