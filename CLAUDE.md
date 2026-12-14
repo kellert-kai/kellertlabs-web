@@ -384,14 +384,15 @@ is white unless it opts out the same way.
   (effort with no direction, a pointer or finger stirs it); OBSESSION takes
   the screen and the cloud draws into ONE line; the line spirals down the
   page, sheds the cells of PRODUCTS, THE LIBRARY and KELLERT into their
-  titles, passes behind what was built and read, and ends in the footer's KL
-  mark. The curve is `lib/flock.ts`, fixed to the page; the dots are spread
+  titles, passes behind what was built and read, and ends in KELLERT, just
+  above the footer (2026-12-14, Kai: it had run on into the footer's KL mark;
+  the footer is now never drawn on). The curve is `lib/flock.ts`, fixed to the page; the dots are spread
   down the whole screen and drift along it, so it is never off screen.
 - **On a phone** (Kai's Android, about 360px): the dots are ROUND, drawn at
   the screen's real density (up to 3x) and spaced about 4px apart, because
   2px squares packed on a 2x canvas read as a jagged stroke. The line fades
-  out wherever it would cross the top bar, a title, the shelf hint or footer
-  text (`QUIET` in `flock-canvas.tsx`) and returns after. Section titles
+  out wherever it would cross the top bar, a title or the shelf hint
+  (`QUIET` in `flock-canvas.tsx`) and returns after. Section titles
   coarsen by MAJORITY vote on a finer grid (`MIN_TITLE_CELL`), not OR, which
   had run the I and B of LIBRARY together.
 - **Layering is the trick; do not disturb it.** `.flock` is fixed at z-index 0
@@ -415,6 +416,20 @@ is white unless it opts out the same way.
   list, the Story rows, the Brand kit's mark downloads, and as a rim on the
   white pages' footer. The white pages stay FLAT white behind it, Kai's call:
   no gradient ground. Not on product tiles, the shelf or the book.
+
+## Nothing wider than the screen (2026-12-14, Kai)
+
+On Kai's Android the page showed a white strip down the right and the top
+bar would not stay at the top. Cause: the dot titles' canvases ran a padding
+past the screen's right edge, so the page was wider than the phone and Chrome
+zoomed out to fit, which also moves sticky and fixed boxes against what the
+reader sees. The title canvas now stops at the screen edge, and
+`.thread-zone` is `overflow-x: clip` (clip, not hidden: no scroll box, so
+the sticky bar and vertical overhangs are untouched). Anything new must fit
+the screen: check `scrollWidth === clientWidth` at 360px.
+
+**KELLERT spans the phone** (same day, Kai): below 640px the wordmark breaks
+out of the column and spans the screen less a slim edge, about 93% of it.
 
 ## Design system
 

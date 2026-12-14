@@ -6,10 +6,10 @@ import { flockAngle, flockCentre, flockReach } from "@/lib/flock";
 import { TIMELINE, slice } from "@/lib/timeline";
 
 /**
- * The flock: ONE set of dots for the whole home page, hero to footer (Kai,
+ * The flock: ONE set of dots for the whole home page, hero to KELLERT (Kai,
  * 2026-12-13: "a continuous flow"). The same dots are on screen from the
- * moment the first word breaks until the last of them runs into the KL mark
- * in the footer. Nothing is handed from one set of dots to another, and
+ * moment the first word breaks until the last of them runs into KELLERT,
+ * just above the footer. Nothing is handed from one set of dots to another, and
  * there is never a screen without them.
  *
  * THE STORY, in the order a reader meets it. Three words. Two are struck out
@@ -18,9 +18,9 @@ import { TIMELINE, slice } from "@/lib/timeline";
  * takes the whole screen, and as it does the cloud draws into ONE line. From
  * there the line never breaks. It spirals down the page; the cells of
  * PRODUCTS and THE LIBRARY leave it to form their titles, and it passes
- * behind the things built and the books read; it runs through KELLERT; and
- * at the foot of the page it tightens to a point and ends in the KL mark.
- * Scatter, focus, work, name: one line.
+ * behind the things built and the books read; and it tightens to a point
+ * and ends in KELLERT, the name. It never enters the footer (Kai,
+ * 2026-12-14). Scatter, focus, work, name: one line.
  *
  * HOW (the pattern the scroll-driven particle sites share: one canvas pinned
  * to the screen, one set of particles, each particle's place a blend between
@@ -35,13 +35,14 @@ import { TIMELINE, slice } from "@/lib/timeline";
  * - The line is lib/flock.ts, fixed to the PAGE, so it scrolls with the
  *   content; the dots are spread down the full height of the screen and
  *   travel slowly along it, and the spiral turns, so it is never still and
- *   never off screen. Past the KL mark there is no line.
+ *   never off screen. Past KELLERT there is no line.
  * - ROUND dots at the screen's real pixel density (up to 3x), spaced so each
  *   reads as a dot: Kai's phone showed the first version as a jagged,
  *   pixel-stepped stroke, because 2px squares were packed 2px apart on a
  *   canvas capped at 2x.
  * - It keeps clear of words: the line fades out where it would cross the top
- *   bar, a title, or the shelf's hint (QUIET below), and returns after.
+ *   bar, a title, or the shelf's hint (QUIET below), and returns after. It
+ *   fades out above the footer and is never drawn inside it.
  * - Idle motion is time-driven, a recorded exception to "motion is caused",
  *   at Kai's request. Nothing at all under reduced motion.
  */
@@ -68,14 +69,14 @@ export function FlockCanvas() {
     let py = 0;
 
     /** Things the line must not draw across, re-measured every frame. */
-    const QUIET = ".liquid-glass, .thread-zone .dot-title, .shelf-hint, .wordmark, .site-footer a, .site-footer p";
+    const QUIET = ".liquid-glass, .thread-zone .dot-title, .shelf-hint, .wordmark";
     let quiet: Element[] = [];
     /** Each one's box on screen this frame: left, top, right, bottom. */
     let boxes = new Float32Array(0);
 
     const resize = () => {
       dpr = Math.min(3, window.devicePixelRatio || 1);
-      quiet = [...document.querySelectorAll(QUIET)].filter((el) => !el.closest(".kl-mark"));
+      quiet = [...document.querySelectorAll(QUIET)];
       boxes = new Float32Array(quiet.length * 4);
       w = canvas.clientWidth;
       h = canvas.clientHeight;
@@ -121,10 +122,14 @@ export function FlockCanvas() {
       const gather = slice(p, [TIMELINE.zoom[0], TIMELINE.zoom[1] + 0.05]);
       const t = performance.now() / 1000;
 
-      // Where the line ends: the KL mark in the footer, in page coordinates.
-      const mark = document.querySelector(".site-footer .kl-mark")?.getBoundingClientRect();
-      const endX = mark ? mark.left + mark.width / 2 : w / 2;
-      const endY = mark ? mark.top + mark.height / 2 + y0 : Infinity;
+      // Where the line ends: in KELLERT, the name, in page coordinates. It
+      // ran on into the footer's KL mark until 2026-12-14, when Kai saw it
+      // crossing the footer on his phone; the footer is now never drawn on.
+      const name = document.querySelector(".thread-zone .wordmark")?.getBoundingClientRect();
+      const endX = name ? name.left + name.width / 2 : w / 2;
+      const endY = name ? name.top + name.height / 2 + y0 : Infinity;
+      /** The footer's top edge on screen: nothing is drawn below it. */
+      const floor = document.querySelector(".site-footer")?.getBoundingClientRect().top ?? Infinity;
 
       // Only the boxes on screen matter; the rest are skipped in the loop.
       let live = 0;
@@ -188,6 +193,8 @@ export function FlockCanvas() {
           const out = Math.max(ox, oy) / soft;
           if (out < clear) clear = out;
         }
+        // Fade out a little above the footer, and never inside it.
+        clear *= smooth((floor - 12 - y) / 36);
         const alpha = alive * clear * (1 - g * (1 - shown)) * (0.5 + 0.2 * (1 - g) + 0.42 * g * (depth + 1) * 0.5);
         if (alpha < 0.01) continue;
         ctx.globalAlpha = alpha;

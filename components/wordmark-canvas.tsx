@@ -83,6 +83,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       the I and B of LIBRARY ran together on Kai's phone (2026-12-13).
     */
     const MIN_TITLE_CELL = 1.9;
+    /** Below this screen width the wordmark spans the screen, not the column. */
+    const PHONE = 640;
 
     /*
       Simulation, tuned against captures of both states rather than by feel.
@@ -185,6 +187,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let pad = 0;
     /** Where the word's first cell sits in the canvas. */
     let padL = 0;
+    /** The canvas's left edge, relative to its wrapper. */
+    let shiftX = 0;
     let padT = 0;
     /** The band above the word that loose cells wait in; 0 under reduced motion. */
     let lift = 0;
@@ -234,14 +238,40 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         wrap.style.width = `${Math.round(wordW)}px`;
         wrap.style.height = `${Math.round(gRows * cell + pad * 2)}px`;
         // The canvas runs the width of the screen, so loose cells can wait
-        // anywhere across it, unless the word already hangs past an edge.
+        // anywhere across it, and it STOPS AT THE SCREEN'S RIGHT EDGE. It
+        // used to run a padding past it, and so did the wrapper, which made
+        // the page wider than the phone: Android Chrome zoomed out to fit,
+        // leaving a white strip down the right and the top bar adrift (Kai,
+        // 2026-12-14). Cells thrown past the edge are off screen anyway.
         const left = host.getBoundingClientRect().left;
         const vw = document.documentElement.clientWidth;
         padL = Math.max(pad, left);
-        cssW = Math.max(wordW, vw - left + padL);
+        cssW = vw - left + padL;
+        wrap.style.width = `${Math.round(Math.min(wordW, vw - left + pad))}px`;
         wrap.style.left = `${-pad}px`;
         wrap.style.top = `${-pad}px`;
         host.style.height = `${Math.round(gRows * cell)}px`;
+        shiftX = pad - padL;
+      } else {
+      const vw = document.documentElement.clientWidth;
+      if (vw < PHONE) {
+        /*
+          On a phone KELLERT breaks out of the column and spans the screen
+          less a slim edge (Kai, 2026-12-14: "Kellert needs to stretch
+          further across"). Inside the column, with fifteen cells of padding
+          a side, it took about 79% of a 412px screen; now about 93%. The
+          canvas is the full screen wide and starts at its left edge, so it
+          never makes the page wider.
+        */
+        const edge = Math.round(Math.max(12, vw * 0.035));
+        const span = vw - edge * 2;
+        const want = Math.max(1, Math.ceil(MIN_CELL / (span / cols)));
+        if (want !== step || ink.length === 0) buildGrid(want);
+        cell = span / gCols;
+        pad = cell * PAD_CELLS;
+        padL = edge;
+        cssW = vw;
+        shiftX = -r.left;
       } else {
       cssW = r.width;
       const raw = cssW / (cols + PAD_CELLS * 2);
@@ -250,11 +280,13 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       cell = cssW / (gCols + PAD_CELLS * 2);
       pad = cell * PAD_CELLS;
       padL = pad;
+      shiftX = 0;
+      }
       wrap.style.height = `${Math.round(gRows * cell + pad * 2)}px`;
       }
       padT = pad + lift;
       cssH = gRows * cell + padT + pad;
-      canvas.style.left = `${pad - padL}px`;
+      canvas.style.left = `${shiftX}px`;
       canvas.style.top = `${-lift}px`;
       canvas.style.width = `${cssW}px`;
       canvas.style.height = `${cssH}px`;

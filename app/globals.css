@@ -1041,6 +1041,12 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 .thread-zone {
   position: relative;
   z-index: 1;
+  /* Nothing inside may make the page wider than the screen (Kai's phone,
+     2026-12-14: a white strip down the right and a bar that would not stay
+     put, because Android Chrome zooms out to fit anything wider). clip, not
+     hidden: it makes no scroll box, so vertical overhangs, the sticky top
+     bar and the books' popovers are untouched. */
+  overflow-x: clip;
 }
 @media (prefers-reduced-motion: reduce) {
   .flock { display: none; }
