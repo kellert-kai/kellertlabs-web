@@ -408,6 +408,8 @@ is white unless it opts out the same way.
   white pages' footer. The white pages stay FLAT white behind it, Kai's call:
   no gradient ground. Not on product tiles, the shelf or the book.
 
+- Top bar on white (2026-12-14, Kai: "very slightly more visible on white"): on the white sections only the bar gets a 3.5% grey wash and a 7% inner hairline, scaled by --lg-light, so black sections are unchanged. No drop shadow still. Do not go heavier without his say.
+
 ## Nothing wider than the screen (2026-12-14, Kai)
 
 On Kai's Android the page showed a white strip down the right and the top

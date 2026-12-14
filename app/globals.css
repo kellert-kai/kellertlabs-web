@@ -693,6 +693,18 @@ a {
   background: rgb(255 255 255 / 0.1);
   backdrop-filter: url(#kl-lens) blur(1.5px) saturate(1.5);
 }
+/* On white the clear glass all but vanished (Kai, 2026-12-14: "slightly and
+   very slightly more visible on white"). So on the white sections only, a
+   faint grey wash and an inner hairline at a few percent ink, both scaled by
+   --lg-light so the black sections are unchanged. Still no drop shadow. */
+.liquid-glass,
+.liquid-glass[data-lens="on"] {
+  background-image: linear-gradient(
+    rgb(10 10 10 / calc(0.035 * var(--lg-light))),
+    rgb(10 10 10 / calc(0.035 * var(--lg-light)))
+  );
+  box-shadow: inset 0 0 0 1px rgb(10 10 10 / calc(0.07 * var(--lg-light)));
+}
 /* The running light (Kai, 2026-12-08: "a slight light animation running
    around the outside"). A 2px ring just outside the bar, transparent but for
    one soft bright head that circles it every 7 seconds. Off under reduced
