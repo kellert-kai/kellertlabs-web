@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>phone check</title>
+<style>
+body{margin:0;font:12px/1.4 monospace;background:#ddd;color:#000}
+.row{display:flex;gap:16px;padding:12px;align-items:flex-start}
+iframe{border:1px solid #000;background:#fff;height:800px}
+pre{white-space:pre-wrap;margin:0;padding:12px;background:#fff}
+</style></head><body>
+<div class="row" id="row"></div>
+<pre id="out">running...</pre>
+<script>
+const params = new URLSearchParams(location.search);
+const widths = (params.get('w') || '360,390,412').split(',').map(Number);
+const pos = Number(params.get('at') || 'NaN');
+const row = document.getElementById('row'), out = document.getElementById('out');
+const frames = widths.map(w => { const f = document.createElement('iframe'); f.width = w; f.src = '/'; row.appendChild(f); return f; });
+const lines = [];
+function report(f, w, label) {
+  const d = f.contentDocument, win = f.contentWindow, de = d.documentElement;
+  const cw = de.clientWidth, sw = de.scrollWidth;
+  const bad = [];
+  for (const el of d.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.right > cw + 0.5) bad.push((el.tagName.toLowerCase() + '.' + (el.className && el.className.baseVal === undefined ? el.className : '')).slice(0,60) + ' right=' + Math.round(r.right));
+  }
+  const bar = d.querySelector('.liquid-glass')?.getBoundingClientRect();
+  const wm = d.querySelector('.thread-zone .wordmark canvas')?.getBoundingClientRect();
+  const wmd = d.querySelector('.thread-zone .wordmark');
+  lines.push(`[${w}px ${label}] scrollY=${Math.round(win.scrollY)} clientWidth=${cw} scrollWidth=${sw} bodyScrollW=${d.body.scrollWidth} barTop=${bar && Math.round(bar.top)} barL=${bar&&Math.round(bar.left)} barR=${bar&&Math.round(bar.right)} wmCanvas=${wm && Math.round(wm.left)+'..'+Math.round(wm.right)} wordmarkCanvasState=${wmd && wmd.dataset.canvas}`);
+  const lane = cw < 640 ? 56 : Math.min(210, Math.max(120, cw * 0.12));
+  const inLane = [];
+  for (const el of d.querySelectorAll('.products-grid > li, .shelf-scroller, .dot-title, .products p, #library p, .shelf-hint')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.bottom > 0 && r.top < win.innerHeight && r.right > cw - lane + 0.5) inLane.push(el.tagName.toLowerCase() + '.' + String(el.className).slice(0,30) + ' right=' + Math.round(r.right));
+  }
+  lines.push('  lane=' + Math.round(lane) + ' in lane (on screen): ' + (inLane.length ? inLane.slice(0,8).join(' | ') : 'none'));
+  lines.push('  overflowing: ' + (bad.length ? bad.slice(0,12).join(' | ') : 'none'));
+}
+let loaded = 0;
+frames.forEach((f, i) => f.addEventListener('load', () => { if (++loaded === frames.length) go(); }));
+async function go() {
+  await new Promise(r => setTimeout(r, 2500));
+  for (const [i, f] of frames.entries()) report(f, widths[i], 'top');
+  for (const [i, f] of frames.entries()) {
+    const de = f.contentDocument.documentElement;
+    const max = de.scrollHeight - f.contentWindow.innerHeight;
+    for (const frac of [0.3, 0.5, 0.65, 0.8, 1]) {
+      f.contentWindow.scrollTo({top: Math.round(max*frac), behavior: 'instant'});
+      await new Promise(r => setTimeout(r, 900));
+      report(f, widths[i], 'at ' + frac);
+    }
+  }
+  if (!Number.isNaN(pos)) for (const f of frames) { const de=f.contentDocument.documentElement; f.contentWindow.scrollTo({top: Math.round((de.scrollHeight - f.contentWindow.innerHeight)*pos), behavior:'instant'}); }
+  out.textContent = lines.join('\n');
+}
+</script></body></html>
