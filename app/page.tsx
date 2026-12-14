@@ -1,6 +1,7 @@
 import { Library } from "@/components/library-section";
 import { Products } from "@/components/products-section";
 import { ScrollFade } from "@/components/scroll-fade";
+import { ShapeFieldMount } from "@/components/shape-field-mount";
 import { Wordmark } from "@/components/wordmark";
 import { WordsMount } from "@/components/words-mount";
 import { SHELL, WORDS } from "@/lib/site";
@@ -30,6 +31,8 @@ import { SHELL, WORDS } from "@/lib/site";
 export default function HomePage() {
   return (
     <>
+      {/* First in the page so everything positioned after it paints over it. */}
+      <ShapeFieldMount />
       <main id="main" className="fade-track">
         <div className="fade-stage">
           <div className="words">

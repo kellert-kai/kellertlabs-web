@@ -2929,3 +2929,28 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
 @media (scripting: none) and (prefers-reduced-motion: no-preference) {
   .thread-zone { background: #ffffff; }
 }
+
+/* ============================================================================
+   THE SHAPE FIELD (components/shape-field.tsx). Added 2026-12-14 at Kai's
+   call: a wallpaper of the KL mark's own shapes behind the home page, on the
+   black screen and the white one, with a ripple every few seconds. A recorded
+   exception to DESIGN.md's no-texture rule.
+
+   It is fixed, first in the page and at z-index 0, so the hero's canvas, the
+   white zone (z-index 1), the top bar and the footer all paint over it. The
+   footer is made positioned for exactly that reason: a plain block would
+   paint UNDER a positioned canvas, and Kai asked for no pattern in the footer.
+   ========================================================================== */
+.shape-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.site-footer {
+  position: relative;
+  z-index: 1;
+}

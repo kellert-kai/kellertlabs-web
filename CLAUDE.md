@@ -286,6 +286,8 @@ so the thin books read. The hint under the shelf speaks to the device:
 "Point at a spine… Click to open it." under a mouse, "Tap a book to open it.
 Swipe the shelf for more." under `(hover: none)`.
 
+SHAPE FIELD WALLPAPER (2026-12-14, Kai picked "Shape field but closer together" from three drafts): a fixed canvas behind the home page (components/shape-field.tsx, lazy via shape-field-mount.tsx, so it adds almost nothing to initial JS). One shape per cell from the mark's parts (1:5 bar, its three right triangles, the half-ink square), about 15 cells across a phone, 20 to 32px. Ink follows --bg. A ripple runs from a corner every 9s; still under reduced motion. It sits first in the page at z-index 0, so everything positioned paints over it; .site-footer is positioned so the footer stays clear. Recorded exception to the no-texture rule in DESIGN.md; the mark files themselves are untouched.
+
 ## The KL monogram (added 2026-11-22)
 
 The brand mark is the KL block monogram from `../kl-brand-assets` (read its

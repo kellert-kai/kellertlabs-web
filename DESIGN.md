@@ -47,6 +47,8 @@ Achromatic. Tokens in `app/globals.css`: `--color-void` #08090a (page),
 scale `--color-chalk` #f2f4f5 (17.5:1 on void), `--color-chalk-2`, `--color-chalk-3`.
 Never introduce a third colour, an accent, a gradient, a texture or a card.
 
+One recorded exception (Kai, 2026-12-14): the shape field wallpaper behind the home page (components/shape-field.tsx), a faint grid of the KL mark's own shapes in the page's ink, with an occasional ripple. It is the only texture; add no other.
+
 ## Type
 
 Archivo, with the expanded `wdth` axis as the basis of the separation from
