@@ -114,6 +114,8 @@ export function BookFlight() {
       const spin = pop.querySelector<HTMLElement>(".read-spin");
       const bob = pop.querySelector<HTMLElement>(".read-bob");
       if (!spin || !bob) return;
+      // Each opening starts fresh: the "Drag to spin" hint shows again.
+      pop.querySelector(".read-stage")?.classList.remove("is-spun");
       for (const el of [spin, bob]) {
         el.getAnimations().forEach((a) => a.cancel());
         el.style.transform = "";
