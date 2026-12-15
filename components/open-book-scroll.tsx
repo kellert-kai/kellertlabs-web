@@ -49,7 +49,7 @@ export function OpenBookScroll() {
       if (!spread) {
         // A book still flying back: the page is overflow hidden, but Lenis
         // scrolls it by script, so the wheel must not reach Lenis (on window).
-        if (document.querySelector(".shelf-item[data-open]")) {
+        if (document.querySelector(".stack-card[data-open]")) {
           e.preventDefault();
           e.stopPropagation();
         }

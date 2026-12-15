@@ -2,7 +2,6 @@ import { Book3D } from "@/components/book";
 import { BookFlight } from "@/components/book-flight";
 import { DotTitle } from "@/components/dot-title";
 import { OpenBookScroll } from "@/components/open-book-scroll";
-import { ShelfDrift } from "@/components/shelf-drift";
 import { LIBRARY, bookYear, coverSize, type Book } from "@/lib/library";
 import { SHELL } from "@/lib/site";
 
@@ -154,16 +153,37 @@ function OpenBook({ book }: { book: Book }) {
   );
 }
 
+/** Each book sits a little off true on the pile: x offset (px), turn (deg). */
+const JITTER = [
+  [-6, -2.2], [9, 1.6], [-3, 0.8], [7, -1.4], [-10, 2.4], [4, -0.6], [-5, 1.2],
+  [11, -2], [-8, 0.4], [3, 1.8], [-4, -1.2], [8, 0.9], [-7, -0.5],
+];
+
+/**
+ * Picking a book is a radio, so it works with no script: the checked radio
+ * slides its book out of the pile and shows its card. One rule per book,
+ * written here so adding a book to lib/library.ts needs nothing in CSS.
+ */
+const pickRules = LIBRARY.map(
+  (b) =>
+    `.stack-wrap:has(#pick-${b.slug}:checked) .stack-card[data-book="${b.slug}"]{visibility:visible;opacity:1;translate:0}`
+).join("");
+
 /**
  * The Library, added 2026-09-19 at Kai's call: the books he recommends,
  * straight after the three words, on the page the scroll has turned white.
- * A shelf of CSS 3D books in real colour, spine out and as thick as each
- * book's page count. The one under the pointer turns to show its cover; a
- * click opens it in place with its summary on the pages. Without script the
- * open book is a plain popover; with it, the book flies out of its spot and
- * back (BookFlight), and the narrow shelf drifts (ShelfDrift).
+ * Since 2026-12-16 (Kai: "I like the stack idea but we still need to render
+ * the books in 3d view") they lie flat in ONE PILE of CSS 3D books, spine to
+ * the reader with the title reading left to right, each as thick as its page
+ * count. Picking a book (a radio, no script) slides it out of the pile toward
+ * the reader, showing its cover, and its card beside the pile (under it on a
+ * phone) gives the page count, title, author, year and its first key idea.
+ * "Open the book" opens it in place with its summary on the pages; with
+ * script the open book flies out of the card's cover and back (BookFlight),
+ * and a second click on the book already out opens it too.
  */
 export function Library() {
+  const total = LIBRARY.reduce((n, b) => n + b.pages, 0);
   return (
     <section
       id="library"
@@ -174,62 +194,112 @@ export function Library() {
           flush left on the shell's edge like the rest of the page. The
           "13 books I recommend." line under it went on 2026-12-13 (Kai). */}
       <DotTitle name="library" id="library-title" label="The Library" />
-      <div className="shelf-wrap mt-[clamp(48px,8vh,96px)]">
-        <div
-          className="shelf-scroller"
-          data-lenis-prevent-horizontal
-        >
-          <ol className="shelf">
-            {LIBRARY.map((book) => {
+      <style>{pickRules}</style>
+      <div className="stack-wrap mt-[clamp(40px,7vh,88px)]">
+        <div className="stack-stage">
+          <div className="stack" role="radiogroup" aria-label="Pick a book">
+            {LIBRARY.map((book, i) => {
               const { width, height } = coverSize(book.slug);
+              const [jx, jr] = JITTER[i % JITTER.length];
               return (
-                <li
+                <div
                   key={book.slug}
-                  className="shelf-item"
+                  className="stack-item"
                   style={
                     {
                       "--pages": book.pages,
                       "--aspect": width / height,
                       "--spine": book.spine,
                       "--spine-ink": book.spineInk,
+                      "--jx": `${jx}px`,
+                      "--jr": `${jr}deg`,
+                      "--i": i,
                     } as React.CSSProperties
                   }
                 >
-                  <button
-                    type="button"
-                    popoverTarget={`book-${book.slug}`}
-                    className="shelf-book"
+                  <input
+                    type="radio"
+                    name="library-pick"
+                    id={`pick-${book.slug}`}
+                    className="stack-radio"
                     aria-label={`${book.title} by ${book.author}`}
-                  >
-                    <span className="shelf-slot">
-                      <span className="shelf-tilt">
-                        <Book3D book={book} />
-                      </span>
+                  />
+                  <label htmlFor={`pick-${book.slug}`} className="stack-book">
+                    <span className="stack-lift">
+                      <Book3D book={book} />
                     </span>
-                    <span className="shelf-caption" aria-hidden="true">
-                      <span className="type-ledger block">
-                        {book.pages} pages
-                      </span>
-                      <span className="type-title text-chalk mt-2 block">{book.title}</span>
-                      <span className="type-label mt-1 block">{book.author}</span>
-                    </span>
-                  </button>
-                  <OpenBook book={book} />
-                </li>
+                  </label>
+                </div>
               );
             })}
-          </ol>
+          </div>
         </div>
-        <p className="shelf-hint type-label" aria-hidden="true">
-          <span className="hint-pointer">
-            Point at a spine to see the cover. Click to open it.
-          </span>
-          <span className="hint-touch">
-            Tap a book to open it. Swipe the shelf for more.
-          </span>
-        </p>
+
+        <div className="stack-side" aria-live="polite">
+          <p className="stack-count">
+            <span className="stack-count-n">{LIBRARY.length}</span>
+            <span className="type-ledger">
+              books · {total.toLocaleString("en-AU")} pages
+            </span>
+          </p>
+          <p className="stack-hint type-label">
+            <span className="hint-pointer">
+              Click a book to pull it out of the pile.
+            </span>
+            <span className="hint-touch">
+              Tap a book to pull it out of the pile.
+            </span>
+          </p>
+          {LIBRARY.map((book) => {
+            const { width, height } = coverSize(book.slug);
+            const idea = book.ideas[0];
+            return (
+              <article
+                key={book.slug}
+                className="stack-card"
+                data-book={book.slug}
+                style={{ "--aspect": width / height } as React.CSSProperties}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/library/${book.slug}.avif`}
+                  alt=""
+                  width={width}
+                  height={height}
+                  loading="lazy"
+                  decoding="async"
+                  className="card-cover"
+                />
+                <div className="card-head">
+                  <p className="type-ledger">{book.pages} pages</p>
+                  <h3 className="card-title">{book.title}</h3>
+                  <p className="type-label">
+                    {book.author} · {bookYear(book)}
+                  </p>
+                </div>
+                {idea ? (
+                  <div className="card-idea">
+                    <p className="type-label">Key idea</p>
+                    <p className="card-idea-title">{idea.title}</p>
+                    <p className="card-idea-body">{idea.body}</p>
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  popoverTarget={`book-${book.slug}`}
+                  className="card-open"
+                  data-book={book.slug}
+                >
+                  Open the book
+                </button>
+              </article>
+            );
+          })}
+        </div>
       </div>
-      <ShelfDrift />
+      {LIBRARY.map((book) => (
+        <OpenBook key={book.slug} book={book} />
+      ))}
       <OpenBookScroll />
       <BookFlight />
     </section>

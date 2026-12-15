@@ -1610,171 +1610,118 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 /* ============================================================================
    THE LIBRARY (components/library-section.tsx), added 2026-09-19.
 
-   A shelf, centred. Every book stands spine out in one line, as wide as it
-   is thick (its real page count sets that) and shaped like its own cover
-   (--aspect, from lib/covers.json), on a single hairline. Under the pointer
-   or focus a book turns on the spot to show its front cover, and its slot
-   widens to the grown cover plus clear space each side so its neighbours
-   slide aside: the one layout transition on the site, one flex item at a
-   time, deliberate. A click opens the book in place (.book-open, below).
+   Since 2026-12-16 (Kai picked "The stack", in 3D): ONE PILE of books lying
+   flat on a white plate, spine to the reader so every title reads left to
+   right, each as thick as its page count. The pile is a single 3D scene
+   (perspective on .stack-stage, preserve-3d all the way down), seen a little
+   from above and to the right so the top cover and the paper ends show, and
+   each book sits a touch off true (--jx, --jr). Picking a book is a radio:
+   the checked one slides out of the pile toward the reader (.stack-lift),
+   showing its cover, and its card shows beside the pile, under it on a
+   phone. "Open the book" opens it in place (.book-open, below).
 
    Each book is a CSS 3D box: the cover image is the front face (translateZ
    half the thickness), .book-spine the spine with the title printed on it,
    ::before the page block, ::after the back board, .book-top and
    .book-bottom the closed ends (paper framed by board edges), spine and
-   boards in the real book's colour (--spine). At rest the box is turned 90deg so the spine
-   faces the reader and pulled back by half the cover's width so the spine
-   sits in the shelf plane. Covers are in their real colour (DESIGN.md,
-   Colour). No shadows.
+   boards in the real book's colour (--spine). Laid flat by
+   rotateZ(-90deg) rotateY(90deg) about its centre: the spine faces the
+   reader, the cover faces up and the head points left. Covers are in their
+   real colour (DESIGN.md, Colour). No shadows.
    ========================================================================== */
 
-/* The shelf is centred when it fits and becomes a native horizontal
-   scroller when it does not, which a swipe or trackpad moves and
-   components/shelf-drift.tsx drifts slowly left to right while nobody is
-   touching it. The caption sits outside the scroller (on .shelf-wrap), so
-   the scroller's clipping never reaches it. */
-.shelf-wrap {
+/* The plate keeps the wallpaper round the pile, not behind it. */
+.stack-wrap {
   position: relative;
-  /* So the scroller's negative bottom margin shortens this box instead of
-     collapsing through it, which would move the caption. */
-  display: flow-root;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: clamp(32px, 4vw, 72px);
+  align-items: center;
   margin-bottom: clamp(120px, 15vh, 160px);
+  padding: clamp(24px, 3vw, 48px);
+  border: 1px solid var(--color-line);
+  border-radius: clamp(20px, 2vw, 28px);
+  background: var(--color-void);
 }
-.shelf-scroller {
-  /* Out to the screen edges (the SHELL gutter, negated), so when the shelf
-     is wider than the screen the books slide in from and out past the edge
-     rather than being cut at the page margin. */
-  --gutter: clamp(20px, 4.5vw, 88px);
-  margin-inline: calc(var(--gutter) * -1);
-  padding-inline: var(--gutter);
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  /* The scroller clips on both axes, so it keeps room above and below for
-     the book in hand, grown and tilted toward the reader; the negative
-     margins keep the shelf line where it was. */
-  padding-top: 80px;
-  margin-top: -52px;
-  padding-bottom: 44px;
-  margin-bottom: -44px;
-}
-.shelf-scroller::-webkit-scrollbar {
-  display: none;
-}
-.shelf {
-  --h: clamp(280px, 28vw, 400px); /* book height */
+.stack-stage {
   display: flex;
-  align-items: flex-end;
-  width: max-content;
-  margin-inline: auto;
+  justify-content: center;
+  /* Room for what the tilt and the book pulled out throw past the pile's
+     own box. */
+  padding-block: clamp(56px, 7vw, 96px) clamp(110px, 12vw, 170px);
+  perspective: 1800px;
+  perspective-origin: 50% 10%;
 }
-
-.shelf-item {
-  /* Thickness: 0.045% of the cover's width per page, plus the boards, never
-     under 20px so the thinnest spine can still be tapped and its title read
-     (16px until 2026-12-14, when The Art of War's title set at 7px). */
+.stack {
+  --h: clamp(280px, 30vw, 430px); /* the books' length, lying flat */
+  --k: 0.072px; /* thickness per page */
+  --tmin: 24px; /* so the thinnest spine's title still reads */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(-26deg) rotateY(-28deg);
+}
+.stack-item {
   --w: calc(var(--h) * var(--aspect, 0.66)); /* this cover's own width */
-  --t: max(20px, calc(var(--pages) * 0.00045 * var(--w) + 3px));
+  --t: max(var(--tmin), calc(var(--pages) * var(--k) + 4px));
+  position: relative;
   flex: none;
-  width: var(--t);
-  height: calc(var(--h) + 1px);
-  border-bottom: 1px solid var(--color-line-lit);
-  transition: width 700ms var(--ease-out);
+  width: var(--h);
+  height: var(--t);
+  transform-style: preserve-3d;
+  transform: translateX(var(--jx, 0px)) rotateY(var(--jr, 0deg));
 }
-/* The grown, tilted cover plus about 28px clear each side, so the book in
-   hand stands out of the row. */
-.shelf-item:has(> .shelf-book:hover),
-.shelf-item:has(> .shelf-book:focus-visible) {
-  width: calc(var(--w) * 1.1 + 56px);
+/* Kept in the tab order and announced, drawn by the book itself. */
+.stack-radio {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
 }
-@media (hover: none) {
-  .shelf-item:has(> .shelf-book:hover) {
-    width: var(--t);
+.stack-book {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  -webkit-tap-highlight-color: transparent;
+}
+.stack-lift {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 650ms var(--ease-out);
+}
+@media (hover: hover) {
+  .stack-book:hover .stack-lift {
+    transform: translateZ(calc(var(--w) * 0.1));
   }
 }
-/* Out as an open book (components/book-flight.tsx): the slot holds its
-   turned pose so nothing behind the scrim moves, and the book itself is
-   hidden, because the open book is it. */
-.shelf-item[data-open],
-.shelf-item[data-open]:has(> .shelf-book:hover) {
-  width: calc(var(--w) * 1.1 + 56px);
+.stack-item:has(> .stack-radio:focus-visible) .stack-lift {
+  transform: translateZ(calc(var(--w) * 0.1));
 }
-
-.shelf-book {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  outline: none;
+.stack-item:has(> .stack-radio:checked) .stack-book .stack-lift {
+  transform: translateZ(calc(var(--w) * 0.6));
 }
-/* Each book has its own perspective. Not one on the shelf: carrying a
-   shared one down means preserve-3d on every ancestor, and preserve-3d makes
-   an element the containing block for absolute children, which would pin
-   each caption to its own narrow slot instead of the shelf. */
-.shelf-slot {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  perspective: 1600px;
-  perspective-origin: 50% 40%;
-}
-/* The grown cover rises above the slot; while a book is in hand its hit
-   area rises with it, or pointing at the cover's top edge drops the hover. */
-.shelf-book:hover .shelf-slot::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 100%;
-  height: calc(var(--h) * 0.14);
+.stack-item:has(> .stack-radio:focus-visible) .book-spine {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 3px;
 }
 
 .book-3d {
   position: absolute;
-  bottom: 0;
+  top: 50%;
   left: 50%;
   width: var(--w);
   height: var(--h);
-  margin-left: calc(var(--w) / -2);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
   transform-style: preserve-3d;
-  /* The base, so the grown book stands on the shelf line. The turn is
-     about the vertical axis, which this does not move. */
-  transform-origin: 50% 100%;
-  transform: translateZ(calc(var(--w) / -2)) rotateY(90deg);
-  transition:
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    scale 700ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (hover: hover) {
-  .shelf-book:hover .book-3d {
-    transform: translateZ(calc(var(--t) / -2 + 24px)) rotateY(0deg);
-    scale: 1.08;
-  }
-}
-.shelf-book:focus-visible .book-3d,
-.shelf-item[data-open] .book-3d {
-  transform: translateZ(calc(var(--t) / -2 + 24px)) rotateY(0deg);
-  scale: 1.08;
-}
-.shelf-item[data-open] .book-3d {
-  visibility: hidden;
-}
-
-/* The book in hand tilts toward the pointer: --tilt-x and --tilt-y are
-   written by components/book-flight.tsx, and the transition is the
-   smoothing, so it follows softly and eases flat when the pointer leaves.
-   Pivots on the grown cover's centre, in its plane (24px forward). */
-.shelf-tilt {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform-origin: 50% 46% 24px;
-  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.shelf-item[data-open] .shelf-tilt {
-  transform: none;
-  transition: none;
+  transform: rotateZ(-90deg) rotateY(90deg);
 }
 
 .library-cover {
@@ -1811,7 +1758,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   /* Lit as a rounded back, the way a cased spine is: dark where it turns
      into each board, a soft highlight a little off centre where the lamp
      catches the curve, and a fall from head to tail. Light on the drawing of
-     the book only (DESIGN.md, Chrome): nothing is cast onto the shelf. */
+     the book only (DESIGN.md, Chrome): nothing is cast onto the pile. */
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.09), transparent 16%, transparent 78%, rgb(0 0 0 / 0.16)),
     linear-gradient(
@@ -1852,9 +1799,9 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   text-orientation: sideways;
   white-space: nowrap;
   font-family: var(--font-display);
-  /* Bounded by the spine's width AND its height, so a long title still fits
-     on the shorter books a phone gets. */
-  font-size: clamp(8px, min(calc(var(--t) * 0.42), calc(var(--h) * 0.037)), 15px);
+  /* Bounded by the spine's thickness AND the book's length, so a long title
+     still fits on the shorter books a phone gets. */
+  font-size: clamp(9px, min(calc(var(--t) * 0.46), calc(var(--h) * 0.037)), 16px);
   line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -1930,24 +1877,46 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   border-radius: 0 3px 3px 0;
   background: var(--spine);
   transform: translateZ(calc(var(--t) / -2));
+  /* Lying flat it faces the floor; seen from above its back would fight the
+     cover of the book under it. */
+  backface-visibility: hidden;
 }
 
-/* One caption at a time under the shelf: the book in hand, or the hint. */
-.shelf-caption,
-.shelf-hint {
-  position: absolute;
-  text-align: center;
-  top: calc(100% + 20px);
-  left: 0;
-  right: 0;
-  pointer-events: none;
+/* Beside the pile: the count, then the hint until a book is picked, then
+   that book's card, all in one grid cell so nothing jumps. The card for the
+   checked radio is shown by a rule per book written in the component. */
+.stack-side {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-self: stretch;
+  align-content: center;
+  row-gap: clamp(20px, 3vh, 32px);
+}
+.stack-count {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.stack-count-n {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5vw, 68px);
+  line-height: 0.9;
+  font-variation-settings: "wght" 700, "wdth" 104;
+  color: var(--color-chalk);
+}
+.stack-hint,
+.stack-card {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: start;
+}
+.stack-hint {
   transition: opacity var(--dur-3) var(--ease-out);
 }
-.shelf-caption {
+.stack-wrap:has(.stack-radio:checked) .stack-hint {
   opacity: 0;
+  visibility: hidden;
 }
-/* The hint in the reader's own words: pointing and clicking under a mouse,
-   tapping and swiping on a touch screen. */
 .hint-touch {
   display: none;
 }
@@ -1959,28 +1928,108 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
     display: inline;
   }
 }
-.shelf-book:hover .shelf-caption,
-.shelf-book:focus-visible .shelf-caption {
-  opacity: 1;
-}
-.shelf-wrap:has(.shelf-book:hover) .shelf-hint,
-.shelf-wrap:has(.shelf-book:focus-visible) .shelf-hint {
+.stack-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px;
+  align-items: end;
+  visibility: hidden;
   opacity: 0;
+  translate: 0 12px;
+  transition:
+    opacity 400ms var(--ease-out),
+    translate 500ms var(--ease-out);
 }
-@media (hover: none) {
-  .shelf-book:hover .shelf-caption {
-    opacity: 0;
+.card-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 3px 3px 0;
+}
+.stack-card[data-open] .card-cover {
+  visibility: hidden;
+}
+.card-head > * + * {
+  margin-top: 8px;
+}
+.card-title {
+  font-family: var(--font-sans);
+  font-size: clamp(20px, 1.9vw, 26px);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  color: var(--color-chalk);
+}
+.card-idea {
+  grid-column: 1 / -1;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+.card-idea-title {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-chalk);
+}
+.card-idea-body {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-chalk-2);
+}
+.card-open {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--color-chalk);
+  color: var(--color-void);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 400ms var(--ease-out);
+}
+@media (hover: hover) {
+  .card-open:hover {
+    transform: translateY(-1px);
   }
-  .shelf-wrap:has(.shelf-book:hover) .shelf-hint {
-    opacity: 1;
+}
+.card-open:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 3px;
+}
+
+/* A phone: the pile on top, seen more square on so the spines read, and the
+   count, hint and card under it. */
+@media (max-width: 47.99rem) {
+  .stack-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 16px 16px 24px;
+  }
+  .stack-stage {
+    padding-block: 36px 96px;
+    perspective: 1400px;
+  }
+  .stack {
+    --h: min(74vw, 330px);
+    --k: 0.058px;
+    transform: rotateX(-22deg) rotateY(-14deg);
+  }
+  .stack-card {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 14px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shelf-item,
-  .book-3d,
-  .shelf-caption,
-  .shelf-hint {
+  .stack-lift,
+  .stack-hint,
+  .stack-card,
+  .card-open {
     transition: none;
   }
 }
@@ -2018,7 +2067,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
    ========================================================================== */
 
 /* Held until the book has flown back and landed, not just until it closes. */
-html:has(.book-open:popover-open, .shelf-item[data-open]) {
+html:has(.book-open:popover-open, .stack-card[data-open]) {
   overflow: hidden;
 }
 
@@ -2109,7 +2158,7 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 }
 
 /* What components/book-flight.tsx moves, so the open book flies from and
-   back to its spot on the shelf. Untouched without script. */
+   back into the card's cover. Untouched without script. */
 .spread-fly {
   position: relative;
   z-index: 1;
@@ -2502,7 +2551,7 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   opacity: 0;
 }
 /* Flying, the book arrives and leaves as itself, so the turn never runs,
-   and the popover stays up until the book is back on the shelf. */
+   and the popover stays up until the book is back on the card. */
 .book-open.is-flying .spread-turn {
   opacity: 1;
   transform: none;
