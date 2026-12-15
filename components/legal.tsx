@@ -223,11 +223,16 @@ export function LegalArticle({
           rail spans both rows on the left. `self-start` is load-bearing: a grid
           item stretches to its row by default, and a stretched sticky element
           has no room to move in. top-[104px] clears the bar's 74px lower edge
-          with 30px. Below lg the three parts simply stack in this order.
+          with 30px. data-lenis-prevent lets the wheel scroll the rail itself
+          when it is taller than a short laptop screen.
+
+          Below lg the three wrappers are display: contents, so they draw no
+          box and the phone's Previous and Next bar sticks within <main>, from
+          the top of the page, as it did before.
         */}
-        <div className="lg:mt-12 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-16">
+        <div className="contents lg:mt-12 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-16">
           {/* intro and the plain-English summary */}
-          <div className="lg:col-start-2 lg:row-start-1">
+          <div className="contents lg:col-start-2 lg:row-start-1 lg:block">
             <div className="legal-text mt-10 max-w-[68ch] border-t border-line pt-10 lg:mt-0 lg:border-t-0 lg:pt-0">
               {intro.map((para, idx) => (
                 <p key={idx} className="type-lede mb-4 last:mb-0">
@@ -256,7 +261,7 @@ export function LegalArticle({
           </div>
 
           {/* the rail */}
-          <aside className="legal-rail mt-12 max-w-[68ch] lg:sticky lg:top-[104px] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-h-[calc(100svh-128px)] lg:max-w-none lg:self-start lg:overflow-y-auto">
+          <div data-lenis-prevent className="legal-rail mt-12 max-w-[68ch] lg:sticky lg:top-[104px] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-h-[calc(100svh-128px)] lg:-ml-2 lg:max-w-none lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pl-2">
             <nav aria-label="Contents" className="legal-toc">
               <p className="type-label text-chalk-3">Contents</p>
               <LegalContents items={sections.map(({ id, heading }) => ({ id, heading }))} />
@@ -264,7 +269,9 @@ export function LegalArticle({
 
             <div className="legal-rail-extra hidden lg:block">
               <p className="type-label text-chalk-3">Text size</p>
-              <LegalTextSize />
+              <div className="legal-rail-size">
+                <LegalTextSize />
+              </div>
 
               <p className="type-label mt-8 text-chalk-3">Questions about this document?</p>
               <p className="type-note mt-3 text-chalk-2">
@@ -275,10 +282,10 @@ export function LegalArticle({
                 . We aim to respond within a reasonable time.
               </p>
             </div>
-          </aside>
+          </div>
 
           {/* body */}
-          <div className="lg:col-start-2 lg:row-start-2">
+          <div className="contents lg:col-start-2 lg:row-start-2 lg:block">
             <div className="mt-14 flex flex-col gap-14">
               {sections.map((s, idx) => (
                 <section

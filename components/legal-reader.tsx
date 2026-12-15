@@ -11,7 +11,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
  *                  and Next section buttons and "3 of 12" between them.
  *   LegalContents  the contents list, which marks the section being read.
  *
- * Both render nothing until the page has woken: without script the document
+ * The first two render nothing until the page has woken: without script the document
  * reads at the default 20px with its contents list, which is the whole text.
  * They act on the article marked .legal-doc in components/legal.tsx and its
  * <section id> children. Styles are in globals.css (THE LEGAL READER).

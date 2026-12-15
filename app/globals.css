@@ -2915,6 +2915,10 @@ html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-dark { display: none; }
   .legal-rail-extra .legal-size {
     margin-top: 12px;
   }
+  /* Keeps the buttons' room from the start, so the contact does not jump. */
+  .legal-rail-size {
+    min-height: 56px;
+  }
 }
 /* The phone's section bar. Sticky to the bottom of the screen while the
    sections are on it, full width over the page's side padding, then it rests
