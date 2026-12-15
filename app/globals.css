@@ -1649,13 +1649,13 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   /* Room for what the tilt and the book pulled out throw past the pile's
      own box. */
   padding-block: clamp(56px, 7vw, 96px) clamp(110px, 12vw, 170px);
-  perspective: 1800px;
-  perspective-origin: 50% 10%;
+  perspective: 2600px;
+  perspective-origin: 50% 35%;
 }
 .stack {
   --h: clamp(280px, 30vw, 430px); /* the books' length, lying flat */
   --k: 0.072px; /* thickness per page */
-  --tmin: 24px; /* so the thinnest spine's title still reads */
+  --tmin: 26px; /* so the thinnest spine's title still reads */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1665,6 +1665,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 .stack-item {
   --w: calc(var(--h) * var(--aspect, 0.66)); /* this cover's own width */
   --t: max(var(--tmin), calc(var(--pages) * var(--k) + 4px));
+  --out-x: calc(var(--h) * -0.24);
   position: relative;
   flex: none;
   width: var(--h);
@@ -1699,14 +1700,16 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 }
 @media (hover: hover) {
   .stack-book:hover .stack-lift {
-    transform: translateZ(calc(var(--w) * 0.1));
+    transform: translateZ(calc(var(--w) * 0.08));
   }
 }
 .stack-item:has(> .stack-radio:focus-visible) .stack-lift {
-  transform: translateZ(calc(var(--w) * 0.1));
+  transform: translateZ(calc(var(--w) * 0.08));
 }
+/* Out to the left and toward the reader: far enough to show its cover, not
+   so far it hides the spines under it. */
 .stack-item:has(> .stack-radio:checked) .stack-book .stack-lift {
-  transform: translateZ(calc(var(--w) * 0.6));
+  transform: translateX(var(--out-x)) translateZ(calc(var(--w) * 0.34));
 }
 .stack-item:has(> .stack-radio:focus-visible) .book-spine {
   outline: 2px solid var(--color-chalk);
@@ -2012,12 +2015,15 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   }
   .stack-stage {
     padding-block: 36px 96px;
-    perspective: 1400px;
+    perspective: 2000px;
   }
   .stack {
     --h: min(74vw, 330px);
     --k: 0.058px;
     transform: rotateX(-22deg) rotateY(-14deg);
+  }
+  .stack-item {
+    --out-x: calc(var(--h) * -0.1);
   }
   .stack-card {
     grid-template-columns: 84px minmax(0, 1fr);

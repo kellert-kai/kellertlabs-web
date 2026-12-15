@@ -264,27 +264,20 @@ Lenis smooth scroll. Reveals are CSS transitions gated on an
 IntersectionObserver in `components/motion.tsx`, with a `<noscript>` block in
 the layout forcing the settled state. Motion is caused, never ambient: nothing
 loops beside text being read. (The Library's books turned slowly on their own
-for part of 2026-09-19; that loop is gone.) One 2026-09-19 exception to
-"only transform and opacity move": on the Library shelf a book's slot WIDENS
-as it turns to show its cover, so its neighbours slide aside the way books do
-on a real shelf. One flex item at a time, never on scroll; anything else that
-animates layout still needs this rule rewritten first. Reduced motion: Lenis
+for part of 2026-09-19; that loop is gone.) (The Library shelf's widening slot, a layout animation, went with the shelf
+on 2026-12-16; only transform and opacity move.) Reduced motion: Lenis
 is never constructed and reveals render final state.
 
-**The Library's motion, 2026-09-19.** One exception to "never ambient", made
-at Kai's request: when the shelf is wider than the screen (a phone), it
-drifts left and right on its own at 18px/s (`components/shelf-drift.tsx`),
-so a reader sees there is more of it. It pauses under a mouse resting on it,
-for 4 s after any touch, wheel, key or focus, while a book is open, off
-screen and in a hidden tab, and never runs under reduced motion. A shelf
-that fits the screen never moves. Everything else on the shelf is caused:
+**The Library's motion, 2026-12-16 (the pile).** Nothing on the pile moves
+on its own: no drift, no tilt. Everything is caused:
 
-- **Tilt.** The book under a mouse tilts toward the pointer, up to 25deg,
-  eased flat on leave. Mouse only; nothing runs with no book hovered.
-- **Flight.** A click flies the book out of its exact spot on the shelf to
-  the middle of the screen (a FLIP, 550ms), and on close flies it back and
-  lands it in the same spot (`components/book-flight.tsx`). The page stays
-  locked until it lands.
+- **Pick.** Picking a book slides it out of the pile, left and toward the
+  reader, and shows its card (650ms, transform only). Hover or focus lifts a
+  book a little.
+- **Flight.** "Open the book" (or a second click on the book already out)
+  flies the book from its card cover to the middle of the screen (a FLIP,
+  550ms), and on close flies it back and lands it on the card
+  (`components/book-flight.tsx`). The page stays locked until it lands.
 - **The flick.** As the book opens, its pages flick over, as many as its
   page count suggests (8 to 24), drawn as gradients, never text. Both pages
   of text come clear together, and only once the last flicked page has
@@ -296,13 +289,11 @@ that fits the screen never moves. Everything else on the shelf is caused:
   page behind is locked while a book is open, so the wheel has nowhere else
   to go.
 
-Reduced motion: no drift, no tilt, no flight.
+Reduced motion: no slide, no flight.
 
 ## Banned
 
-Custom cursors, preloaders, a "scroll to explore" chevron, marquees (the
-narrow Library shelf's slow drift is a recorded exception; see Motion), parallax
-on text, autoplaying audio, hover effects that trigger layout (one recorded
-exception, the Library shelf; see Motion), scroll-jacking,
+Custom cursors, preloaders, a "scroll to explore" chevron, marquees, parallax
+on text, autoplaying audio, hover effects that trigger layout, scroll-jacking,
 stock photography, and any decorative element that animates while the reader
 is reading.

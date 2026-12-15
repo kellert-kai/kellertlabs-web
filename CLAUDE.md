@@ -150,44 +150,34 @@ show their arrow and slide on press on touch screens, held 350ms after lift.
 ## The Library (added 2026-09-19)
 
 Between the three words and the KELLERT wordmark, on the white page: thirteen
-books Kai recommends, as a CENTRED SHELF (`components/library-section.tsx`,
+books Kai recommends, as ONE 3D PILE (2026-12-16, Kai picked "The stack" and
+asked to keep the books in 3D; `components/library-section.tsx`,
 `components/book.tsx`, data in `lib/library.ts`, cover sizes in
-`lib/covers.json`). Every book stands spine out, touching its neighbours, in
-real colour, with title and author printed up the spine
-(`text-orientation: sideways`, or Chrome sets the apostrophe in CAN'T
-upright). Each is a CSS 3D box shaped like ITS OWN cover (`--aspect` from
-covers.json, never a shared crop) and as THICK AS ITS PAGE COUNT
-(`--t = max(20px, pages * 0.00045 * --w + 3px)`), CLOSED on all six sides:
-`.book-top`/`.book-bottom` and the fore edge are paper framed by board
-edges in `--spine`, overlap their neighbours 0.5px so a tilted book shows no
-seam, and hide their backfaces, or at rest they paint a hairline over the
-spine's top edge (2026-09-19, Kai: the tilted books looked hollow). At rest the box is
-`translateZ(-w/2) rotateY(90deg)` so the spine sits in the shelf plane;
-hover or focus turns it to the cover, grows it 1.08 from its base and widens
-the slot to the cover plus about 28px clear each side, so it stands out of the
-row while neighbours slide aside, the one recorded layout animation (DESIGN.md,
-Motion and Banned). Under a mouse the cover also TILTS TOWARD THE POINTER:
-`components/book-flight.tsx` writes `--tilt-x`/`--tilt-y` (up to 25deg, the
-corner under the pointer goes away, centre is flat) on the li from a
-rAF-throttled pointermove, and `.shelf-tilt`, a wrapper round the book, eases
-them with a transition, so it follows softly and settles flat on leave.
-Nothing runs when no book is hovered (`getAnimations()` is 0), and never
-under reduced motion. Each
-book has its own `perspective` on `.shelf-slot`: a shared one would need
-preserve-3d on every ancestor, which makes each slot the containing block.
+`lib/covers.json`). Each book is the same closed CSS 3D box as before (shaped
+like ITS OWN cover via `--aspect`, never a shared crop; six closed sides;
+spine lit as a rounded back with head and tail bands), laid flat with
+`rotateZ(-90deg) rotateY(90deg)`: spine to the reader, cover up, title reading
+left to right. `.stack-item` is as tall as the book is thick
+(`--t = max(--tmin, pages * --k + 4px)`, 26px floor on laptop so the thin
+spines read) and carries a small jitter (`--jx`, `--jr`) so the pile looks
+stacked by hand. The pile is one 3D scene: perspective on `.stack-stage`,
+preserve-3d on `.stack` (rotateX -26deg, rotateY -28deg; -22/-14 on a phone)
+and on each item. It sits on a white plate (`.stack-wrap`) so the wallpaper
+never runs behind it. Next to it (under it on a phone): the count "13 books ·
+5,065 pages", a hint, then one card per book.
 
-**When the shelf is wider than the screen** (a phone, today) `.shelf-scroller`
-is a native horizontal scroller running to the screen edges, so a swipe or
-trackpad moves it (`data-lenis-prevent-horizontal` keeps Lenis off sideways
-gestures), and `components/shelf-drift.tsx` drifts it slowly left and right
-(18 px/s) while nobody touches it: paused by a pointer resting on it (mouse
-only; touch has no reliable pointerleave), by any touch, wheel, key or focus
-for 4 s, by an open book, off screen, in a hidden tab, and never under
-reduced motion. It costs 0.4 KB of JS. The caption and hint live on
-`.shelf-wrap`, outside the scroller, so its clipping never reaches them.
+**Picking a book works with no JS.** Each book is a visually hidden radio
+plus a `<label>` round the 3D book; an inline `<style>` in the component holds
+one `:has(#pick-SLUG:checked)` rule per book that shows its card. The checked
+book slides out of the pile (left and toward the reader, far enough to show
+its cover, not so far it hides the spines under it); hover or focus lifts a
+book a little. The card shows the cover, page count, title, author · year,
+the first key idea and "Open the book". Arrow keys move between books like
+any radio group. No drift, no tilt, no layout animation any more:
+`shelf-drift.tsx` is gone.
 
 **A click OPENS THE BOOK IN PLACE**, as progressive enhancement. The
-fallback is pure CSS: each book is a `<button popoverTarget>` and its open
+fallback is pure CSS: each card's "Open the book" is a `<button popoverTarget>` and its open
 state a native `popover="auto"` (Esc, the scrim and the close button close
 it), staged by `@starting-style` and transition delays: the book arrives
 spine first and turns to face the reader (`.spread-turn`), the cover swings
@@ -205,23 +195,22 @@ the popover stays up until it finishes (`place-items` lives on the base
 `.book-open`, not `:popover-open`, or the book jumps to the corner while it
 is held up closing).
 
-**With script, the book FLIES OUT OF ITS SHELF SPOT AND BACK**
-(`components/book-flight.tsx`, about 1.3 KB). It takes the click (so Enter
-and Space work too), marks the li `data-open` (the slot keeps its turned,
-widened pose and the shelf book is hidden, so nothing behind the scrim moves),
-adds `is-flying` to the popover (no spine turn) and animates `.spread-fly`, a
-wrapper round `.spread`, from exactly over the shelf cover to rest at ONE
-UNIFORM SCALE, carrying the pointer tilt, 550ms. On close (`beforetoggle`,
-so any way of closing) the cover shuts and the spread recentres (700ms),
-then it re-measures the shelf and flies back; on landing the copy hides and
-`data-open` goes in the same frame. Below 48rem the closed book is wider than
+**With script, the book FLIES OUT OF ITS CARD AND BACK**
+(`components/book-flight.tsx`). It takes the click on "Open the book" (so
+Enter and Space work too), and a second click on the book already pulled out
+of the pile opens it as well. It marks the card `data-open` (the card's cover
+hides, so nothing behind the scrim moves), adds `is-flying` to the popover
+(no spine turn) and animates `.spread-fly`, a wrapper round `.spread`, from
+exactly over the card's cover to rest at ONE UNIFORM SCALE, 550ms. On close
+(`beforetoggle`, so any way of closing) the cover shuts and the spread
+recentres (700ms), then it re-measures the card cover and flies back; on
+landing the copy hides and `data-open` goes in the same frame. If the card
+cover is off screen it just closes. Below 48rem the closed book is wider than
 the cover, so the cover sits whole on a board in its spine colour
-(`object-fit: contain`) and the flight clips to the cover at the shelf end;
-the swing waits for the flight there. Drift pauses while a book is out.
-Reduced motion: no flight, no tilt. Every moving plane carries its own
-translateZ so none share a depth. Below 48rem it opens top to bottom
-(rotateX). `data-lenis-prevent` and
-`html:has(.book-open:popover-open, .shelf-item[data-open]){overflow:hidden}`
+(`object-fit: contain`) and the flight clips to the cover at the card end.
+Reduced motion: no flight. Every moving plane carries its own translateZ so
+none share a depth. Below 48rem it opens top to bottom (rotateX). `data-lenis-prevent` and
+`html:has(.book-open:popover-open, .stack-card[data-open]){overflow:hidden}`
 hold the page still until the book has landed (Lenis scrolls by script and
 ignores that, so `open-book-scroll.tsx` also keeps the wheel from it
 during the flight back), and
@@ -293,13 +282,14 @@ copies would match exactly. **The gate now has TWO image budgets per route:
 first load 150 KB (unchanged) and lazy 450 KB** (images marked
 `loading="lazy"`, which only fetch as the reader nears them; added
 2026-09-19 for these covers, 355 KB today). It also counts an image URL once
-per route, since the open book reuses the shelf's cover. The Art of War's
+per route, since the open book reuses the card's cover. The Art of War's
 `pages` is still another edition's 72 until Kai reads his ISBN off the back.
 Every summary passed an adversarial fact check on 2026-09-19; a new book
-needs the same. Hover, popovers, the swing, the drift and swipes need real
+needs the same. Hover, popovers, the swing and the flight need real
 CDP input events to verify.
 
-SHELF POLISH (2026-12-14, Kai: "keep the current design with the 3d, we just
+SHELF POLISH (2026-12-14; the shelf itself was replaced by the pile on
+2026-12-16, the lit spines and bands carried over. Kai: "keep the current design with the 3d, we just
 need to improve the look of it"). Spines are lit as a rounded back (dark into
 each board, an off-centre highlight, a fall from head to tail) and carry a
 pair of fine head and tail bands in `--spine-ink`, all light ON the drawing of
