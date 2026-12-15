@@ -961,29 +961,14 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   }
 }
 
-/* THE BAR HOLDS STILL (Kai, Android, 2026-12-15: "the page is still
-   scrolling down"). The top bar is a sticky header pinned to the top of the
-   viewport (components/site-nav.tsx), and that top edge slides up the screen
-   as Chrome's address bar hides, so in the hero the bar moved while the words
-   did not. On the home page on Android (`data-anchor="bottom"`, set in
-   app/layout.tsx) the header is fixed to the screen's bottom edge, which
-   never moves, and is a SMALL viewport tall: with the address bar showing its
-   top is the top of what is visible, exactly where the sticky bar sat; with
-   it hidden it keeps that same screen pixel, one address bar below the top.
-   It stays that way for the whole page, not only the hero: a hand-off at the
-   hero's end would have to know how far the address bar had moved, which no
-   script can read, so it either jumped or slid. iPhone, desktop and the other
-   pages keep the sticky bar. */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-anchor="bottom"]:has(.fade-track) .site-nav {
-    position: fixed;
-    inset-inline: 0;
-    top: auto;
-    bottom: 0;
-    height: 100vh;
-    height: 100svh;
-  }
-}
+/* THE BAR STAYS AT THE TOP (Kai, Android, 2026-12-15). For one build the
+   header was fixed to the screen's bottom edge on the home page in Chrome on
+   Android, so it held still while the address bar hid. That left it one
+   address bar below the top with the bar hidden, and Kai asked for it at the
+   very top, sliding up into place. So the header stays the sticky top bar
+   everywhere (components/site-nav.tsx): it rides up with the address bar and
+   ends flush with the top of the screen. The words and the wallpaper still
+   hold still from the bottom edge, which is what keeps the hero steady. */
 
 
 @media (prefers-reduced-motion: reduce) {
@@ -2779,6 +2764,24 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   .foot-mark-light { display: none; }
   .foot-mark-dark { display: inline-block; }
 }
+/* THE LEGAL PAGES' BAND (Kai, 2026-12-15: "make the background white and
+   the footer black"). /legal and every document are plain white with no
+   wallpaper (app/legal/layout.tsx marks them with .legal-pages), and there
+   the footer goes back to the black band with its light mark. Specific
+   enough to beat the white-page band and the reduced motion band above. */
+html:has(.legal-pages):not(:has(.fade-track)) .site-footer {
+  --color-void: #0a0a0a;
+  --color-chalk: #f5f5f5;
+  --color-chalk-2: #a8aeb3;
+  --color-chalk-3: #7b8288;
+  --color-line: #212528;
+  background-color: #0a0a0a;
+  background-image: none;
+  border-top: 0;
+  color: var(--color-chalk-2);
+}
+html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-light { display: inline-block; }
+html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-dark { display: none; }
 .type-footer-heading {
   font-family: var(--font-sans);
   font-weight: 600;

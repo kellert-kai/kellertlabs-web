@@ -112,8 +112,9 @@ function CompanyLine({ className }: { className: string }) {
  *
  * The band keeps its own colours (`.site-footer` in globals.css), so it
  * does not follow the scroll fade. It is black under the home page's white
- * tail, and inverted to white on the black pages (Kai, 2026-12-09), with the
- * mark switching between its light and dark files to match.
+ * tail, and inverted to white on the other pages (Kai, 2026-12-09), with the
+ * mark switching between its light and dark files to match. The legal pages
+ * are the exception: plain white with the black band (Kai, 2026-12-15).
  *
  * Still true: no form, no newsletter, no back to top. Legal is printed from
  * LEGAL_DOCS, so it cannot drift from the documents that exist.

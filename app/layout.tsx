@@ -58,8 +58,8 @@ export default function RootLayout({
         <JsonLd />
         {/* ANDROID HOLDS STILL FROM THE BOTTOM (Kai, 2026-12-15). Android
             Chrome hides its address bar at the TOP of the screen, so in
-            Chrome on Android the hero words, the wallpaper and the hero's top bar are
-            pinned to the screen's bottom edge, which never moves
+            Chrome on Android the hero words and the wallpaper are pinned to
+            the screen's bottom edge, which never moves
             (globals.css). iPhone Safari folds its bar at the BOTTOM, so
             there the old top pinning is the one that holds still. Set here,
             before the first paint, so nothing jumps when the page wakes.

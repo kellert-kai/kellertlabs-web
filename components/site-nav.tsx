@@ -41,10 +41,10 @@ import { SITE_NAME } from "@/lib/site";
  * <body>, with no overflow or transform on body, or it stops sticking.
  * No script touches it and nothing here may be sized in vh (use svh or dvh).
  *
- * On the home page in Chrome on Android, globals.css (THE BAR HOLDS STILL)
- * swaps the sticky header for a fixed, bottom-anchored one a small viewport
- * tall, so the bar stays on the same screen pixel when the address bar hides
- * (Kai, Android, 2026-12-15).
+ * It stays sticky on every page and phone. For one build (2026-12-15) the
+ * home page in Chrome on Android pinned it to the screen bottom instead, which
+ * left it one address bar below the top; Kai wanted it at the very top, sliding
+ * up with the address bar (globals.css, THE BAR STAYS AT THE TOP).
  *
  * Since 2026-12-13 (Kai: "same as Darce") the brand kit's logo build plays on
  * the mark once when a page arrives and once on a tap. The pieces are the official mark's own
