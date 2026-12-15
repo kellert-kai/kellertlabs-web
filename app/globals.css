@@ -968,15 +968,20 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
      full width under a smaller h1.
 
      The fraction is of the shell measure, divided by 7.18em, the widest
-     word's width in this face (MOTIVATION). Below lg the words take 82% of
-     a measure that is already narrow; from lg, 42%. */
+     word's width in this face (MOTIVATION). Below lg the words take 88% of
+     a measure that is already narrow; from lg, 42%. It was 82% until
+     2026-12-15: the block letters (lib/block-font.ts) are 53 modules across
+     MOTIVATION and a module is a whole number of device pixels, and 88% is
+     what gives a 360px phone a 5px module. The canvas reads this font size
+     back to find its measure (EM_WIDE in components/words-canvas.tsx), so
+     the 7.18 here and there must stay the same number. */
   width: fit-content;
   margin-inline: auto;
   /* Centred as a block AND line by line, so the shorter words sit under the
      middle of the longest rather than flush with its left edge. The canvas
      centres each word's cells the same way. */
   text-align: center;
-  font-size: calc((min(100vw, 1512px) - 2 * clamp(20px, 4.5vw, 88px)) * 0.82 / 7.18);
+  font-size: calc((min(100vw, 1512px) - 2 * clamp(20px, 4.5vw, 88px)) * 0.88 / 7.18);
 }
 @media (min-width: 64rem) {
   .words h1 {
@@ -1355,8 +1360,8 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 
 .wordmark-text {
   /* Sized to fill the measure the canvas will occupy, so the swap does not
-     move the page. The mask is 333 by 44, and the type is set to land close
-     enough that the section height barely changes. */
+     move the page. The block letters are 37 modules by 5, and the type is
+     set to land close enough that the section height barely changes. */
   font-size: clamp(2rem, 13vw, 11rem);
   line-height: 0.9;
   text-align: center;

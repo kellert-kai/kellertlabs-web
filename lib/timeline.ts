@@ -5,13 +5,16 @@
  * script and the canvas cannot disagree about when a word goes.
  *
  *   hold    all three words resting
- *   word1   MOTIVATION pixelates: cells scatter and fade
+ *   word1   MOTIVATION comes apart: its pieces leave one by one and fade
  *   word2   DISCIPLINE, the same
- *   zoom    OBSESSION expands until the middle S's stroke fills the screen
+ *   zoom    OBSESSION expands until ONE SQUARE of the middle S's middle
+ *           stroke covers the screen
  *   white   the palette goes graphite to chalk under it, so the unpin lands
  *           on a page the same colour as the letter that consumed the screen.
- *           It starts exactly where the zoom finishes, measured: the screen is
- *           99% solid ink at 0.73 and 100% at 0.75. Any earlier and the chalk
+ *           It starts exactly where the zoom finishes: the square reaches the
+ *           last edge of the screen just before 0.75 (the scale is solved
+ *           with a 4% margin in components/words-canvas.tsx), and until then
+ *           the gaps round it are still in view. Any earlier and the chalk
  *           letter would dissolve into a chalk page before it had filled it.
  *
  * Shortened 2026-09-09 at Kai's call, with the track cut from 500svh to

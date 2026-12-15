@@ -62,24 +62,45 @@ changing `WORDS` or `DESCRIPTOR`, edit nothing else and run `npm run og`.
 
 ## The page, and the scroll
 
-`app/page.tsx` renders `WORDS` from `lib/site.ts` as one real h1 (the LCP),
-with a canvas over it that paints the same words as dot-matrix cells from
-`lib/words.ts`, baked by `scripts/make-word-masks.mjs` from the site's own
-display class. **Re-run that script whenever a word or a font axis changes;
-never edit the masks.** They are baked at 88 rows, double what is ever
-displayed, because the renderer coarsens in whole steps and averaging down
-from a high-resolution master is what keeps the letterforms symmetric.
-**A word is not a bitmap: it is placements of shared per LETTER bitmaps**, and
-the renderer coarsens per letter from the letter's own left edge, which is
-what makes two S's the same S at every screen width. The resting picture is
-composed by blitting one crisp sprite per letter on whole device pixels, so a
-repeated letter is pixel identical to its twin (verified from the rendered
-pixels, 2026-09-09). **The cell is a whole number of DEVICE pixels and the
-master is resampled at a fractional step to suit it, never the other way
-round**: a pitch of 5.09 device pixels drops a pixel every eleventh column and
-the seams read as a plaid over the type (fixed 2026-09-10). Do not go back to thresholding a whole word on one grid:
-that is what made the two S's of OBSESSION different shapes. The red strike is
-cells on the same grid, so it pixelates and scatters with the word.
+`app/page.tsx` renders `WORDS` from `lib/site.ts` as one real h1, with a
+canvas over it (`components/words-canvas.tsx`) that paints the same words out
+of the KL mark's pieces.
+
+**BLOCK LETTERS (2026-12-15, Kai: "fix all these letters, how they're changing
+shape ... make all the letters symmetrical ... Perfectly built. And make sure
+all the small shapes discard on their own").** Every word a canvas draws (the
+three opening words, the section titles, KELLERT) is set in ONE hand built
+alphabet, `lib/block-font.ts`: each letter written as rows of characters on a
+module grid, 5 modules tall, strokes one module, one module between letters,
+and each module is the mark's square or one of its four right triangles
+(`lib/logo-shapes.ts`). It replaced the Archivo bitmasks and their baker
+(`lib/words.ts`, `scripts/make-word-masks.mjs` and the masks in
+`lib/titles.ts` and `lib/wordmark.ts`, all removed), which rasterised a font
+onto about six rows of cells and picked each cell's piece by a hash. Rules:
+
+- **A word in a canvas is `layoutWord(text)` and nothing else.** No masks, no
+  sampling, no coarsening, no hashed choice of piece. A new title is a line in
+  `lib/titles.ts`; a new LETTER is drawn by hand in `lib/block-font.ts`.
+- **Symmetry is exact, module for module, triangles mirrored**: A H I M O T U
+  V Y left to right, B C D E H I K O top to bottom, S and N on a half turn.
+  Check any edited letter against those lists; there is no test runner.
+- **One geometry at every moment.** The zoom of OBSESSION traces the same
+  pieces by the same `tracePiece` as the resting word, only larger, about the
+  centre of one square in the middle S's middle stroke, and ends white
+  because that square outgrows the screen. Never add a solid pass, a swap to
+  rectangles or a second grid: that swap is the shape change Kai saw.
+- **Every piece leaves on its own.** Own hashed direction, distance, spin and
+  delay, filled individually. Never draw a scattering word per letter or per
+  row, and never share a throw between pieces.
+- **The module is a whole number of DEVICE pixels** and every origin is
+  snapped to one, so all pieces and gaps match (the plaid of 2026-09-10 came
+  from a fractional pitch). The opening words fit the measure in `.words h1`
+  (88% of the shell below lg, 42% above); the canvas reads that font size
+  back times 7.18, so the 7.18 in globals.css and `EM_WIDE` must agree. A
+  360px phone gets a 5px module.
+
+The red strike is the mark's bar, one length per module, so it comes apart
+and scatters with the word.
 
 **Since 2026-12-09 (Kai) the h1 never paints when script is on**: the solid
 words then a cut to the dots read as a glitch on a phone, so the cells fade in
@@ -302,7 +323,7 @@ Instrument Sans. Favicons, the apple touch icon and `app/manifest.ts` icons
 are the kit's `favicon/` files in `public/`. **The Open Graph image is now the
 kit's `og-image-dark.png`**, not the three-words card: do not run `npm run og`
 unless Kai wants the words card back. The old icon and the old card are in
-`old-logos/` with rollback steps. The closing dot-matrix KELLERT wordmark
+`old-logos/` with rollback steps. The closing KELLERT wordmark
 section was left in place as page art.
 
 ## Dot titles (added 2026-12-09)
@@ -311,8 +332,8 @@ Kai: every section title in the KELLERT dot style. `components/dot-title.tsx`
 keeps the real heading in the document and lays the wordmark's own renderer
 (`components/wordmark-canvas.tsx`, `title` prop) over it, sized by
 `--dot-cap` and flush left; a pointer or finger scatters it like the
-wordmark. Masks are baked in `lib/titles.ts` (Products, The Library, Story)
-from `.type-display-1`; a new title needs a new bake, never an edit.
+wordmark. The words are in `lib/titles.ts` (Products, The Library, Story) and
+their letters are the block letters; see BLOCK LETTERS.
 
 ## The footer (rebuilt 2026-12-06)
 
@@ -396,8 +417,9 @@ is white unless it opts out the same way.
 - **Titles rest as their words.** They used to be shed by the helix (ARRIVAL
   in `wordmark-canvas.tsx`); with the helix gone, every dot title simply sits
   in place, and a pointer or finger still scatters it.
-- **On a phone** the dot titles coarsen by MAJORITY vote on a finer grid
-  (`MIN_TITLE_CELL`), not OR, which had run the I and B of LIBRARY together.
+- **On a phone** the titles are the same block letters, smaller: nothing is
+  coarsened any more (the old OR coarsening ran the I and B of LIBRARY
+  together).
 - **Rejected the same day, do not bring back:** a faint copy of the struck
   words left standing; the struck words' own cells left floating; a separate
   loose cloud above each title; a thread canvas only inside the zone.
