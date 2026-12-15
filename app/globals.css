@@ -1134,8 +1134,8 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   .products-grid { grid-template-columns: 1fr 1fr; }
 }
 
-/* A tile: the product's own colours, its logo, two lines, a link, and a
-   snapshot rising out of the bottom edge. Every colour here is the
+/* A tile: the product's own colours, its logo, its core feature in words
+   and as a small drawing, and a link. Every colour here is the
    product's, recorded in DESIGN.md, Colour (Kai, 2026-12-09). */
 .product {
   --ink: #f3efe6;
@@ -1145,7 +1145,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: clamp(24px, 3vw, 44px) clamp(24px, 3vw, 44px) 0;
+  padding: clamp(24px, 3vw, 44px);
   border-radius: clamp(20px, 2vw, 28px);
   color: var(--ink);
   overflow: hidden;
@@ -1245,180 +1245,292 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 .product-ekho .product-cta { color: #0e0f0c; }
 .product-cta svg { transition: transform 400ms var(--ease-out); }
 
-/* The snapshot: rises out of the bottom edge, cropped by the tile. */
-.pshot {
+/* "SHOW IT" (Kai, 2026-12-15): each card draws its product's core feature
+   under its line, in place of the old phone and browser snapshots. The
+   start is Reveal's data-inview flag (components/motion.tsx), so there is no
+   new client JS; everything moves on transform and opacity.
+
+   The base rules below are the FINAL picture, so reduced motion (and a
+   browser that never runs the observer) sees the finished drawing. The
+   starting states and the motion live only under no-preference, further
+   down. Colours are the products' own hex, as for the rest of the tile. */
+.product-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.product-live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.product-darce .product-line { font-weight: 700; letter-spacing: -0.025em; }
+
+/* DARCE: a round's breakdown. */
+.pviz {
+  display: block;
+  align-self: stretch;
+  margin-top: clamp(20px, 3vh, 28px);
+  padding: clamp(14px, 1.6vw, 18px);
+  border-radius: 16px;
+  background: rgb(0 0 0 / 0.18);
+  border: 1px solid var(--hair);
+}
+.pviz-lab {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.tl {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 30px;
+  margin-top: 10px;
+}
+.tl i {
+  display: block;
+  flex-basis: 0;
+  height: 100%;
+  background: #f3efe6;
+  opacity: var(--o);
+  transform-origin: bottom;
+}
+/* The playhead: a full-width layer with a 2px line on its left edge, so
+   moving the layer by its own width walks the line across the track. */
+.tl-head {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  transform: translateX(calc(100% - 2px));
+}
+.tl-head::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 10px rgb(255 255 255 / 0.7);
+}
+.tl-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.tl-km-lab { margin-top: 16px; }
+.tl-km {
   position: relative;
   display: block;
-  height: clamp(300px, 30vw, 420px);
-  margin-top: clamp(32px, 5vh, 56px);
-  pointer-events: none;
+  height: 14px;
+  margin-top: 10px;
 }
-.phone {
+.tl-km b {
   position: absolute;
   top: 0;
-  width: clamp(150px, 14vw, 205px);
-  aspect-ratio: 440 / 956;
-  padding: 5px;
-  border-radius: clamp(26px, 2.4vw, 34px);
-  background: #0e0c0a;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08) inset,
-    0 30px 60px -20px rgb(0 0 0 / 0.55),
-    0 12px 24px -12px rgb(0 0 0 / 0.4);
-  transition: transform 600ms var(--ease-out);
-}
-.phone img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: calc(clamp(26px, 2.4vw, 34px) - 5px);
-}
-.phone-front { left: 50%; translate: -18% 0; z-index: 1; }
-.phone-back  { left: 50%; translate: -86% 48px; opacity: 0.96; }
-
-.browser {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: min(100%, 460px);
+  left: calc(var(--m) * 100%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 12px solid #f3efe6;
   translate: -50% 0;
-  border-radius: 14px 14px 0 0;
-  overflow: hidden;
-  background: #0e0f0c;
-  box-shadow:
-    0 0 0 1px rgb(244 238 220 / 0.12),
-    0 30px 60px -20px rgb(0 0 0 / 0.7);
-  transition: transform 600ms var(--ease-out);
 }
-.browser-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  background: #1a1c17;
-  border-bottom: 1px solid rgb(244 238 220 / 0.08);
+.tl-fix {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  align-items: baseline;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
 }
-.browser-dots { display: flex; gap: 6px; }
-.browser-dots i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgb(244 238 220 / 0.18);
-}
-.browser-url {
-  flex: 1;
-  max-width: 220px;
-  margin-inline: auto;
-  translate: -24px 0;
-  padding: 5px 10px;
-  border-radius: 7px;
-  background: rgb(244 238 220 / 0.07);
+.tl-fix-p {
   font-family: var(--font-sans);
-  font-size: 11px;
-  line-height: 1;
-  color: #a9a595;
-  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink);
 }
-.browser-page {
+
+/* Ekho: a voice talking, and the line it says. */
+.pvoice {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: clamp(18px, 2vw, 26px);
-  height: 420px;
-  padding: clamp(18px, 2vw, 24px) clamp(16px, 2vw, 24px) 0;
-}
-.ekho-mark {
-  width: 56px;
-  height: auto;
-}
-.ekho-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 12px;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  padding: 20px;
-  border-radius: 18px;
+  align-self: stretch;
+  padding: 18px 16px;
+  border-radius: 16px;
   background: #7fc29b;
   color: #0e0f0c;
-  text-align: center;
 }
-.ekho-h {
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 44px;
+}
+.wave i {
+  flex: 1;
+  max-width: 5px;
+  height: 100%;
+  border-radius: 3px;
+  background: #1f4d38;
+  transform: scaleY(var(--h));
+}
+.said {
+  display: block;
+  margin-top: 14px;
   font-family: "EB Garamond", Garamond, "Iowan Old Style", Georgia, "Noto Serif", serif;
-  font-size: clamp(1.4rem, 2.3vw, 2rem);
+  font-size: clamp(1.75rem, 2.7vw, 2.375rem);
   line-height: 1.05;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-.ekho-h em { color: #1f4d38; }
-.ekho-s {
-  font-family: var(--font-sans);
-  font-size: 11px;
-  color: #0e0f0c;
+.said em { color: #1f4d38; }
+.product-ekho .product-sub { margin-top: clamp(16px, 2vh, 22px); }
+
+@media (min-width: 48rem) {
+  /* Side by side, the Ekho card's voice panel takes the spare height so
+     both cards end level. */
+  .product-ekho .pvoice { flex: 1 0 auto; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .product-live { animation: p-live 1.8s ease-in-out infinite; }
+
+  /* DARCE plays once: bars rise left to right, the playhead sweeps the
+     round in 3.2s, each key moment drops as the playhead passes it, and the
+     fix arrives at the end. */
+  .tl i {
+    opacity: 0;
+    transform: scaleY(0.2);
+    transition:
+      opacity 400ms var(--ease-out),
+      transform 500ms var(--ease-out);
+    transition-delay: calc(200ms + var(--i) * 70ms);
+  }
+  .pviz[data-inview="true"] .tl i {
+    opacity: var(--o);
+    transform: none;
+  }
+  .tl-head { opacity: 0; transform: none; }
+  .pviz[data-inview="true"] .tl-head { animation: tl-sweep 3.2s linear 0.9s both; }
+  .tl-km b { opacity: 0; }
+  .pviz[data-inview="true"] .tl-km b {
+    animation: tl-drop 400ms var(--ease-out) calc(0.9s + 3.2s * var(--m)) both;
+  }
+  .tl-fix { opacity: 0; }
+  .pviz[data-inview="true"] .tl-fix { animation: tl-rise 500ms var(--ease-out) 4.15s both; }
+
+  /* Ekho loops every 6.2s: the wave talks for the first 60%, the words
+     arrive one by one while it does, then it goes quiet and the line clears
+     just before the next take. */
+  .pvoice[data-inview="true"] .wave { animation: wave-gate 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .wave i {
+    animation: wave-bar var(--d) ease-in-out var(--p) infinite alternate;
+  }
+  .pvoice[data-inview="true"] .said-1 { animation: said-1 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-2 { animation: said-2 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-3 { animation: said-3 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-4 { animation: said-4 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-5 { animation: said-5 6.2s linear infinite; }
+}
+@keyframes p-live {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes tl-sweep {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 1; transform: translateX(calc(100% - 2px)); }
+}
+@keyframes tl-drop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tl-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wave-bar {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}
+@keyframes wave-gate {
+  0%, 60% { transform: scaleY(1); }
+  64%, 96% { transform: scaleY(0.14); }
+  100% { transform: scaleY(1); }
+}
+@keyframes said-1 { 0%, 10% { opacity: 0; } 12%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-2 { 0%, 21% { opacity: 0; } 23%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-3 { 0%, 32% { opacity: 0; } 34%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-4 { 0%, 44% { opacity: 0; } 46%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-5 { 0%, 55% { opacity: 0; } 57%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+
 /* SHORTER ON A PHONE (Kai, 2026-12-15: "shorten the products page and make
-   it more mobile optimised"). Below the two-column width each tile was
-   about a screen tall, mostly snapshot. Here the padding, gaps and type
-   tighten and the snapshot is a low strip cropped by the tile's bottom edge,
-   so both tiles fit in about one phone screen. Nothing is removed. */
+   it more mobile optimised"). Below the two-column width the padding, gaps,
+   type and drawings tighten so both cards stay close to one phone screen.
+   Nothing is removed. */
 @media (max-width: 47.99rem) {
   .products-grid {
     gap: 12px;
     margin-top: 20px;
   }
   .product {
-    padding: 20px 20px 0;
+    padding: 20px;
     border-radius: 20px;
   }
   .product-logo { height: 24px; }
   .product-status { padding: 5px 10px; font-size: 11px; }
   .product-copy { margin-top: 16px; }
-  .product-line { font-size: 1.3rem; }
-  .product-ekho .product-line { font-size: 1.55rem; }
+  .product-line { font-size: 1.45rem; }
   .product-sub { margin-top: 6px; font-size: 0.9rem; }
   .product-cta {
     margin-top: 14px;
     padding: 8px 13px 8px 15px;
     font-size: 13px;
   }
-  .pshot {
-    height: 168px;
-    margin-top: 20px;
+  .pviz {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 14px;
   }
-  .phone {
-    width: 118px;
-    padding: 4px;
-    border-radius: 22px;
+  .tl { height: 24px; margin-top: 8px; }
+  .tl-km-lab { margin-top: 12px; }
+  .tl-km { height: 11px; margin-top: 8px; }
+  .tl-km b {
+    border-left-width: 7px;
+    border-right-width: 7px;
+    border-top-width: 10px;
   }
-  .phone img { border-radius: 18px; }
-  .phone-back { translate: -86% 30px; }
-  .browser { width: min(100%, 340px); }
-  .browser-bar { padding: 8px 10px; }
-  .browser-page { gap: 14px; padding: 14px 14px 0; }
-  .ekho-mark { display: none; }
-  .ekho-card { padding: 14px; gap: 8px; border-radius: 14px; }
-  .ekho-h { font-size: 1.2rem; }
+  .tl-fix { margin-top: 10px; padding-top: 10px; }
+  .tl-fix-p { font-size: 12.5px; }
+  .pvoice { padding: 14px; border-radius: 14px; }
+  .wave { height: 34px; }
+  .said { margin-top: 10px; font-size: 1.6rem; }
+  .product-ekho .product-sub { margin-top: 12px; }
 }
 
 @media (hover: hover) {
-  .product:hover .phone-front,
-  .product:hover .browser { transform: translateY(-14px); }
-  .product:hover .phone-back { transform: translateY(-6px); }
   .product:hover .product-cta svg { transform: translate(2px, -2px); }
 }
-.product:focus-visible .phone-front,
-.product:focus-visible .browser { transform: translateY(-14px); }
-.product:active .phone-front,
-.product:active .browser { transform: translateY(-8px); }
 
 @media (prefers-reduced-motion: reduce) {
   .product,
-  .phone,
-  .browser,
   .product-cta svg { transition: none; }
   .product:active { transform: none; }
 }
