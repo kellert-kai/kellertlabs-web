@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
  *                  The choice is kept on this device, for every document.
  *   LegalDock      a bar along the bottom of a phone screen with Previous
  *                  and Next section buttons and "3 of 12" between them.
+ *   LegalContents  the contents list, which marks the section being read.
  *
  * Both render nothing until the page has woken: without script the document
  * reads at the default 20px with its contents list, which is the whole text.
@@ -101,8 +102,8 @@ function currentIndex(secs: HTMLElement[]): number {
   return at;
 }
 
-export function LegalDock({ count }: { count: number }) {
-  const isAwake = useAwake();
+/** Which section is being read, kept up to date while the page scrolls. */
+function useCurrentSection(): number {
   const [at, setAt] = useState(-1);
 
   useEffect(() => {
@@ -123,6 +124,41 @@ export function LegalDock({ count }: { count: number }) {
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);
+
+  return at;
+}
+
+/* ---------- the contents list ----------
+ * Rail and column (Kai, 2026-12-16). The same list on every screen: a plain
+ * list of big rows on a phone, and on a laptop the sticky rail on the left,
+ * where a black line marks the section being read. Rendered on the server
+ * too, so the links work without script; only the marker needs it. */
+
+export function LegalContents({ items }: { items: { id: string; heading: string }[] }) {
+  const at = useCurrentSection();
+  return (
+    <ol className="mt-4 flex list-none flex-col gap-2">
+      {items.map((s, idx) => (
+        <li key={s.id}>
+          <a
+            href={`#${s.id}`}
+            aria-current={idx === at ? "location" : undefined}
+            className="group flex gap-4 text-chalk-2 transition-colors duration-200 hover:text-chalk"
+          >
+            <span className="type-ledger shrink-0 text-chalk-3">
+              {String(idx + 1).padStart(2, "0")}
+            </span>
+            <span className="underline-offset-[0.22em] group-hover:underline">{s.heading}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function LegalDock({ count }: { count: number }) {
+  const isAwake = useAwake();
+  const at = useCurrentSection();
 
   if (!isAwake || count < 2) return null;
 
