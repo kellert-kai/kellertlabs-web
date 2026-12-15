@@ -10,8 +10,8 @@ import { useEffect, useRef } from "react";
  * with a stronger rim: almost no frost, a band along each edge that bends what
  * is behind it inward, and a faint colour split at the very edge, like real
  * glass. The map is drawn for the bar's exact size and redrawn when it
- * changes size. Red, green and blue are bent by slightly different amounts
- * (1, 0.97, 0.94) and screened back together, which is the colour split.
+ * changes size. Red, green and blue were once bent by slightly different amounts for a
+ * colour split; since 2026-12-16 they bend the same (see draw()).
  *
  * Only Chromium browsers apply an SVG filter inside `backdrop-filter`, so the
  * lens switches on (`data-lens="on"` on the bar, which the CSS keys on) only
@@ -90,11 +90,12 @@ export function LiquidLens() {
       }
       image.current.setAttribute("href", canvas.toDataURL());
       red.current.setAttribute("scale", String(2 * reach));
-      // The colour split is kept to a hair (1, 0.97, 0.94). At 1, 0.9, 0.8 it
-      // was faint over the wallpaper but threw thick red, orange and blue
-      // bands off the solid black KELLERT letters in the footer.
-      green.current.setAttribute("scale", String(2 * reach * 0.97));
-      blue.current.setAttribute("scale", String(2 * reach * 0.94));
+      // No colour split any more (all three channels bend the same). At 1,
+      // 0.9, 0.8, and even at 1, 0.97, 0.94, it was faint over the wallpaper
+      // but threw red, orange and blue bands off the solid black KELLERT
+      // letters in the footer, which read as a glitch (Kai, 2026-12-16).
+      green.current.setAttribute("scale", String(2 * reach));
+      blue.current.setAttribute("scale", String(2 * reach));
       bar.dataset.lens = "on";
     };
 
