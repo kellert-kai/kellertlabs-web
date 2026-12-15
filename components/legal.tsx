@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { LegalDock, LegalTextSize } from "@/components/legal-reader";
+
 import {
   ABN_DISPLAY,
   COMPANY,
@@ -177,7 +179,7 @@ export function LegalArticle({
   return (
     <main
       id="main"
-      className="page-top mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)] pb-[clamp(80px,12vh,160px)]"
+      className="legal-doc page-top mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)] pb-[clamp(80px,12vh,160px)]"
     >
       {/* breadcrumb */}
       <Link
@@ -196,8 +198,12 @@ export function LegalArticle({
         <time dateTime={EFFECTIVE_DATE_ISO}>{EFFECTIVE_DATE}</time>
       </p>
 
+      <div className="legal-size-slot">
+        <LegalTextSize />
+      </div>
+
       {/* intro */}
-      <div className="mt-10 max-w-[68ch] border-t border-line pt-10">
+      <div className="legal-text mt-10 max-w-[68ch] border-t border-line pt-10">
         {intro.map((para, idx) => (
           <p key={idx} className="type-lede mb-4 last:mb-0">
             {renderInline(para, `intro-${idx}`)}
@@ -207,7 +213,7 @@ export function LegalArticle({
 
       {/* plain-English summary */}
       {keyPoints && keyPoints.length > 0 && (
-        <div className="glass-panel mt-10 max-w-[68ch] p-6">
+        <div className="legal-text glass-panel mt-10 max-w-[68ch] p-6">
           <p className="type-label text-chalk-3">In plain English</p>
           <ul className="mt-4 flex list-none flex-col gap-2.5">
             {keyPoints.map((point, idx) => (
@@ -244,7 +250,7 @@ export function LegalArticle({
       <div className="mt-12 lg:grid lg:grid-cols-12 lg:gap-8">
         <nav
           aria-label="Contents"
-          className="glass-panel max-w-[68ch] p-6 lg:sticky lg:top-[90px] lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:max-h-[calc(100svh-120px)] lg:max-w-none lg:self-start lg:overflow-y-auto"
+          className="legal-toc glass-panel max-w-[68ch] p-6 lg:sticky lg:top-[90px] lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:max-h-[calc(100svh-120px)] lg:max-w-none lg:self-start lg:overflow-y-auto"
         >
           <p className="type-label text-chalk-3">Contents</p>
           <ol className="mt-4 flex list-none flex-col gap-2">
@@ -278,9 +284,9 @@ export function LegalArticle({
               <div className="type-ledger text-chalk-3">
                 {String(idx + 1).padStart(2, "0")}
               </div>
-              <h2 className="type-title mt-2 max-w-[22ch] text-chalk">{s.heading}</h2>
+              <h2 className="legal-heading mt-2 max-w-[22ch] text-chalk">{s.heading}</h2>
             </div>
-            <div className="max-w-[68ch] lg:col-span-8">
+            <div className="legal-text max-w-[68ch] lg:col-span-8">
               {s.blocks.map((block, bIdx) => (
                 <Block key={bIdx} block={block} k={`${s.id}-${bIdx}`} />
               ))}
@@ -289,6 +295,11 @@ export function LegalArticle({
         ))}
         </div>
       </div>
+
+      {/* Previous and Next section, on a phone (Big and steady, 2026-12-15).
+          It rides the bottom of the screen while the sections are read and
+          comes to rest here, under the last one. */}
+      <LegalDock count={sections.length} />
 
       {/* contact */}
       <div className="mt-16 max-w-[68ch] border-t border-line pt-10">
