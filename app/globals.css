@@ -1711,9 +1711,15 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 .stack-item:has(> .stack-radio:checked) .stack-book .stack-lift {
   transform: translateX(var(--out-x)) translateZ(calc(var(--w) * 0.34));
 }
+/* Two rings, so focus shows on a light spine and a dark one alike: ink round
+   the spine, white round its title. */
 .stack-item:has(> .stack-radio:focus-visible) .book-spine {
   outline: 2px solid var(--color-chalk);
   outline-offset: 3px;
+}
+.stack-item:has(> .stack-radio:focus-visible) .book-spine-text {
+  outline: 2px solid var(--color-void);
+  outline-offset: 4px;
 }
 
 .book-3d {
@@ -1913,11 +1919,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   grid-column: 1;
   align-self: start;
 }
-.stack-hint {
-  transition: opacity var(--dur-3) var(--ease-out);
-}
 .stack-wrap:has(.stack-radio:checked) .stack-hint {
-  opacity: 0;
   visibility: hidden;
 }
 .hint-touch {
@@ -2005,11 +2007,27 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   outline-offset: 3px;
 }
 
-/* A phone: the pile on top, seen more square on so the spines read, and the
-   count, hint and card under it. */
-@media (max-width: 47.99rem) {
+/* Below a laptop the card goes under the pile: beside it there is no room
+   for a book pulled out of it. */
+@media (max-width: 63.99rem) {
   .stack-wrap {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .stack {
+    --h: clamp(280px, 44vw, 400px);
+    transform: rotateX(-24deg) rotateY(-20deg);
+  }
+  .stack-item {
+    --out-x: calc(var(--h) * -0.12);
+  }
+}
+
+/* A phone: seen more square on so the spines read. The book pulled out
+   comes toward the reader, not sideways, so its head stays on screen; the
+   author leaves the spine (the card names it) so the title can be bigger. */
+@media (max-width: 47.99rem) {
+  .stack-wrap {
     gap: 8px;
     padding: 16px 16px 24px;
   }
@@ -2018,12 +2036,22 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
     perspective: 2000px;
   }
   .stack {
-    --h: min(74vw, 330px);
-    --k: 0.058px;
+    --h: min(64vw, 300px);
+    --k: 0.075px;
+    --tmin: 24px;
     transform: rotateX(-22deg) rotateY(-14deg);
   }
   .stack-item {
-    --out-x: calc(var(--h) * -0.1);
+    --out-x: calc(var(--h) * 0.04);
+  }
+  .stack-item:has(> .stack-radio:checked) .stack-book .stack-lift {
+    transform: translateX(var(--out-x)) translateZ(calc(var(--w) * 0.22));
+  }
+  .stack .book-spine-text {
+    font-size: clamp(9px, min(calc(var(--t) * 0.5), calc(var(--h) * 0.045)), 15px);
+  }
+  .stack .book-spine-text small {
+    display: none;
   }
   .stack-card {
     grid-template-columns: 84px minmax(0, 1fr);
@@ -2049,7 +2077,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
    with transition delays from @starting-style:
 
      0 to 650ms     the book arrives spine first and turns to face the
-                    reader, the way it left the shelf (.spread-turn)
+                    reader, the way it left the pile (.spread-turn)
      450 to 1450ms  the cover swings open on the spine while the spread
                     slides so the open book is centred (.cover, .spread)
     1040 to 2200ms  the book's pages flick over after it, blurred, as many
@@ -2858,7 +2886,7 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
    and square corners. No lens and no running light; those stay the bar's.
    On: the legal info boxes and contents list, the Story rows, the Brand kit's
    mark downloads, and the footer's top edge on the white pages. Not on the
-   product tiles, the shelf or the open book. This is the second call site
+   product tiles, the pile or the open book. This is the second call site
    the .glass note above asks to be recorded: glass is now a system for
    boxed content, still never for body text columns. Unlayered, so it beats
    the border and background utilities at a call site.

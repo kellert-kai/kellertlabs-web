@@ -158,12 +158,14 @@ like ITS OWN cover via `--aspect`, never a shared crop; six closed sides;
 spine lit as a rounded back with head and tail bands), laid flat with
 `rotateZ(-90deg) rotateY(90deg)`: spine to the reader, cover up, title reading
 left to right. `.stack-item` is as tall as the book is thick
-(`--t = max(--tmin, pages * --k + 4px)`, 26px floor on laptop so the thin
-spines read) and carries a small jitter (`--jx`, `--jr`) so the pile looks
+(`--t = max(--tmin, pages * --k + 4px)`: 26px floor and 0.072px a page on a
+laptop, 24px and 0.075px on a phone, where the author leaves the spine so the
+title can be bigger; the card names the author) and carries a small jitter (`--jx`, `--jr`) so the pile looks
 stacked by hand. The pile is one 3D scene: perspective on `.stack-stage`,
 preserve-3d on `.stack` (rotateX -26deg, rotateY -28deg; -22/-14 on a phone)
 and on each item. It sits on a white plate (`.stack-wrap`) so the wallpaper
-never runs behind it. Next to it (under it on a phone): the count "13 books ·
+never runs behind it. Next to it (under it below 64rem, where there is no room beside it for a
+book pulled out): the count "13 books ·
 5,065 pages", a hint, then one card per book.
 
 **Picking a book works with no JS.** Each book is a visually hidden radio
@@ -293,11 +295,9 @@ SHELF POLISH (2026-12-14; the shelf itself was replaced by the pile on
 need to improve the look of it"). Spines are lit as a rounded back (dark into
 each board, an off-centre highlight, a fall from head to tail) and carry a
 pair of fine head and tail bands in `--spine-ink`, all light ON the drawing of
-the book, nothing cast onto the shelf, which stays flat. The minimum
-thickness went from 16px to 20px and the spine title's floor from 7px to 8px,
-so the thin books read. The hint under the shelf speaks to the device:
-"Point at a spine… Click to open it." under a mouse, "Tap a book to open it.
-Swipe the shelf for more." under `(hover: none)`.
+the book, nothing cast onto anything. The pile's own floors and hints are in
+the Library section above; the hint now reads "Click a book to pull it out of
+the pile." under a mouse and "Tap a book…" under `(hover: none)`.
 
 SHAPE FIELD WALLPAPER (2026-12-14, Kai picked "Shape field", then the denser "Tight field" draft): a fixed canvas behind the home page, mounted after <main> so it paints over the hero's white fill (components/shape-field.tsx, lazy via shape-field-mount.tsx, so it adds almost nothing to initial JS). One shape per cell from the mark's parts (1:5 bar, its three right triangles, the half-ink square), about 24 cells across a phone, 13 to 22px. Ink follows --bg. Each new section (hero, Products, Library, wordmark) crossing mid-screen sends a wave in the scroll direction that turns every shape a quarter turn, and they stay turned; still under reduced motion. z-index 0, under the white zone (z 1); .site-footer is positioned so the footer stays clear. Recorded exception to the no-texture rule in DESIGN.md; the mark files themselves are untouched.
 
@@ -402,7 +402,7 @@ is white unless it opts out the same way.
 
 - **Home is PLAIN after the hero: no flock, no helix, no spiral, no glass
   tube** (2026-12-14, Kai: "Plain, no helix"). Behind Products, the Library
-  and KELLERT is just the white page. The bookshelf runs full width.
+  and KELLERT is just the white page. The Library pile sits on its own white plate.
 - **Layering:** `.thread-zone` (everything after the three words,
   app/page.tsx) is z-index 1 with NO background: behind it is the hero's own
   white fill, then the white page.

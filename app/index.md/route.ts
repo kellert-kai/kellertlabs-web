@@ -50,7 +50,7 @@ function body(): string {
     "",
     "## The Library",
     "",
-    `The books Kai recommends, as they stand on [the home page shelf](${SITE_URL}/#library).`,
+    `The books Kai recommends, as they lie in [the pile on the home page](${SITE_URL}/#library).`,
     "",
     ...books,
     "",

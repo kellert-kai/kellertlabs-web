@@ -213,7 +213,6 @@ export function Library() {
                       "--spine-ink": book.spineInk,
                       "--jx": `${jx}px`,
                       "--jr": `${jr}deg`,
-                      "--i": i,
                     } as React.CSSProperties
                   }
                 >
@@ -235,7 +234,7 @@ export function Library() {
           </div>
         </div>
 
-        <div className="stack-side" aria-live="polite">
+        <div className="stack-side">
           <p className="stack-count">
             <span className="stack-count-n">{LIBRARY.length}</span>
             <span className="type-ledger">

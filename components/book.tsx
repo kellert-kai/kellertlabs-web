@@ -4,7 +4,7 @@ import { coverSize, type Book } from "@/lib/library";
  * One CSS 3D book: the cover image is the front face, with a spine carrying
  * the title, a page block, a back board and a top and bottom built in
  * globals.css (.book-3d).
- * Its thickness comes from --t, which the shelf sets from `pages`. No script.
+ * Its thickness comes from --t, which the pile sets from `pages`. No script.
  */
 export function Book3D({ book }: { book: Book }) {
   const { width, height } = coverSize(book.slug);

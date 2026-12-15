@@ -14,6 +14,8 @@ const cardOf = (slug: string) =>
 
 /** The card's cover, where it is drawn, if any of it is on screen. */
 function coverBox(card: HTMLElement): Box | null {
+  // Another book was picked meanwhile: this card is hidden, so no landing.
+  if (getComputedStyle(card).visibility === "hidden") return null;
   const c = card.querySelector(".card-cover")!.getBoundingClientRect();
   if (!c.width || c.bottom < 0 || c.top > innerHeight) return null;
   return { x: c.left, y: c.top, w: c.width, h: c.height };
@@ -91,7 +93,14 @@ export function BookFlight() {
       // Reopened before the flight back: the book is still up, so it just
       // reopens where it is.
       const mid = callOff(pop);
-      (pop.showPopover as (o?: { source?: Element }) => void)({ source });
+      try {
+        (pop.showPopover as (o?: { source?: Element }) => void)({ source });
+      } catch {
+        // data-open holds the page lock, so a failed open must not keep it.
+        delete card.dataset.open;
+        pop.classList.remove("is-flying");
+        return;
+      }
       if (!still.matches && !mid && b) fly(pop, b, aspectOf(card), false);
     };
 
