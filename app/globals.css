@@ -1362,6 +1362,50 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   color: #0e0f0c;
 }
 
+/* SHORTER ON A PHONE (Kai, 2026-12-15: "shorten the products page and make
+   it more mobile optimised"). Below the two-column width each tile was
+   about a screen tall, mostly snapshot. Here the padding, gaps and type
+   tighten and the snapshot is a low strip cropped by the tile's bottom edge,
+   so both tiles fit in about one phone screen. Nothing is removed. */
+@media (max-width: 47.99rem) {
+  .products-grid {
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .product {
+    padding: 20px 20px 0;
+    border-radius: 20px;
+  }
+  .product-logo { height: 24px; }
+  .product-status { padding: 5px 10px; font-size: 11px; }
+  .product-copy { margin-top: 16px; }
+  .product-line { font-size: 1.3rem; }
+  .product-ekho .product-line { font-size: 1.55rem; }
+  .product-sub { margin-top: 6px; font-size: 0.9rem; }
+  .product-cta {
+    margin-top: 14px;
+    padding: 8px 13px 8px 15px;
+    font-size: 13px;
+  }
+  .pshot {
+    height: 168px;
+    margin-top: 20px;
+  }
+  .phone {
+    width: 118px;
+    padding: 4px;
+    border-radius: 22px;
+  }
+  .phone img { border-radius: 18px; }
+  .phone-back { translate: -86% 30px; }
+  .browser { width: min(100%, 340px); }
+  .browser-bar { padding: 8px 10px; }
+  .browser-page { gap: 14px; padding: 14px 14px 0; }
+  .ekho-mark { width: 44px; }
+  .ekho-card { padding: 14px; gap: 8px; border-radius: 14px; }
+  .ekho-h { font-size: 1.2rem; }
+}
+
 @media (hover: hover) {
   .product:hover .phone-front,
   .product:hover .browser { transform: translateY(-14px); }
