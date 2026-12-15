@@ -38,8 +38,13 @@ import { SITE_NAME } from "@/lib/site";
  * the content on the compositor, so the address bar cannot move it. It has
  * zero height so it takes no room in the flow and the bar still floats over
  * the page exactly where the fixed one sat. It must stay a direct child of
- * <body>, with no overflow or transform on body, or it stops sticking. No
- * script touches it and nothing here may be sized in vh (use svh or dvh).
+ * <body>, with no overflow or transform on body, or it stops sticking.
+ * No script touches it and nothing here may be sized in vh (use svh or dvh).
+ *
+ * On the home page in Chrome on Android, globals.css (THE BAR HOLDS STILL)
+ * swaps the sticky header for a fixed, bottom-anchored one a small viewport
+ * tall, so the bar stays on the same screen pixel when the address bar hides
+ * (Kai, Android, 2026-12-15).
  *
  * Since 2026-12-13 (Kai: "same as Darce") the brand kit's logo build plays on
  * the mark once when a page arrives and once on a tap. The pieces are the official mark's own
@@ -52,7 +57,7 @@ import { SITE_NAME } from "@/lib/site";
  */
 export function SiteNav() {
   return (
-    <header className="pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
+    <header className="site-nav pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
       {/* The 12px (20px from sm) the bar floats below the top edge is this
           spacer, inside the zero-height sticky header, so the header itself
           sticks at exactly top: 0. */}

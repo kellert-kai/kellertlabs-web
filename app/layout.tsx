@@ -53,9 +53,22 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-AU" className={fontVariables}>
+    <html lang="en-AU" className={fontVariables} suppressHydrationWarning>
       <head>
         <JsonLd />
+        {/* ANDROID HOLDS STILL FROM THE BOTTOM (Kai, 2026-12-15). Android
+            Chrome hides its address bar at the TOP of the screen, so in
+            Chrome on Android the hero words, the wallpaper and the hero's top bar are
+            pinned to the screen's bottom edge, which never moves
+            (globals.css). iPhone Safari folds its bar at the BOTTOM, so
+            there the old top pinning is the one that holds still. Set here,
+            before the first paint, so nothing jumps when the page wakes.
+            suppressHydrationWarning on <html> is for this attribute. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var u=navigator.userAgent;if(/Android/.test(u)&&/Chrome\\//.test(u)&&!/Firefox/.test(u)&&matchMedia("(scripting: enabled)").matches)document.documentElement.dataset.anchor="bottom"})()`,
+          }}
+        />
         {/* Without JS the IntersectionObserver never fires, so every reveal
             would stay at opacity 0 and the page would render blank. */}
         <noscript>

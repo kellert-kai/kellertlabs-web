@@ -937,18 +937,51 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
    scroll (components/scroll-fade.tsx reads its 100svh). On a desktop all
    three viewport heights are equal and nothing moves. Once the stage has
    unpinned (`data-hero="past"`, written by scroll-fade) the layer is hidden,
-   because it no longer scrolls away by itself. */
-@media (prefers-reduced-motion: no-preference) {
+   because it no longer scrolls away by itself. The bottom edge is the
+   still one in Chrome on Android (`data-anchor="bottom"`, set in
+   app/layout.tsx). Everywhere else the layer is pinned to the TOP: iPhone
+   Safari folds its bar at the bottom, so there the top is what holds still,
+   and the large viewport's height still covers the strip the folded bar
+   leaves. Only with script, which is what hides it at the end. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .fade-stage > .words {
     position: fixed;
     inset-inline: 0;
-    bottom: 0;
+    top: 0;
     width: auto;
     height: 100vh;
     height: 100lvh;
   }
+  html[data-anchor="bottom"] .fade-stage > .words {
+    top: auto;
+    bottom: 0;
+  }
   html[data-hero="past"] .fade-stage > .words {
     visibility: hidden;
+  }
+}
+
+/* THE BAR HOLDS STILL (Kai, Android, 2026-12-15: "the page is still
+   scrolling down"). The top bar is a sticky header pinned to the top of the
+   viewport (components/site-nav.tsx), and that top edge slides up the screen
+   as Chrome's address bar hides, so in the hero the bar moved while the words
+   did not. On the home page on Android (`data-anchor="bottom"`, set in
+   app/layout.tsx) the header is fixed to the screen's bottom edge, which
+   never moves, and is a SMALL viewport tall: with the address bar showing its
+   top is the top of what is visible, exactly where the sticky bar sat; with
+   it hidden it keeps that same screen pixel, one address bar below the top.
+   It stays that way for the whole page, not only the hero: a hand-off at the
+   hero's end would have to know how far the address bar had moved, which no
+   script can read, so it either jumped or slid. iPhone, desktop and the other
+   pages keep the sticky bar. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anchor="bottom"]:has(.fade-track) .site-nav {
+    position: fixed;
+    inset-inline: 0;
+    top: auto;
+    bottom: 0;
+    height: 100vh;
+    height: 100svh;
   }
 }
 
@@ -2990,6 +3023,20 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   height: 100vh;
   height: 100lvh;
   pointer-events: none;
+}
+/* In Chrome on Android, BOTTOM, not top (Kai, 2026-12-15: "the page is still
+   scrolling down"). There a box pinned to the top rides up the screen with
+   the address bar as it hides, while the hero words, pinned to the bottom,
+   stay put: the pattern slid past the words and read as the page scrolling.
+   The screen's bottom edge never moves there, so pinned to it the pattern
+   holds still. With the bar showing, its top strip sits under the bar. Only
+   on Android (`data-anchor="bottom"`, set in app/layout.tsx): iPhone Safari
+   folds its bar at the bottom, so there the top is the edge that stays. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anchor="bottom"] .shape-field {
+    top: auto;
+    bottom: 0;
+  }
 }
 .site-footer {
   position: relative;

@@ -71,7 +71,8 @@ export function ShapeField() {
       clamp01(Number.parseFloat(getComputedStyle(root).getPropertyValue("--bg")) || 0);
 
     // Sized from the canvas's own box, which CSS fixes at the LARGE viewport
-    // (100lvh). On a phone the address bar hides as you scroll down; that
+    // (100lvh), pinned to the screen's top, or its bottom in Chrome on
+    // Android (globals.css, THE SHAPE FIELD). On a phone the address bar hides as you scroll down; that
     // changes innerHeight and fires resize, and re-sizing the bitmap then
     // stretched and re-drew the pattern, a visible jump (Kai, Android Chrome,
     // 2026-12-15). The box does not change when the bar moves, so a resize
