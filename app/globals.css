@@ -2943,12 +2943,19 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
    paint UNDER a positioned canvas, and Kai asked for no pattern in the footer.
    ========================================================================== */
 .shape-field {
+  /* Pinned to the top at the LARGE viewport's height, not inset: 0, so its
+     box stays the same size when a phone's address bar hides or shows. With
+     inset: 0 the box grew as the bar slid away and the pattern stretched with
+     it, the slight jump Kai saw on Android (2026-12-15). With the bar showing
+     the bottom strip simply sits off screen. */
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   z-index: 0;
   display: block;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
 }
 .site-footer {

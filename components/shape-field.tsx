@@ -70,13 +70,25 @@ export function ShapeField() {
     const readBg = () =>
       clamp01(Number.parseFloat(getComputedStyle(root).getPropertyValue("--bg")) || 0);
 
+    // Sized from the canvas's own box, which CSS fixes at the LARGE viewport
+    // (100lvh). On a phone the address bar hides as you scroll down; that
+    // changes innerHeight and fires resize, and re-sizing the bitmap then
+    // stretched and re-drew the pattern, a visible jump (Kai, Android Chrome,
+    // 2026-12-15). The box does not change when the bar moves, so a resize
+    // that leaves it the same size now does nothing. Returns true if it changed.
     const size = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+      const nw = canvas.clientWidth || window.innerWidth;
+      const nh = canvas.clientHeight || window.innerHeight;
+      const bw = Math.round(nw * dpr);
+      const bh = Math.round(nh * dpr);
+      if (nw === w && nh === h && canvas.width === bw && canvas.height === bh) return false;
+      w = nw;
+      h = nh;
+      canvas.width = bw;
+      canvas.height = bh;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return true;
     };
 
     const paint = (now: number) => {
@@ -165,8 +177,7 @@ export function ShapeField() {
       if (Math.abs(readBg() - lastBg) > 0.002) kick();
     };
     const onResize = () => {
-      size();
-      kick();
+      if (size()) kick();
     };
 
     turns = 1;
