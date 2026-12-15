@@ -1401,7 +1401,7 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   .browser { width: min(100%, 340px); }
   .browser-bar { padding: 8px 10px; }
   .browser-page { gap: 14px; padding: 14px 14px 0; }
-  .ekho-mark { width: 44px; }
+  .ekho-mark { display: none; }
   .ekho-card { padding: 14px; gap: 8px; border-radius: 14px; }
   .ekho-h { font-size: 1.2rem; }
 }
