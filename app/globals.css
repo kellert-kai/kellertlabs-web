@@ -923,6 +923,34 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   align-items: center;
   height: 100svh;
 }
+/* THE WORDS HOLD STILL (Kai's Android, 2026-12-15: "the page scrolls down
+   with obsession"). The sticky stage is pinned to the TOP of the viewport,
+   and when Chrome hides its address bar mid-scroll that top edge slides up
+   the screen by the bar's height, carrying the words with it. The bottom
+   edge of the screen never moves, and Chrome keeps a fixed element anchored
+   with bottom: 0 glued to it through the bar's animation. So the words layer
+   is fixed to the bottom and a large viewport tall: its middle is the same
+   screen pixel with the bar up or down, and its height never changes, so the
+   canvas never redraws for the bar. With the bar showing, the words sit half
+   the bar's height above the middle of what is visible; with it hidden,
+   exactly in the middle. The stage stays as the sticky box that times the
+   scroll (components/scroll-fade.tsx reads its 100svh). On a desktop all
+   three viewport heights are equal and nothing moves. Once the stage has
+   unpinned (`data-hero="past"`, written by scroll-fade) the layer is hidden,
+   because it no longer scrolls away by itself. */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-stage > .words {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    width: auto;
+    height: 100vh;
+    height: 100lvh;
+  }
+  html[data-hero="past"] .fade-stage > .words {
+    visibility: hidden;
+  }
+}
 
 
 @media (prefers-reduced-motion: reduce) {

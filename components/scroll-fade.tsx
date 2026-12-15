@@ -29,6 +29,7 @@ export function ScrollFade() {
     const write = () => {
       raf = 0;
       if (still.matches) {
+        delete root.dataset.hero;
         root.style.removeProperty("--p");
         root.style.removeProperty("--bg");
         return;
@@ -42,6 +43,10 @@ export function ScrollFade() {
       const p = span > 0 ? Math.min(1, Math.max(0, (window.scrollY - track.offsetTop) / span)) : 0;
       root.style.setProperty("--p", p.toFixed(4));
       root.style.setProperty("--bg", slice(p, TIMELINE.white).toFixed(4));
+      // The words layer is fixed to the screen (globals.css, THE WORDS HOLD
+      // STILL), so it is hidden once the stage would have scrolled away.
+      if (p >= 1) root.dataset.hero = "past";
+      else delete root.dataset.hero;
       // The words canvas listens for this rather than polling --p.
       window.dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: p }));
     };
@@ -60,6 +65,7 @@ export function ScrollFade() {
       still.removeEventListener("change", schedule);
       root.style.removeProperty("--p");
       root.style.removeProperty("--bg");
+      delete root.dataset.hero;
     };
   }, []);
   return null;
