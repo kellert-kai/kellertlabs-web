@@ -72,7 +72,7 @@ function OpenBook({ book }: { book: Book }) {
           <div className="read-float">
             <div className="read-bob">
               <div className="read-spin">
-                <Book3D book={book} />
+                <Book3D book={book} decoding="sync" />
               </div>
             </div>
           </div>
@@ -82,7 +82,12 @@ function OpenBook({ book }: { book: Book }) {
           </p>
         </div>
 
-        <div className="read-text" tabIndex={0}>
+        <div
+          className="read-text"
+          tabIndex={0}
+          role="region"
+          aria-labelledby={`${id}-title`}
+        >
           <p className="page-index">
             {bookYear(book)} · {book.pages} pages
           </p>

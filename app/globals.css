@@ -2110,6 +2110,8 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   margin: 0;
   padding: 0;
   border: 0;
+  /* Above the page if a browser cannot keep it in the top layer. */
+  z-index: 100;
   background: rgb(8 9 10 / 0);
   color: var(--ink);
   overflow: hidden;
@@ -2267,7 +2269,7 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   /* The book's size: its height fits the panel with room to turn, and the
      longest diagonal it can show stays inside. Its thickness follows its
      page count as on the pile, scaled to this size. */
-  --h: min(58cqh, calc(56cqw / var(--aspect, 0.66)), 440px);
+  --h: min(58cqh, calc(50cqw / var(--aspect, 0.66)), 440px);
   --w: calc(var(--h) * var(--aspect, 0.66));
   --t: max(calc(var(--h) * 0.06), calc(var(--pages) * var(--h) * 0.00017 + 4px));
 }
@@ -2280,6 +2282,15 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
 .read .book-spine {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+}
+/* Not an image to drag or long-press: the drag spins the book. */
+.read .library-cover {
+  pointer-events: none;
+  -webkit-touch-callout: none;
+}
+/* The pile's 9px floor would clip a long title on this smaller book. */
+.read .book-spine-text {
+  font-size: min(calc(var(--t) * 0.46), calc(var(--h) * 0.037), 16px);
 }
 /* The back board, turned to face out the back. */
 .read .book-3d::after {
@@ -2337,8 +2348,20 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   .read-hint {
     bottom: 10px;
   }
+  .read .book-spine-text small {
+    display: none;
+  }
   .read-text {
     padding: 22px 20px 32px;
+  }
+}
+
+/* A phone on its side: the close button sits over the scrim's corner and
+   the card takes the height. */
+@media (max-height: 30rem) and (min-width: 48rem) {
+  .read {
+    width: calc(100vw - 144px);
+    height: calc(100svh - 24px);
   }
 }
 

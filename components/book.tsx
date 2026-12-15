@@ -4,9 +4,17 @@ import { coverSize, type Book } from "@/lib/library";
  * One CSS 3D book: the cover image is the front face, with a spine carrying
  * the title, a page block, a back board and a top and bottom built in
  * globals.css (.book-3d).
- * Its thickness comes from --t, which the pile sets from `pages`. No script.
+ * Its thickness comes from --t, which the pile and the reading card set from
+ * `pages`. No script. The reading card decodes its cover in sync so it is
+ * never blank as it lands.
  */
-export function Book3D({ book }: { book: Book }) {
+export function Book3D({
+  book,
+  decoding = "async",
+}: {
+  book: Book;
+  decoding?: "async" | "sync";
+}) {
   const { width, height } = coverSize(book.slug);
   return (
     <div className="book-3d">
@@ -19,7 +27,7 @@ export function Book3D({ book }: { book: Book }) {
         width={width}
         height={height}
         loading="lazy"
-        decoding="async"
+        decoding={decoding}
         className="library-cover"
       />
       <span className="book-hinge" aria-hidden="true" />

@@ -27,7 +27,7 @@ struck words are gone long before the palette turns.
 
 **Rewritten 2026-09-19, again at Kai's call: the Library's books are in their
 real colour.** The site's OWN colour is still one red strike; the covers,
-their spines and boards, and the cream paper of an opened book are the
+their spines and boards and their page edges are the
 colours of real objects being shown, not the site's palette, the way a
 photograph of a book would be. That is the whole exception. A coloured
 button, heading, rule or accent is still banned, and if the site ever spends
@@ -86,18 +86,13 @@ the DARCE button, which opens darce.app in a new tab, in the slot where
 darce.app puts its CTA. Glass and shadow are permitted on floating chrome only,
 achromatic, one blur value, with the 10% white hairline, never on body content.
 
-**One exception, added 2026-09-20 at Kai's call: the opened Library book carries
-shadow**, because it is a depicted object rather than a piece of this site. A
-real book under a lamp has a gutter that darkens into the fold, paper set down
-inside boards that stand over it, and a grain, and the open book was reading
-flat without them. So it gets a bowed gutter gradient at each page's fold,
-inner shadow at the
-paper's edges, a lit board edge in the book's own `--spine`, and a faint noise
-tile, all achromatic and all on the drawing of the book. This does not reopen
-shadow anywhere else: a shadow, a glow or a raised card on the site's OWN
-chrome or body content is still banned, and the shelf, the words, the rules and
-the footer stay flat. Anything that wants shadow and is not a depicted object
-needs this section rewritten, not stretched.
+**The opened Library book no longer carries shadow** (2026-12-16). From
+2026-09-20 it was this section's one exception, a gutter, inner paper
+shadow and grain on a depicted open book. The book now opens on a plain
+white reading card with the closed 3D book floating in a dark panel, lit
+only by the spine and board gradients the pile already uses, so the
+exception is closed: a shadow, a glow or a raised card on the site's own
+chrome or body content is banned everywhere, the Library included.
 
 The footer (`components/site-chrome.tsx`) is a colophon: the mark and the
 three words as a sentence on the left, then Studio (darce.app, Instagram and
@@ -274,22 +269,21 @@ on its own: no drift, no tilt. Everything is caused:
 - **Pick.** Picking a book slides it out of the pile, left and toward the
   reader, and shows its card (650ms, transform only). Hover or focus lifts a
   book a little.
-- **Flight.** "Open the book" (or a second click on the book already out)
-  flies the book from its card cover to the middle of the screen (a FLIP,
-  550ms), and on close flies it back and lands it on the card
-  (`components/book-flight.tsx`). The page stays locked until it lands.
-- **The flick.** As the book opens, its pages flick over, as many as its
-  page count suggests (8 to 24), drawn as gradients, never text. Both pages
-  of text come clear together, and only once the last flicked page has
-  finished fading off the left one: a frame with one page readable and the
-  other still covered is the one thing the reveal must never show.
-- **The wheel.** Over an open book a wheel scrolls the page it is over, and
-  when that page is already at that end it scrolls the other page of the same
-  book (`components/open-book-scroll.tsx`). That is not scroll-jacking: the
-  page behind is locked while a book is open, so the wheel has nowhere else
-  to go.
+- **Glide.** "Open the book" (or a second click on the book already out)
+  glides the book from its card cover into the dark panel of a reading card
+  that grows from that cover (700ms), and on close flies it back, turning
+  upright on the way, and lands it on the card (600ms,
+  `components/book-flight.tsx`). The page stays locked until it lands.
+- **Float.** While open the book drifts and turns slowly, as if weightless,
+  with a gentle bob. A drag or swipe spins it any way, and let go it keeps
+  its spin and eases back into the drift. The arrow keys turn it too. This
+  is the one thing in the Library that moves on its own, and only while a
+  book is open.
+- **The text** on the card is the real summary and key ideas, scrolling
+  inside the card. No page turns, no flicked pages, no stand-in text.
 
-Reduced motion: no slide, no flight.
+Reduced motion: no slide, no glide, no drift; the book turns only while
+dragged or keyed.
 
 ## Banned
 

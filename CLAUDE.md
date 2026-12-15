@@ -178,102 +178,55 @@ the first key idea and "Open the book". Arrow keys move between books like
 any radio group. No drift, no tilt, no layout animation any more:
 `shelf-drift.tsx` is gone.
 
-**A click OPENS THE BOOK IN PLACE**, as progressive enhancement. The
-fallback is pure CSS: each card's "Open the book" is a `<button popoverTarget>` and its open
-state a native `popover="auto"` (Esc, the scrim and the close button close
-it), staged by `@starting-style` and transition delays: the book arrives
-spine first and turns to face the reader (`.spread-turn`), the cover swings
-open while the spread recentres (`.cover`, `.spread`), then the book's
-pages flick over, blurred (`.leaf`, pure gradients, never real text; `6 +
-pages / 48` of them clamped 8 to 24, so 8 for The Art of War and 23 for The
-Snowball, starting close together and slowing as they settle), and the real
-text of both pages fades in together once the last leaf has finished fading
-off the left one (2026-09-19, Kai: only the
-resting pages carry clear text). Each page's text is revealed by
-fading a blank `.page-veil` twin over it, never by animating inside the
-scroller, which would leave it composited and a shade lighter. Closing plays cover
-and turn backwards; `display` and `overlay` transition as `allow-discrete` so
-the popover stays up until it finishes (`place-items` lives on the base
-`.book-open`, not `:popover-open`, or the book jumps to the corner while it
-is held up closing).
+**"Open the book" opens a READING CARD where the book floats in 3D and can
+be spun** (2026-12-16, Kai picked "Glide to card, but make the book 3d and
+the user can spin it around, like it's in space"). The spread, the cover
+swing, the flicked `.leaf` pages, the veils, the grain and
+`open-book-scroll.tsx` are all gone. The fallback is pure CSS: "Open the
+book" is a `<button popoverTarget>` and the open state a native
+`popover="auto"` (Esc, the scrim and the close button close it) holding one
+card, `.read`, that always fits the screen: 680px tall at most and 80px
+clear of the screen top and bottom on a laptop, the full height bar 72px at
+the top and 12px at the bottom on a phone, and a landscape phone gets the
+height. On a laptop it is two columns, the dark panel `.read-stage` on the
+left and `.read-text` on the right; below 48rem the panel is the top 40% and
+the text runs under it. The panel holds `.read-space` (its dark colour, a
+layer of its own) and `.read-float > .read-bob > .read-spin > Book3D`, the
+same CSS 3D book as the pile stood upright (`.read .book-3d{transform:none}`),
+every face backface-hidden and the back board turned `rotateY(180deg)` to
+face out, sized from the panel with container units (`--h` fits 58cqh and
+50cqw so its longest diagonal stays inside), thickness from its page count.
+`.read-text` is the year and pages, title, author, the summary and the key
+ideas, the real text, scrolling inside the card (`role="region"`, focusable).
+`display` and `overlay` transition as `allow-discrete` (800ms) so the card
+stays up while the book flies home.
 
-**With script, the book FLIES OUT OF ITS CARD AND BACK**
-(`components/book-flight.tsx`). It takes the click on "Open the book" (so
-Enter and Space work too), and a second click on the book already pulled out
-of the pile opens it as well. It marks the card `data-open` (the card's cover
-hides, so nothing behind the scrim moves), adds `is-flying` to the popover
-(no spine turn) and animates `.spread-fly`, a wrapper round `.spread`, from
-exactly over the card's cover to rest at ONE UNIFORM SCALE, 550ms. On close
-(`beforetoggle`, so any way of closing) the cover shuts and the spread
-recentres (700ms), then it re-measures the card cover and flies back; on
-landing the copy hides and `data-open` goes in the same frame. If the card
-cover is off screen it just closes. Below 48rem the closed book is wider than
-the cover, so the cover sits whole on a board in its spine colour
-(`object-fit: contain`) and the flight clips to the cover at the card end.
-Reduced motion: no flight. Every moving plane carries its own translateZ so
-none share a depth. Below 48rem it opens top to bottom (rotateX). `data-lenis-prevent` and
+**With script (`components/book-flight.tsx`) the book GLIDES and FLOATS.**
+It takes the click on "Open the book" (so Enter and Space work too) and a
+second click on the book already out of the pile. It marks the card
+`data-open` (the card's cover hides) and, when it will fly, adds `is-flying`
+(CSS transitions off, the script moves each part). The glide (700ms out,
+600ms back): `.read-float` flies from exactly over the card's cover
+(`scale3d(k,k,.2)`, flattened so no spine shows beside the cover), `.read-bg`
+grows from the cover's rect into the white card, then the panel, text and
+hint fade in. On close (`beforetoggle`, any way of closing) it clears the
+book's pose, MEASURES THE BOOK AT REST, and only then animates the pose back
+to upright while the glide plays in reverse (measuring the spun book landed
+it at the wrong size). If the card's cover is off screen, or with reduced
+motion, it just opens or closes. The float: a frame loop, for the one open
+book only, turns it by a quaternion (`rotate3d`, always the short way
+round): a slow drift about the vertical (DRIFT) with a gentle bob and sway
+on `.read-bob`. A drag or swipe on the panel (`touch-action: none`, pointer
+capture, the cover image `pointer-events: none` so it is never dragged or
+long-pressed) spins it about the screen axis across the drag; let go and it
+keeps that spin (capped at MAX) and eases back into the drift over SETTLE; a
+pause before letting go is a stop. The arrow keys turn it 15 degrees. The
+hint ("Drag to spin" / "Swipe to spin") goes after the first turn. Reduced
+motion: no glide, no drift, no bob, no momentum; it turns only while
+dragged or keyed. `data-lenis-prevent` and
 `html:has(.book-open:popover-open, .stack-card[data-open]){overflow:hidden}`
-hold the page still until the book has landed (Lenis scrolls by script and
-ignores that, so `open-book-scroll.tsx` also keeps the wheel from it
-during the flight back), and
-`components/open-book-scroll.tsx` makes a wheel anywhere over the spread
-scroll a page of the book, never the page behind; ctrl+wheel passes through
-for zoom.
-
-**TWO PAGES, AND DEPTH FROM LIGHT (2026-09-20, Kai's three calls).**
-The LEFT page carries the title, the author, the `year · pages` line and the
-WHOLE summary; the RIGHT page carries KEY IDEAS and the ideas, and nothing
-else. The left page is the inside of the front board: `.cover-back` is the
-board in `--spine`, and `.page-left` is the paper on it. **Both pages are
-FLUSH in their own half and exactly the same size** (`.page-left` is
-`inset: 0` on `.cover-back`, which is the left half): the left page was set
-in by a `--pad` board square the right page had no answer to until
-2026-09-20, when Kai said the pages were different sizes. The board now reads
-only as `.spread-board` round the whole spread, the fold stays tight, and
-every `.leaf`, which is a full half, matches both pages with no strip of
-board appearing at the reveal. The left page still renders 0.17% larger,
-since its plane is the cover's `translateZ(4px)` under a 2400px perspective;
-that is under a pixel per edge and it is the front board standing proud,
-not a size difference. The endpaper that stood there for a few hours on 2026-09-20 is gone,
-and so is the older `page-ink` fade. The dialog's name comes from
-`.page-title`, which is on the left page, so `.cover-back` must NOT be
-`aria-hidden`. **The cover comes FIRST in the DOM inside `.spread-turn`**,
-before `.page-right`, so the tab runs close button, left page, right page;
-nothing in the rendering depends on that order, since every plane carries its
-own translateZ. Both pages are `tabIndex={0}` scrollers with the focus ring
-drawn inside the paper, each scrolls on its own, and neither is meant to fit
-without scrolling on a phone. `open-book-scroll.tsx` scrolls the page the
-pointer is over and, when that page is already at that end, the OTHER page of
-the same book.
-
-**The reveal waits for the leaves.** The last leaf fades over 300ms while it
-finishes its turn, so it is still lying over the LEFT page after the others
-have gone. `--reveal-at` (on `.spread`) therefore starts both veils 240ms
-after `--flick-end`, once it has gone. Lifting them with it cleared the right
-page faster than the left, which is exactly the frame this reveal must never
-show; verified by CDP frame, 2026-09-20.
-
-The depth is LIGHT, not decoration, and it is the one recorded shadow
-exception on this site (`DESIGN.md`, Chrome). Four things, all CSS: a
-**bowed gutter** at each page's fold, a tight fold line plus a radial gradient
-that reaches furthest into the paper at mid height and narrows toward the
-corners, never a flat band; the **paper set down inside its board**, an inner
-shadow on all four edges of every `.page` and `.page-veil` with
-`.spread-board` showing round the spread in `--spine`, proud at the fore
-edges and lit at the head; a **grain**, one 140px `feTurbulence` tile as a
-`--grain` data URI, no file and no request; it is only ever a static
-background, never itself animated, and the surfaces carrying it only move by
-transform or fade by opacity (the veil does both), so it rasterises once and
-costs no frame. And a **strong type scale**, the same on both pages.
-**A veil must stay its page's exact twin**: geometry, background and inner
-shadow all come from rules shared with the page (`.page-right, .veil-right`,
-`.page-left, .veil-left`), never a second copy, and the narrow block must not
-re-declare `background` on a veil alone or the grain and the fold shading pop
-into being as it lifts. Below 48rem all
-of this turns with the fold: the left page is the TOP half, the right page
-the bottom, and each gutter bows across instead of down. The phone spread stays
-at `min(80svh, 780px)` with `margin-top: 48px`; taller reaches the close
-button on a short phone and buys only a few per cent of reading height.
+hold the page still until the book has landed, and a wheel guard in
+`book-flight.tsx` keeps the wheel from Lenis during the flight back.
 
 Covers: `node scripts/make-covers.mjs` writes AVIF at 640px wide in each
 cover's own proportions, from high resolution flat scans in
@@ -287,7 +240,7 @@ first load 150 KB (unchanged) and lazy 450 KB** (images marked
 per route, since the open book reuses the card's cover. The Art of War's
 `pages` is still another edition's 72 until Kai reads his ISBN off the back.
 Every summary passed an adversarial fact check on 2026-09-19; a new book
-needs the same. Hover, popovers, the swing and the flight need real
+needs the same. Hover, popovers, the glide and the spin need real
 CDP input events to verify.
 
 SHELF POLISH (2026-12-14; the shelf itself was replaced by the pile on

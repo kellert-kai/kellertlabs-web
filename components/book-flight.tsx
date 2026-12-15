@@ -44,6 +44,7 @@ function turn(x: number, y: number): Q {
   return [Math.cos(a / 2), x * s, y * s, 0];
 }
 function css(q: Q) {
+  if (q[0] < 0) q = q.map((v) => -v) as Q; // the short way round
   const w = Math.max(-1, Math.min(1, q[0] / Math.hypot(...q)));
   const s = Math.sqrt(1 - w * w);
   if (s < 1e-6) return "none";
@@ -133,7 +134,7 @@ export function BookFlight() {
       (e.target as Element).setPointerCapture?.(e.pointerId);
       f.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
       f.v = [0, 0];
-      f.pop.querySelector(".read-stage")!.classList.add("is-spun");
+      spun(f);
     };
     const onMove = (e: PointerEvent) => {
       const f = live;
@@ -150,6 +151,11 @@ export function BookFlight() {
       d.y = e.clientY;
       d.t = e.timeStamp;
       paint(f);
+    };
+    const spun = (f: Live) => {
+      const s = f.pop.querySelector<HTMLElement>(".read-stage")!;
+      s.classList.add("is-spun");
+      if (document.activeElement !== s) s.focus({ preventScroll: true });
     };
     const onUp = (e: PointerEvent) => {
       const f = live;
@@ -173,6 +179,7 @@ export function BookFlight() {
       if (!f || !k) return;
       e.preventDefault();
       f.q = mul(turn(k[0], k[1]), f.q);
+      spun(f);
       paint(f);
     };
 
@@ -206,7 +213,7 @@ export function BookFlight() {
         float,
         [
           {
-            transform: `translate(${b.x + b.w / 2 - f.left - f.width / 2}px,${b.y + b.h / 2 - f.top - f.height / 2}px) scale3d(${k},${k},${k})`,
+            transform: `translate(${b.x + b.w / 2 - f.left - f.width / 2}px,${b.y + b.h / 2 - f.top - f.height / 2}px) scale3d(${k},${k},.2)`,
           },
           { transform: "none" },
         ],
@@ -230,13 +237,16 @@ export function BookFlight() {
       return fly;
     };
 
+    const cancelAll = (pop: HTMLElement) =>
+      pop.querySelectorAll("*").forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
+
     // Per popover: the flight back and its poll, so a reopen mid-close can
     // call them off.
     const closing = new Map<HTMLElement, { a: Animation; r?: number }>();
     const callOff = (pop: HTMLElement) => {
       const c = closing.get(pop);
       if (!c) return;
-      c.a.cancel();
+      cancelAll(pop);
       cancelAnimationFrame(c.r ?? 0);
       pop.style.visibility = "";
       closing.delete(pop);
@@ -249,13 +259,14 @@ export function BookFlight() {
       const b = coverBox(card);
       callOff(pop);
       card.dataset.open = "";
-      pop.classList.add("is-flying");
+      if (b && !still.matches) pop.classList.add("is-flying");
       try {
         (pop.showPopover as (o?: { source?: Element }) => void)({ source });
       } catch {
         // data-open holds the page lock, so a failed open must not keep it.
         delete card.dataset.open;
         pop.classList.remove("is-flying");
+        stop();
         return;
       }
       if (!still.matches && b) glide(pop, b, false);
@@ -299,18 +310,28 @@ export function BookFlight() {
       try {
         const b = coverBox(card);
         if (still.matches || !b) return done();
-        // The book turns back to face the card as it flies home.
-        if (f)
-          for (const el of [f.spin, f.bob])
-            el.animate([{ transform: el.style.transform || "none" }, { transform: "none" }], {
-              duration: BACK,
-              easing: LAND,
-              fill: "forwards",
-            });
+        // The book turns back to face the card as it flies home. The flight
+        // is measured with the book at rest, then played from its pose.
+        const pose = f ? [f.spin, f.bob].map((el) => [el, el.style.transform] as const) : [];
+        pose.forEach(([el]) => (el.style.transform = ""));
         const a = glide(pop, b, true);
+        pose.forEach(([el, t]) =>
+          el.animate([{ transform: t || "none" }, { transform: "none" }], {
+            duration: BACK,
+            easing: LAND,
+          })
+        );
         if (!a) return bail();
         const c: { a: Animation; r?: number } = { a };
         closing.set(pop, c);
+        // Where the popover cannot be held up while it closes, it is gone
+        // already: no flight to watch, so land now.
+        c.r = requestAnimationFrame(() => {
+          if (getComputedStyle(pop).display === "none") {
+            cancelAll(pop);
+            bail();
+          }
+        });
         // Landed: the card's cover takes over at once, so the copy goes too,
         // though the popover's display runs a little past the flight.
         const drop = () => {
@@ -318,9 +339,7 @@ export function BookFlight() {
           if (getComputedStyle(pop).display !== "none")
             return void (c.r = requestAnimationFrame(drop));
           closing.delete(pop);
-          pop.querySelectorAll("*").forEach((el) =>
-            el.getAnimations().forEach((x) => x.cancel())
-          );
+          cancelAll(pop);
           pop.style.visibility = "";
         };
         a.onfinish = () => {
