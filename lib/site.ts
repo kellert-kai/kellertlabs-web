@@ -70,7 +70,7 @@ export const PRODUCTS = [
     name: "Ekho",
     href: "https://heyekho.com",
     host: "heyekho.com",
-    // The site's own headline is in the snapshot, so the tile does not say it twice.
+    // The site's own headline is drawn in the card's voice panel, so the tile does not say it twice.
     line: "Something new is on the way.",
     sub: "",
     status: "Coming soon",

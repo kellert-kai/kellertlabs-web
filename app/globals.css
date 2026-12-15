@@ -1213,13 +1213,6 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   color: var(--ink);
   text-wrap: balance;
 }
-.product-ekho .product-line {
-  font-family: "EB Garamond", Garamond, "Iowan Old Style", Georgia, "Noto Serif", serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  font-size: clamp(1.75rem, 2.7vw, 2.5rem);
-  line-height: 1.05;
-}
 .product-sub {
   margin-top: 10px;
   font-family: var(--font-sans);

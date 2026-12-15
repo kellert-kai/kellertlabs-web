@@ -131,12 +131,14 @@ Straight after the three words (Kai): `components/products-section.tsx`, data
 `PRODUCTS` in `lib/site.ts`, worded only from each product's live site. Just
 the heading "Products" (no subtitle, no ledger rule, Kai), then one rounded
 tile per product IN THAT PRODUCT'S OWN COLOURS, linking out (new tab): DARCE
-in its red #B91F00 with two real app screens from darce-web
-(`public/products/darce-*.avif`, 440px AVIF, lazy, about 33 KB), Ekho in
-heyekho.com's #0E0F0C, cream #F4EEDC and sage #7FC29B with the live site
-drawn in HTML as a browser window. Logos are each product's own files in
-`public/products/`. The only motion is the snapshot lifting on hover or
-press. Product colours are the recorded exception to the one-colour rule
+in its red #B91F00, Ekho in heyekho.com's #0E0F0C, cream #F4EEDC and sage
+#7FC29B. "Show it" (Kai, 2026-12-15): each card states its core feature and
+draws it in HTML and CSS, no screenshots. DARCE: "Film a round. Get the
+breakdown." with a position timeline, playhead, key moments and the fix line
+(plays once). Ekho: a voice wave with "Speak freely. Ekho keeps up." arriving
+word by word on a 6.2s loop. Started by Reveal's data-inview, no new client
+JS; reduced motion shows the finished drawing. Logos are each product's own
+files in `public/products/` (the darce-*.avif screens are no longer used). Product colours are the recorded exception to the one-colour rule
 (DESIGN.md, Colour). Without reduced motion the section rides up over
 the white tail of the pinned stage (`margin-top: -50svh`) and pins the white
 page's palette, so there is no blank white screen after the zoom.
