@@ -11,7 +11,7 @@ import { useEffect, useRef } from "react";
  * is behind it inward, and a faint colour split at the very edge, like real
  * glass. The map is drawn for the bar's exact size and redrawn when it
  * changes size. Red, green and blue are bent by slightly different amounts
- * (1, 0.9, 0.8) and screened back together, which is the colour split.
+ * (1, 0.97, 0.94) and screened back together, which is the colour split.
  *
  * Only Chromium browsers apply an SVG filter inside `backdrop-filter`, so the
  * lens switches on (`data-lens="on"` on the bar, which the CSS keys on) only
@@ -55,19 +55,28 @@ export function LiquidLens() {
       const ease = (t: number) => t * t * (3 - 2 * t);
       const edge = (d: number) => (d >= band ? 0 : ease(1 - d / band));
 
+      // The map is drawn at the screen's own pixel density (up to 3x). Drawn
+      // at CSS pixels, a phone stretched each map pixel over two or three
+      // screen pixels, and the bend went into steps that read as pixelated
+      // smears over the big KELLERT letters (Kai's Android, 2026-12-16).
+      const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+      const pw = Math.round(w * dpr);
+      const ph = Math.round(h * dpr);
       const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
+      canvas.width = pw;
+      canvas.height = ph;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      const data = ctx.createImageData(w, h);
+      const data = ctx.createImageData(pw, ph);
       // feDisplacementMap reads (channel - 0.5) * scale, so the map holds the
       // offset over the full range: scale = 2 * reach.
-      for (let y = 0; y < h; y++) {
-        const dy = (edge(y + 0.5) - edge(h - y - 0.5)) * reach;
-        for (let x = 0; x < w; x++) {
-          const dx = (edge(x + 0.5) - edge(w - x - 0.5)) * reach;
-          const i = (y * w + x) * 4;
+      for (let py = 0; py < ph; py++) {
+        const y = (py + 0.5) / dpr;
+        const dy = (edge(y) - edge(h - y)) * reach;
+        for (let px = 0; px < pw; px++) {
+          const x = (px + 0.5) / dpr;
+          const dx = (edge(x) - edge(w - x)) * reach;
+          const i = (py * pw + px) * 4;
           data.data[i] = (dx / (2 * reach) + 0.5) * 255;
           data.data[i + 1] = (dy / (2 * reach) + 0.5) * 255;
           data.data[i + 3] = 255;
@@ -81,8 +90,11 @@ export function LiquidLens() {
       }
       image.current.setAttribute("href", canvas.toDataURL());
       red.current.setAttribute("scale", String(2 * reach));
-      green.current.setAttribute("scale", String(2 * reach * 0.9));
-      blue.current.setAttribute("scale", String(2 * reach * 0.8));
+      // The colour split is kept to a hair (1, 0.97, 0.94). At 1, 0.9, 0.8 it
+      // was faint over the wallpaper but threw thick red, orange and blue
+      // bands off the solid black KELLERT letters in the footer.
+      green.current.setAttribute("scale", String(2 * reach * 0.97));
+      blue.current.setAttribute("scale", String(2 * reach * 0.94));
       bar.dataset.lens = "on";
     };
 
