@@ -1,50 +1,27 @@
 import { Book3D } from "@/components/book";
 import { BookFlight } from "@/components/book-flight";
 import { DotTitle } from "@/components/dot-title";
-import { OpenBookScroll } from "@/components/open-book-scroll";
 import { LIBRARY, bookYear, coverSize, type Book } from "@/lib/library";
 import { SHELL } from "@/lib/site";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
- * The pages that flick over as the book opens: more for a thicker book (8
- * for The Art of War, 23 for The Snowball), starting close together and
- * spreading out so the flick slows as it settles. --d is each page's start
- * after the flick begins, --t its turn. The flick takes SPAN whatever the
- * count, and the text comes clear at its end (--flick-span in globals.css).
- */
-const START = 680; // the last page's start
-const TURN = [420, 480]; // the first page's turn, the last's
-const SPAN = START + TURN[1];
-
-function leaves(pages: number) {
-  const n = Math.max(8, Math.min(24, Math.round(6 + pages / 48)));
-  return Array.from({ length: n }, (_, i) => {
-    const x = i / (n - 1);
-    return {
-      "--i": i,
-      "--d": `${Math.round(START * x ** 1.4)}ms`,
-      "--t": `${Math.round(TURN[0] + (TURN[1] - TURN[0]) * x * x)}ms`,
-    } as React.CSSProperties;
-  });
-}
-
-/**
- * The book opened in place. A native popover, so opening, Esc, a click
- * outside and the close button all work with no script. The cover is one
- * element with two faces: the front is the cover image, the back is the LEFT
- * PAGE, paper pasted inside the board carrying the title and the summary. The
- * key ideas are on the right page. The book arrives spine first, turns to face
- * the reader, and the cover swings open with its pages flicking over after it,
- * blurred, and both pages come clear together as the last one lands
- * (.book-open in globals.css).
+ * The book opened, since 2026-12-16 (Kai picked "Glide to card, but make the
+ * book 3d and the user can spin it around, like it's in space"). A native
+ * popover, so opening, Esc, a click outside and the close button all work
+ * with no script. Inside is one reading card that fits the screen: on the
+ * left (on top on a phone) a dark panel where the book floats as a whole CSS
+ * 3D book, and beside it the title, the summary and the key ideas, which
+ * scroll. With script the book glides out of the card's cover into the panel
+ * while the card grows from that cover, then drifts and turns slowly as if
+ * weightless, and a drag or a swipe spins it any way with momentum
+ * (BookFlight). The arrow keys turn it too.
  */
 function OpenBook({ book }: { book: Book }) {
   const id = `book-${book.slug}`;
   const { width, height } = coverSize(book.slug);
   const [lede, ...rest] = book.summary;
-  const flick = leaves(book.pages);
   return (
     <div
       id={id}
@@ -73,58 +50,52 @@ function OpenBook({ book }: { book: Book }) {
         <span aria-hidden="true" />
       </button>
 
-      <div className="spread-fly">
       <div
-        className="spread"
+        className="read"
         style={
           {
-            "--n": flick.length,
-            "--flick-span": `${SPAN}ms`,
+            "--pages": book.pages,
+            "--aspect": width / height,
+            "--spine": book.spine,
+            "--spine-ink": book.spineInk,
           } as React.CSSProperties
         }
       >
-        <div className="spread-turn">
-        <div className="spread-board" aria-hidden="true" />
-
-        {/* The cover comes first in the DOM so the left page, which lives on
-            its back face, takes the tab straight after the close button.
-            Depth is set by each plane's own translateZ, not by this order. */}
-        <div className="cover">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/library/${book.slug}.avif`}
-            alt=""
-            width={width}
-            height={height}
-            loading="lazy"
-            decoding="async"
-            className="cover-front"
-          />
-          {/* The inside of the front cover: the left page, pasted inside the
-              board, carrying the title and the whole summary. */}
-          <div className="cover-back">
-            {/* Both pages are tab stops: Chrome focuses bare scrollers,
-                Safari does not, and each can be longer than its page. */}
-            <div className="page page-left" tabIndex={0}>
-              <h3 id={`${id}-title`} className="page-title">
-                {book.title}
-              </h3>
-              <p className="page-author">{book.author}</p>
-              <p className="page-index">
-                {bookYear(book)} · {book.pages} pages
-              </p>
-              <p className="page-lede">{lede}</p>
-              {rest.map((p) => (
-                <p key={p.slice(0, 24)} className="page-body">
-                  {p}
-                </p>
-              ))}
+        <div className="read-bg" aria-hidden="true" />
+        <div
+          className="read-stage"
+          tabIndex={0}
+          role="img"
+          aria-label={`${book.title}, as a 3D book. Drag it, or use the arrow keys, to turn it.`}
+        >
+          <div className="read-space" aria-hidden="true" />
+          <div className="read-float">
+            <div className="read-bob">
+              <div className="read-spin">
+                <Book3D book={book} />
+              </div>
             </div>
-            <div className="page-veil veil-left" aria-hidden="true" />
           </div>
+          <p className="read-hint" aria-hidden="true">
+            <span className="hint-pointer">Drag to spin</span>
+            <span className="hint-touch">Swipe to spin</span>
+          </p>
         </div>
 
-        <div className="page page-right" tabIndex={0}>
+        <div className="read-text" tabIndex={0}>
+          <p className="page-index">
+            {bookYear(book)} · {book.pages} pages
+          </p>
+          <h3 id={`${id}-title`} className="page-title">
+            {book.title}
+          </h3>
+          <p className="page-author">{book.author}</p>
+          <p className="page-lede">{lede}</p>
+          {rest.map((p) => (
+            <p key={p.slice(0, 24)} className="page-body">
+              {p}
+            </p>
+          ))}
           <p className="page-label">Key ideas</p>
           <ol className="page-ideas">
             {book.ideas.map((idea, n) => (
@@ -136,18 +107,6 @@ function OpenBook({ book }: { book: Book }) {
             ))}
           </ol>
         </div>
-
-        <div className="page-veil veil-right" aria-hidden="true" />
-        {flick.map((style, i) => (
-          <div
-            key={i}
-            className={i === flick.length - 1 ? "leaf leaf-last" : "leaf"}
-            style={style}
-            aria-hidden="true"
-          />
-        ))}
-        </div>
-      </div>
       </div>
     </div>
   );
@@ -178,9 +137,9 @@ const pickRules = LIBRARY.map(
  * count. Picking a book (a radio, no script) slides it out of the pile toward
  * the reader, showing its cover, and its card beside the pile (under it on a
  * phone) gives the page count, title, author, year and its first key idea.
- * "Open the book" opens it in place with its summary on the pages; with
- * script the open book flies out of the card's cover and back (BookFlight),
- * and a second click on the book already out opens it too.
+ * "Open the book" opens it on a reading card where it floats in 3D and can
+ * be spun (OpenBook); with script it glides out of the card's cover and back
+ * (BookFlight), and a second click on the book already out opens it too.
  */
 export function Library() {
   const total = LIBRARY.reduce((n, b) => n + b.pages, 0);
@@ -299,7 +258,6 @@ export function Library() {
       {LIBRARY.map((book) => (
         <OpenBook key={book.slug} book={book} />
       ))}
-      <OpenBookScroll />
       <BookFlight />
     </section>
   );

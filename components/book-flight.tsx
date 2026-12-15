@@ -2,12 +2,21 @@
 
 import { useEffect } from "react";
 
-import { BOOK_FOLD } from "@/lib/site";
-
-const FLY = 550;
-const SETTLE = 700; // the cover closes and the spread recentres first
+const FLY = 700;
+const BACK = 600;
+const EASE = "cubic-bezier(0.65,0,0.35,1)";
+const LAND = "cubic-bezier(0.22,1,0.36,1)";
+// A drag turns the book DRAG radians a pixel. Let go, it keeps its spin and
+// eases over SETTLE ms back into the slow DRIFT (rad/ms); a throw is capped
+// at MAX (rad/ms).
+const DRAG = 0.009;
+const DRIFT = 0.00028;
+const SETTLE = 1100;
+const MAX = 0.02;
+const STEP = Math.PI / 12; // an arrow key's turn
 
 type Box = { x: number; y: number; w: number; h: number };
+type Q = [number, number, number, number]; // w, x, y, z
 
 const cardOf = (slug: string) =>
   document.querySelector<HTMLElement>(`.stack-card[data-book="${slug}"]`);
@@ -21,66 +30,216 @@ function coverBox(card: HTMLElement): Box | null {
   return { x: c.left, y: c.top, w: c.width, h: c.height };
 }
 
+const mul = (a: Q, b: Q): Q => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+/** A turn by |(x, y)| radians about the screen axis (x, y, 0). */
+function turn(x: number, y: number): Q {
+  const a = Math.hypot(x, y);
+  if (!a) return [1, 0, 0, 0];
+  const s = Math.sin(a / 2) / a;
+  return [Math.cos(a / 2), x * s, y * s, 0];
+}
+function css(q: Q) {
+  const w = Math.max(-1, Math.min(1, q[0] / Math.hypot(...q)));
+  const s = Math.sqrt(1 - w * w);
+  if (s < 1e-6) return "none";
+  return `rotate3d(${q[1] / s},${q[2] / s},${q[3] / s},${2 * Math.acos(w)}rad)`;
+}
+
 /**
- * What the pile cannot do in CSS alone. The open book flies out of the
- * picked book's cover on its card and back into it: .spread-fly is moved
- * and scaled uniformly so the closed book sits on the card's cover, then
- * released, while that cover is hidden (.stack-card[data-open]). A second
- * click on the book already out of the pile opens it too. Without script
- * "Open the book" still opens and closes the popover on its own.
+ * What the reading card cannot do in CSS alone.
+ *
+ * The glide: the book flies out of the picked book's cover on its card into
+ * the card's dark panel while the card itself grows from that cover, and
+ * back the same way on any close (beforetoggle), the cover on the card
+ * hidden meanwhile (.stack-card[data-open]).
+ *
+ * The float: once open the book drifts and turns slowly, as if weightless.
+ * A drag or a swipe on the panel spins it about the screen axis across the
+ * drag, and on release it keeps that spin and eases back into the slow turn.
+ * The arrow keys turn it a step. Only the open book runs a frame loop, and
+ * only while it is open. With reduced motion there is no glide, no drift and
+ * no momentum: the book turns only while it is dragged or keyed.
+ *
+ * A second click on the book already out of the pile opens it too. Without
+ * script "Open the book" still opens and closes the card on its own.
  */
 export function BookFlight() {
   useEffect(() => {
     if (!("popover" in HTMLElement.prototype)) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const narrow = matchMedia(BOOK_FOLD);
 
-    const fly = (pop: HTMLElement, b: Box, a: number, back: boolean) => {
-      const el = pop.querySelector<HTMLElement>(".spread-fly")!;
-      el.getAnimations().forEach((x) => x.cancel());
-      if (!el.offsetHeight) return;
-      const s = el.firstElementChild as HTMLElement;
-      const f = el.getBoundingClientRect();
-      const W = s.offsetWidth;
-      const H = s.offsetHeight;
-      // The closed book is one half of the spread, centred on it at rest.
-      const h = narrow.matches ? H / 2 : H;
-      const cx = s.offsetLeft + W / 2;
-      const cy = s.offsetTop + H / 2;
-      const k = b.h / h;
-      const from =
-        `translate(${b.x + b.w / 2 - f.left - k * cx}px,${b.y + b.h / 2 - f.top - k * cy}px) scale(${k})`;
-      const frames: Keyframe[] = [{ transform: from }, { transform: "none" }];
-      if (narrow.matches) {
-        // Only the cover shows on the card; the rest of the wider closed
-        // book is revealed on the way.
-        const cw = h * a;
-        const l = cx - cw / 2;
-        frames[0].clipPath = `inset(${cy - h / 2}px ${el.offsetWidth - l - cw}px ${el.offsetHeight - cy - h / 2}px ${l}px)`;
-        frames[1].clipPath = "inset(-10%)";
-      }
-      if (back) frames.reverse();
-      return el.animate(frames, {
-        duration: FLY,
-        easing: back ? "cubic-bezier(0.22,1,0.36,1)" : "cubic-bezier(0.65,0,0.35,1)",
-        fill: back ? "forwards" : "none",
-      });
+    // ---- The float, for the one open book. -------------------------------
+    type Live = {
+      pop: HTMLElement;
+      spin: HTMLElement;
+      bob: HTMLElement;
+      q: Q;
+      v: [number, number]; // spin about the screen's x and y, rad/ms
+      drag?: { id: number; x: number; y: number; t: number };
+      raf: number;
+      last: number;
+      t0: number;
     };
-    const aspectOf = (card: HTMLElement) =>
-      +card.style.getPropertyValue("--aspect") || 0.66;
+    let live: Live | null = null;
 
-    // Per popover: the pending close timer, the flight back and its poll,
-    // so a reopen mid-close can call them off.
-    const closing = new Map<HTMLElement, { t: number; a?: Animation; r?: number }>();
+    const paint = (f: Live) => (f.spin.style.transform = css(f.q));
+    const tick = (now: number) => {
+      const f = live;
+      if (!f) return;
+      const dt = Math.min(48, now - f.last);
+      f.last = now;
+      if (!f.drag) {
+        const k = 1 - Math.exp(-dt / SETTLE);
+        f.v[0] -= f.v[0] * k;
+        f.v[1] += (DRIFT - f.v[1]) * k;
+        f.q = mul(turn(f.v[0] * dt, f.v[1] * dt), f.q);
+        paint(f);
+      }
+      const s = (now - f.t0) / 1000;
+      f.bob.style.transform = `translate3d(0,${Math.sin(s * 1.1) * 1.6}%,0) rotateZ(${Math.sin(s * 0.7) * 2}deg) rotateX(${Math.sin(s * 0.5) * 4}deg)`;
+      f.raf = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      if (live) cancelAnimationFrame(live.raf);
+      live = null;
+    };
+    const start = (pop: HTMLElement) => {
+      stop();
+      const spin = pop.querySelector<HTMLElement>(".read-spin");
+      const bob = pop.querySelector<HTMLElement>(".read-bob");
+      if (!spin || !bob) return;
+      for (const el of [spin, bob]) {
+        el.getAnimations().forEach((a) => a.cancel());
+        el.style.transform = "";
+      }
+      const now = performance.now();
+      live = { pop, spin, bob, q: [1, 0, 0, 0], v: [0, 0], raf: 0, last: now, t0: now };
+      if (!still.matches) live.raf = requestAnimationFrame(tick);
+    };
+
+    const stageOf = (e: Event) => {
+      const t = e.target as Element;
+      return live && t.closest?.(".read-stage") && live.pop.contains(t) ? live : null;
+    };
+    const onDown = (e: PointerEvent) => {
+      const f = stageOf(e);
+      if (!f || e.button) return;
+      e.preventDefault();
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      f.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+      f.v = [0, 0];
+      f.pop.querySelector(".read-stage")!.classList.add("is-spun");
+    };
+    const onMove = (e: PointerEvent) => {
+      const f = live;
+      const d = f?.drag;
+      if (!f || !d || d.id !== e.pointerId) return;
+      // Drag right turns the front to the right (about +y), drag down turns
+      // it down (about -x).
+      const x = -(e.clientY - d.y) * DRAG;
+      const y = (e.clientX - d.x) * DRAG;
+      const dt = Math.max(8, e.timeStamp - d.t);
+      f.q = mul(turn(x, y), f.q);
+      f.v = [f.v[0] * 0.4 + (x / dt) * 0.6, f.v[1] * 0.4 + (y / dt) * 0.6];
+      d.x = e.clientX;
+      d.y = e.clientY;
+      d.t = e.timeStamp;
+      paint(f);
+    };
+    const onUp = (e: PointerEvent) => {
+      const f = live;
+      if (!f?.drag || f.drag.id !== e.pointerId) return;
+      // A pause before letting go is a stop, not a throw.
+      const held = e.timeStamp - f.drag.t > 80;
+      f.drag = undefined;
+      const m = Math.hypot(...f.v);
+      if (still.matches || held) f.v = [0, 0];
+      else if (m > MAX) f.v = [(f.v[0] / m) * MAX, (f.v[1] / m) * MAX];
+    };
+    const KEYS: Record<string, [number, number]> = {
+      ArrowLeft: [0, -STEP],
+      ArrowRight: [0, STEP],
+      ArrowUp: [STEP, 0],
+      ArrowDown: [-STEP, 0],
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const f = stageOf(e);
+      const k = KEYS[e.key];
+      if (!f || !k) return;
+      e.preventDefault();
+      f.q = mul(turn(k[0], k[1]), f.q);
+      paint(f);
+    };
+
+    // ---- The glide. -----------------------------------------------------
+    const glide = (pop: HTMLElement, b: Box, back: boolean) => {
+      const float = pop.querySelector<HTMLElement>(".read-float")!;
+      const bg = pop.querySelector<HTMLElement>(".read-bg")!;
+      const face = pop.querySelector(".read .library-cover")!;
+      const fades = pop.querySelectorAll<HTMLElement>(".read-space, .read-text, .read-hint");
+      [float, bg, ...fades].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+      const f = face.getBoundingClientRect();
+      const r = bg.getBoundingClientRect();
+      if (!f.width || !r.width) return;
+      const dur = back ? BACK : FLY;
+      // Written as the way out; the way back plays the same frames in
+      // reverse, mirrored in time, landing on an ease-out.
+      const play = (el: HTMLElement, frames: Keyframe[], delay: number, d: number) => {
+        if (back)
+          frames = frames
+            .map((k) => (k.offset == null ? k : { ...k, offset: 1 - (k.offset as number) }))
+            .reverse();
+        return el.animate(frames, {
+          duration: d,
+          delay: back ? dur - delay - d : delay,
+          easing: back ? LAND : EASE,
+          fill: back ? "forwards" : "backwards",
+        });
+      };
+      const k = b.h / f.height;
+      const fly = play(
+        float,
+        [
+          {
+            transform: `translate(${b.x + b.w / 2 - f.left - f.width / 2}px,${b.y + b.h / 2 - f.top - f.height / 2}px) scale3d(${k},${k},${k})`,
+          },
+          { transform: "none" },
+        ],
+        0,
+        dur
+      );
+      play(
+        bg,
+        [
+          {
+            transform: `translate(${b.x - r.left}px,${b.y - r.top}px) scale(${b.w / r.width},${b.h / r.height})`,
+            opacity: 0,
+          },
+          { opacity: 1, offset: 0.35 },
+          { transform: "none", opacity: 1 },
+        ],
+        60,
+        dur - 60
+      );
+      fades.forEach((el) => play(el, [{ opacity: 0 }, { opacity: 1 }], dur * 0.5, dur * 0.5));
+      return fly;
+    };
+
+    // Per popover: the flight back and its poll, so a reopen mid-close can
+    // call them off.
+    const closing = new Map<HTMLElement, { a: Animation; r?: number }>();
     const callOff = (pop: HTMLElement) => {
       const c = closing.get(pop);
-      if (!c) return false;
-      clearTimeout(c.t);
-      c.a?.cancel();
+      if (!c) return;
+      c.a.cancel();
       cancelAnimationFrame(c.r ?? 0);
       pop.style.visibility = "";
       closing.delete(pop);
-      return !c.a; // true while the book had not yet left the middle
     };
 
     const open = (slug: string, source: Element) => {
@@ -88,11 +247,9 @@ export function BookFlight() {
       const pop = document.getElementById(`book-${slug}`);
       if (!card || !pop || pop.matches(":popover-open")) return;
       const b = coverBox(card);
+      callOff(pop);
       card.dataset.open = "";
       pop.classList.add("is-flying");
-      // Reopened before the flight back: the book is still up, so it just
-      // reopens where it is.
-      const mid = callOff(pop);
       try {
         (pop.showPopover as (o?: { source?: Element }) => void)({ source });
       } catch {
@@ -101,7 +258,7 @@ export function BookFlight() {
         pop.classList.remove("is-flying");
         return;
       }
-      if (!still.matches && !mid && b) fly(pop, b, aspectOf(card), false);
+      if (!still.matches && b) glide(pop, b, false);
     };
 
     const onClick = (e: MouseEvent) => {
@@ -125,62 +282,88 @@ export function BookFlight() {
     const onToggle = (e: Event) => {
       const pop = e.target as HTMLElement;
       if (!pop.classList?.contains("book-open")) return;
+      if ((e as ToggleEvent).newState === "open") return start(pop);
+      const f = live?.pop === pop ? live : null;
+      if (f) stop();
       const card = cardOf(pop.id.slice(5));
-      if ((e as ToggleEvent).newState !== "closed" || !card?.hasAttribute("data-open"))
-        return;
+      if (!card?.hasAttribute("data-open")) return;
       const done = () => {
         delete card.dataset.open;
         pop.classList.remove("is-flying");
       };
-      const b = coverBox(card);
-      if (still.matches || !b) return done();
-      // data-open holds the page lock, so a throw must never strand it.
       const bail = () => {
         closing.delete(pop);
         pop.style.visibility = "";
         done();
       };
-      const c: { t: number; a?: Animation; r?: number } = {
-        t: window.setTimeout(() => {
+      try {
+        const b = coverBox(card);
+        if (still.matches || !b) return done();
+        // The book turns back to face the card as it flies home.
+        if (f)
+          for (const el of [f.spin, f.bob])
+            el.animate([{ transform: el.style.transform || "none" }, { transform: "none" }], {
+              duration: BACK,
+              easing: LAND,
+              fill: "forwards",
+            });
+        const a = glide(pop, b, true);
+        if (!a) return bail();
+        const c: { a: Animation; r?: number } = { a };
+        closing.set(pop, c);
+        // Landed: the card's cover takes over at once, so the copy goes too,
+        // though the popover's display runs a little past the flight.
+        const drop = () => {
+          if (pop.matches(":popover-open")) return;
+          if (getComputedStyle(pop).display !== "none")
+            return void (c.r = requestAnimationFrame(drop));
+          closing.delete(pop);
+          pop.querySelectorAll("*").forEach((el) =>
+            el.getAnimations().forEach((x) => x.cancel())
+          );
+          pop.style.visibility = "";
+        };
+        a.onfinish = () => {
           try {
-            if (pop.matches(":popover-open")) return;
-            const box = coverBox(card);
-            const a = box && fly(pop, box, aspectOf(card), true);
-            if (!a) return bail();
-            c.a = a;
-            // Landed: the card's cover takes over at once, so the copy goes
-            // too, though the popover's display runs a little past the flight.
-            const drop = () => {
-              if (pop.matches(":popover-open")) return;
-              if (getComputedStyle(pop).display !== "none")
-                return void (c.r = requestAnimationFrame(drop));
-              closing.delete(pop);
-              a.cancel();
-              pop.style.visibility = "";
-            };
-            a.onfinish = () => {
-              try {
-                pop.style.visibility = "hidden";
-                done();
-                drop();
-              } catch {
-                bail();
-              }
-            };
+            pop.style.visibility = "hidden";
+            done();
+            drop();
           } catch {
             bail();
           }
-        }, SETTLE),
-      };
-      closing.set(pop, c);
+        };
+      } catch {
+        bail();
+      }
     };
 
-    document.addEventListener("click", onClick);
-    document.addEventListener("beforetoggle", onToggle, true);
+    // A book still flying back: the page is overflow hidden, but Lenis
+    // scrolls it by script, so the wheel must not reach Lenis (on window).
+    const onWheel = (e: WheelEvent) => {
+      if (
+        document.querySelector(".stack-card[data-open]") &&
+        !(e.target as Element).closest?.(".book-open:popover-open")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const events: [string, EventListener, AddEventListenerOptions?][] = [
+      ["click", onClick as EventListener],
+      ["beforetoggle", onToggle, { capture: true }],
+      ["pointerdown", onDown as EventListener],
+      ["pointermove", onMove as EventListener],
+      ["pointerup", onUp as EventListener],
+      ["pointercancel", onUp as EventListener],
+      ["keydown", onKey as EventListener],
+      ["wheel", onWheel as EventListener, { passive: false }],
+    ];
+    events.forEach(([n, h, o]) => document.addEventListener(n, h, o));
     return () => {
+      stop();
       closing.forEach((_, pop) => callOff(pop));
-      document.removeEventListener("click", onClick);
-      document.removeEventListener("beforetoggle", onToggle, true);
+      events.forEach(([n, h, o]) => document.removeEventListener(n, h, o));
     };
   }, []);
   return null;
