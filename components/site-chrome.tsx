@@ -5,7 +5,6 @@ import { LEGAL_DOCS, legalPath } from "@/lib/legal";
 import {
   ABN,
   CONTACT_EMAIL,
-  DESCRIPTOR,
   LEGAL_NAME,
   LOCATION,
   PRODUCT,
@@ -124,14 +123,13 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className={`${SHELL} pb-[clamp(40px,6vh,72px)] pt-[clamp(40px,6vh,64px)]`}>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          {/* Brand: mark and wordmark, the line, then email and socials. */}
+          {/* Brand: mark and wordmark, then email and socials. */}
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
             <Link href="/" prefetch={false} className="flex w-fit items-center gap-3 text-chalk" aria-label={`${SITE_NAME} home`}>
               <KlMark className="h-7 foot-mark-light" decorative fixed="light" />
               <KlMark className="h-7 foot-mark-dark" decorative fixed="dark" />
               <span className="type-wordmark type-wordmark-lg">{SITE_NAME}</span>
             </Link>
-            <p className="type-body max-w-[34ch] text-chalk-2">{DESCRIPTOR}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <a href={`mailto:${CONTACT_EMAIL}`} className="type-footer-link no-arrow">
                 <span>{CONTACT_EMAIL}</span>
