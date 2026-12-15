@@ -65,14 +65,12 @@ function Seg({ a, b, label }: { a: number; b: number; label: string }) {
   );
 }
 
-/** One mark on the left ruler. */
-function Tick({ y, label }: { y: number; label: string }) {
+/** One mark on the left ruler. No number beside it (Kai, 2026-12-16:
+ *  "no numbers for sizes just characters"). */
+function Tick({ y }: { y: number }) {
   return (
     <g>
       <line x1={-12} y1={y} x2={-6} y2={y} />
-      <text x={-15} y={y + 1.6} className="lb-end">
-        {label}
-      </text>
     </g>
   );
 }
@@ -134,9 +132,9 @@ export function LogoBuild({ className = "" }: { className?: string }) {
       onPointerLeave={leave}
     >
       <svg
-        viewBox="-30 -22 244 152"
+        viewBox="-24 -22 238 152"
         role="img"
-        aria-label="The KL monogram on its construction grid. Every measurement is a multiple of the gap x: pillars 2x, triangles 4.5x, height 10x, width 19x, and a full stop of 2x at 50% grey."
+        aria-label="The KL monogram on its construction grid, built from pillars p, gaps x and triangles t, with a grey full stop."
         className="block h-auto w-full"
       >
         <Part of={[]} focus={focus}>
@@ -179,13 +177,13 @@ export function LogoBuild({ className = "" }: { className?: string }) {
             <line x1={0} y1={-10} x2={190} y2={-10} />
             <line x1={0} y1={-13} x2={0} y2={-7} />
             <line x1={190} y1={-13} x2={190} y2={-7} />
-            <text x={95} y={-14}>w = 19x</text>
+            <text x={95} y={-14}>w</text>
           </Part>
           <Part of={["k-stem", "l-stem"]} focus={focus}>
             <line x1={200} y1={0} x2={200} y2={100} />
             <line x1={197} y1={0} x2={203} y2={0} />
             <line x1={197} y1={100} x2={203} y2={100} />
-            <text transform="translate(208 50) rotate(90)">h = 10x</text>
+            <text transform="translate(208 50) rotate(90)">h</text>
           </Part>
 
           <Part of={["k-stem"]} focus={focus}><Seg a={0} b={20} label="p" /></Part>
@@ -201,11 +199,11 @@ export function LogoBuild({ className = "" }: { className?: string }) {
           <Part of={["k-stem", "l-stem"]} focus={focus}>
             <line x1={-9} y1={0} x2={-9} y2={100} />
           </Part>
-          <Part of={["k-stem", "k-arm", "l-stem"]} focus={focus}><Tick y={0} label="0" /></Part>
-          <Part of={["k-arm"]} focus={focus}><Tick y={45} label="4.5x" /></Part>
-          <Part of={["k-leg", "l-foot"]} focus={focus}><Tick y={55} label="5.5x" /></Part>
-          <Part of={["stop"]} focus={focus}><Tick y={80} label="8x" /></Part>
-          <Part of={ALL} focus={focus}><Tick y={100} label="10x" /></Part>
+          <Part of={["k-stem", "k-arm", "l-stem"]} focus={focus}><Tick y={0} /></Part>
+          <Part of={["k-arm"]} focus={focus}><Tick y={45} /></Part>
+          <Part of={["k-leg", "l-foot"]} focus={focus}><Tick y={55} /></Part>
+          <Part of={["stop"]} focus={focus}><Tick y={80} /></Part>
+          <Part of={ALL} focus={focus}><Tick y={100} /></Part>
         </g>
 
         {/* The mark itself, piece by piece. Clips: above the baseline (and

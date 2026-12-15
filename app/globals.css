@@ -2991,9 +2991,6 @@ html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-dark { display: none; }
   text-anchor: middle;
   transition: fill var(--dur-2) var(--ease-out);
 }
-.lb-measure text.lb-end {
-  text-anchor: end;
-}
 @media (max-width: 639px) {
   .lb-measure text { font-size: 6px; }
 }
