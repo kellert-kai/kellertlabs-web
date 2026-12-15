@@ -29,7 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: SITE_URL, changeFrequency: "monthly", priority: 1 },
     { url: `${SITE_URL}/story`, changeFrequency: "yearly", priority: 0.5 },
-    { url: `${SITE_URL}/brand`, changeFrequency: "yearly", priority: 0.4 },
+    { url: `${SITE_URL}/press`, changeFrequency: "yearly", priority: 0.4 },
     { url: `${SITE_URL}/legal`, changeFrequency: "yearly", priority: 0.3 },
   ];
 }

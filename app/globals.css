@@ -475,6 +475,19 @@ body {
   }
 }
 
+/* "Are you an AI agent?" (Kai, 2026-12-16, as on darce.app): its chevron
+   always shows and its words always sit past it, in full chalk. */
+.type-footer-link.agent-link {
+  color: var(--color-chalk);
+}
+.type-footer-link.agent-link > span {
+  transform: translateX(1.15em);
+}
+.type-footer-link.agent-link::before {
+  opacity: 1;
+  transform: none;
+}
+
 /* The footer email: a plain link, no arrow and no slide (Kai, 2026-12-06),
    so it never pushes into the social icons beside it. */
 .type-footer-link.no-arrow::before {
@@ -3069,7 +3082,16 @@ html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-dark { display: none; }
    out = cubic out, io = quad in-out. */
 @keyframes lb-fade { to { opacity: 1; } }
 @keyframes lb-drop { from { transform: translateY(-122px); } to { transform: none; } }
-@keyframes lb-sink { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(20px); } }
+/* The square that sinks into the baseline is gone once it is under it, and
+   the pillars and triangles stay hidden (opacity 0, .lb-piece) until their
+   own move starts (fill forwards, not both). Waiting below the baseline or
+   folded behind a clip edge, they left hairlines along the L pillar's sides
+   and foot on a phone and a Retina screen (Kai's recording, 2026-12-16). */
+@keyframes lb-sink {
+  from { opacity: 1; transform: none; }
+  99% { opacity: 1; transform: translateY(20px); }
+  to { opacity: 0; transform: translateY(20px); }
+}
 @keyframes lb-rise { from { opacity: 1; transform: translateY(100px); } to { opacity: 1; transform: none; } }
 @keyframes lb-tip-l { from { opacity: 1; transform: rotate(90deg); } to { opacity: 1; transform: none; } }
 @keyframes lb-tip-r { from { opacity: 1; transform: rotate(-90deg); } to { opacity: 1; transform: none; } }
@@ -3097,19 +3119,19 @@ html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-dark { display: none; }
 /* 1. a square drops into the middle, sinks into the baseline, the L pillar rises out of it */
 .logo-build[data-play="true"] .lb-drop-mid { animation: lb-drop 300ms cubic-bezier(0.11, 0, 0.5, 0) 850ms both; }
 .logo-build[data-play="true"] .lb-sink-mid { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1210ms both; }
-.logo-build[data-play="true"] .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1230ms both; }
+.logo-build[data-play="true"] .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1230ms forwards; }
 /* 2. the bottom triangles tip out of it like dominoes, then slide one gap into place */
-.logo-build[data-play="true"] .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
-.logo-build[data-play="true"] .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
+.logo-build[data-play="true"] .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms forwards; }
+.logo-build[data-play="true"] .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms forwards; }
 .logo-build[data-play="true"] .lb-slide-l { animation: lb-gap-l 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
 .logo-build[data-play="true"] .lb-slide-r { animation: lb-gap-r 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
 /* 3. meanwhile the full stop and the K pillar's square drop in together; the K pillar rises */
 .logo-build[data-play="true"] .lb-drop-end { animation: lb-drop 260ms cubic-bezier(0.11, 0, 0.5, 0) 1550ms both; }
 .logo-build[data-play="true"] .lb-stop { animation: lb-stop 1ms linear 1550ms both; }
 .logo-build[data-play="true"] .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1850ms both; }
-.logo-build[data-play="true"] .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1870ms both; }
+.logo-build[data-play="true"] .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1870ms forwards; }
 /* 4. the K's top triangle slides out from behind its pillar */
-.logo-build[data-play="true"] .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 2090ms both; }
+.logo-build[data-play="true"] .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 2090ms forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo-build .lb-grid,
@@ -3155,16 +3177,21 @@ html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-dark { display: none; }
 }
 [data-play] .nav-build .lb-drop-mid { animation: lb-drop 300ms cubic-bezier(0.11, 0, 0.5, 0) both; }
 [data-play] .nav-build .lb-sink-mid { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 360ms both; }
-[data-play] .nav-build .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 380ms both; }
-[data-play] .nav-build .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms both; }
-[data-play] .nav-build .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms both; }
+[data-play] .nav-build .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 380ms forwards; }
+[data-play] .nav-build .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms forwards; }
+[data-play] .nav-build .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms forwards; }
 [data-play] .nav-build .lb-slide-l { animation: lb-gap-l 180ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
 [data-play] .nav-build .lb-slide-r { animation: lb-gap-r 180ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
 [data-play] .nav-build .lb-drop-end { animation: lb-drop 260ms cubic-bezier(0.11, 0, 0.5, 0) 700ms both; }
 [data-play] .nav-build .lb-stop { animation: lb-stop 1ms linear 700ms both; }
 [data-play] .nav-build .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1000ms both; }
-[data-play] .nav-build .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1020ms both; }
-[data-play] .nav-build .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 1240ms both; }
+[data-play] .nav-build .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1020ms forwards; }
+[data-play] .nav-build .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 1240ms forwards; }
+/* The footer's mark builds in the footer's own ink: light on the black band,
+   dark where the band turns white. */
+.foot-build .nav-build .lb-piece {
+  fill: var(--color-chalk);
+}
 @media (prefers-reduced-motion: reduce) {
   [data-play] .nav-build { display: none; }
   [data-play] .nav-mark .kl-mark { visibility: visible; }

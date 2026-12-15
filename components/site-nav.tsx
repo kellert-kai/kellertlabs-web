@@ -1,3 +1,4 @@
+import { KlBuild } from "@/components/kl-build";
 import { KlMark } from "@/components/kl-mark";
 import { LiquidLens } from "@/components/liquid-lens";
 import { LogoTap } from "@/components/logo-tap";
@@ -75,39 +76,7 @@ export function SiteNav() {
         >
           <span className="nav-mark">
             <KlMark className="h-7 sm:h-8" />
-            <svg aria-hidden="true" viewBox="0 0 190 100" className="nav-build">
-              <defs>
-                <clipPath id="nb-lm"><rect x={-60} y={-60} width={145} height={200} /></clipPath>
-                <clipPath id="nb-rm"><rect x={105} y={-60} width={140} height={200} /></clipPath>
-                <clipPath id="nb-rl"><rect x={20} y={-60} width={225} height={200} /></clipPath>
-              </defs>
-              <g className="lb-drop lb-drop-mid">
-                <rect className="lb-piece lb-sink lb-sink-mid" x={85} y={80} width={20} height={20} />
-              </g>
-              <rect className="lb-piece lb-4" x={85} y={0} width={20} height={100} />
-              <g clipPath="url(#nb-lm)">
-                <g className="lb-drop lb-drop-end">
-                  <rect className="lb-piece lb-sink lb-sink-end" x={0} y={80} width={20} height={20} />
-                </g>
-              </g>
-              <rect className="lb-piece lb-1" x={0} y={0} width={20} height={100} />
-              <g clipPath="url(#nb-rl)">
-                <polygon className="lb-piece lb-2" points="30,0 75,0 30,45" />
-              </g>
-              <g clipPath="url(#nb-lm)">
-                <g className="lb-slide lb-slide-l">
-                  <polygon className="lb-piece lb-3" points="30,55 30,100 75,100" />
-                </g>
-              </g>
-              <g clipPath="url(#nb-rm)">
-                <g className="lb-slide lb-slide-r">
-                  <polygon className="lb-piece lb-5" points="115,100 160,100 160,55" />
-                </g>
-              </g>
-              <g className="lb-drop lb-drop-end">
-                <rect className="lb-piece lb-stop" x={170} y={80} width={20} height={20} />
-              </g>
-            </svg>
+            <KlBuild id="nb" />
           </span>
           <span aria-hidden="true" className="type-wordmark">
             {SITE_NAME}

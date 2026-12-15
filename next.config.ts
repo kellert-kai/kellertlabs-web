@@ -46,6 +46,14 @@ const nextConfig: NextConfig = {
         destination: "/legal/privacy",
         permanent: true,
       },
+      // The Brand kit page became the Press Centre (Kai, 2026-12-16). Only the
+      // page moved: the kit's zip stays at /brand/kellert-labs-brand-kit.zip,
+      // so this matches /brand exactly and nothing under it.
+      {
+        source: "/brand",
+        destination: "/press",
+        permanent: true,
+      },
       // kellertlabs.com is canonical. The www -> apex redirect is configured at
       // the Vercel edge (Settings -> Domains), which is faster than doing it
       // here because it never invokes the app. This rule only covers the Vercel

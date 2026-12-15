@@ -6,9 +6,9 @@ import { SHELL } from "@/lib/site";
 import { ShapeFieldMount } from "@/components/shape-field-mount";
 
 export const metadata: Metadata = {
-  title: "Brand kit",
+  title: "Press Centre",
   description: "The Kellert Labs monogram, how it is built, its colours, and the files to use it.",
-  alternates: { canonical: "/brand" },
+  alternates: { canonical: "/press" },
 };
 
 const KIT = "/brand/kellert-labs-brand-kit.zip";
@@ -57,7 +57,7 @@ export default function BrandKit() {
     <>
     <main id="main" className="brand-page page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
       {/* No visible title since 2026-12-08 (Kai); the heading stays for screen readers. */}
-      <h1 className="sr-only">Brand kit</h1>
+      <h1 className="sr-only">Press Centre</h1>
 
       <section aria-label="Logo construction" className="mx-auto max-w-[80rem] px-4 sm:px-10">
         <LogoBuild className="mx-auto" />
