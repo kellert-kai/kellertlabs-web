@@ -2967,3 +2967,11 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   position: relative;
   z-index: 1;
 }
+/* Every other page (Kai, 2026-12-15: "Add background for every page"): the
+   field is mounted after the page's main, and the main is lifted above it, so
+   the shapes show only through the page's own empty ground and never over its
+   words, buttons or the brand kit's drawing. */
+.page-top {
+  position: relative;
+  z-index: 1;
+}

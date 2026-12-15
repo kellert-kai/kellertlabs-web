@@ -60,6 +60,9 @@ export function WordsCanvas() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const CHALK = "#ffffff";
+    /** Share of the zoom over which the ground fades to the word's colour. */
+    const WASH_FROM = 0.6;
+    const WASH_TO = 0.96;
     /** The divisor in `.words h1`'s font size in globals.css. Keep in step. */
     const EM_WIDE = 7.18;
     /** Modules between words. */
@@ -302,10 +305,10 @@ export function WordsCanvas() {
     const layout = () => {
       const stageBox = stage.getBoundingClientRect();
       const textBox = h1.getBoundingClientRect();
-      // Clamped at 3 rather than 2: on a 2x screen at 110% browser zoom the
-      // ratio is 2.2, and drawing at 2 leaves the browser to rescale the
+      // Clamped at 4, not 2: phones run at 2.625, 3 and 3.5, and drawing at
+      // less than the screen's ratio leaves the browser to rescale the
       // canvas, which undoes every snapped edge below.
-      dpr = Math.min(3, window.devicePixelRatio || 1);
+      dpr = Math.min(4, window.devicePixelRatio || 1);
       cssW = stageBox.width;
       cssH = stageBox.height;
       const bw = Math.round(cssW * dpr);
@@ -585,7 +588,7 @@ export function WordsCanvas() {
      * the scale passes a few times: 137 pieces at rest, 43 at 5x, 3 at 60x
      * and 1 at the end, on a phone.
      */
-    const drawZoom = (word: Cells) => {
+    const drawZoom = (word: Cells, z: number) => {
       const s = word.zoom;
       const free = 1 - calm(s);
       const W = canvas.width;
@@ -600,6 +603,19 @@ export function WordsCanvas() {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = word.colour;
+      // THE WASH (Kai, 2026-12-15, on the late zoom). From about 25x the
+      // screen is a few huge squares with dark gaps between them, and near
+      // the end one white square between two black bands. The pieces keep
+      // their shape; the ground behind them fades to the word's own colour
+      // instead, so the gaps close softly and the screen arrives at white
+      // without the letter ever being redrawn as anything else.
+      const t = Math.min(1, Math.max(0, (z - WASH_FROM) / (WASH_TO - WASH_FROM)));
+      const wash = t * t * (3 - 2 * t);
+      if (wash > 0) {
+        ctx.globalAlpha = wash;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = 1;
+      }
       ctx.beginPath();
       for (let i = 0; i < word.n; i++) {
         const x = cxd + (x0 + word.gx[i] * cellDev + word.ox[i] * free * dpr - cxd) * s;
@@ -622,7 +638,7 @@ export function WordsCanvas() {
         const scattering = word.scatter;
         if (i < 2 && scattering >= 1) return;
         if (i === 2 && z > 0) {
-          drawZoom(word);
+          drawZoom(word, z);
           return;
         }
         draw(word, scattering);

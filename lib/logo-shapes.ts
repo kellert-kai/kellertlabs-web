@@ -39,7 +39,8 @@ export const SHAPES: readonly (readonly number[])[] = [
   /* 2 triangle filling the top right */ [A, A, Z, A, Z, Z],
   /* 3 triangle filling the bottom left */ [A, A, Z, Z, A, Z],
   /* 4 triangle filling the bottom right */ [Z, A, Z, Z, A, Z],
-  /* 5 lying bar through the middle, the strike */ [A, 0.3, Z, 0.3, Z, 0.7, A, 0.7],
+  /* 5 lying bar through the middle, the strike: the full module wide, so
+     at rest the strike reads as one solid line (Kai's phone, 2026-12-15) */ [0, 0.3, 1, 0.3, 1, 0.7, 0, 0.7],
 ];
 
 /** A stable hash of an integer, 32 bits, well mixed in every bit. */

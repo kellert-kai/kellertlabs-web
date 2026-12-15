@@ -151,7 +151,7 @@ export function ShapeField() {
     // A new section under the middle of the screen sets a wave going.
     const sections = [
       document.getElementById("main"),
-      ...Array.from(document.querySelectorAll(".thread-zone > *")),
+      ...Array.from(document.querySelectorAll(".thread-zone > *, .page-top > section")),
     ].filter((el): el is Element => !!el);
     const seen = new IntersectionObserver(
       (entries) => {

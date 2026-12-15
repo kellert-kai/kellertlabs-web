@@ -130,7 +130,9 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Up to 3, not 2: most Android phones run at 2.625 or 3, and a 2x
+      // canvas rescaled by the browser loses the whole pixel edges below.
+      dpr = Math.min(3, window.devicePixelRatio || 1);
       /*
         Everything that places a piece is a whole number of DEVICE pixels:
         the module, the word's origin and the canvas itself. A module of 5.8

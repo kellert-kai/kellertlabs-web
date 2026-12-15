@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { DownloadLink } from "@/components/download-link";
 import { LogoBuild } from "@/components/logo-build";
 import { SHELL } from "@/lib/site";
+import { ShapeFieldMount } from "@/components/shape-field-mount";
 
 export const metadata: Metadata = {
   title: "Brand kit",
@@ -53,6 +54,7 @@ function Rail() {
  */
 export default function BrandKit() {
   return (
+    <>
     <main id="main" className="brand-page page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
       {/* No visible title since 2026-12-08 (Kai); the heading stays for screen readers. */}
       <h1 className="sr-only">Brand kit</h1>
@@ -108,5 +110,8 @@ export default function BrandKit() {
         </div>
       </section>
     </main>
+    {/* The home page's wallpaper on every page (Kai, 2026-12-15). */}
+    <ShapeFieldMount />
+    </>
   );
 }
