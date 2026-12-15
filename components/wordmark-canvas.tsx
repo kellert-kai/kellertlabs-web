@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { TITLES, type TitleName } from "@/lib/titles";
+import { pieceFor, shapeHash, tracePiece, tracePieceTurned } from "@/lib/logo-shapes";
 import { WORDMARK } from "@/lib/wordmark";
 
 /** Unpack a mask to a flat Uint8Array of 0/1, row-major, LSB first. */
@@ -13,61 +14,6 @@ function unpack(m: { cols: number; rows: number; mask: string }): Uint8Array {
     cells[i] = (bin.charCodeAt(i >> 3) >> (i & 7)) & 1;
   }
   return cells;
-}
-
-/*
-  THE LOGO'S SHAPES, NOT DOTS (Kai, 2026-12-15: "Instead of made out of dots
-  can we make it out of the shapes of logo tightly packed"). Every cell of the
-  word is now one piece cut from the KL mark's vocabulary: its square, its
-  right triangles, and its bars. A cell is read as four quarters of the mask:
-  - all four inked: a solid piece, chosen by the cell's hash from the square,
-    a square split into two triangles (either diagonal), or two bars (either
-    way), so a stroke reads as the mark's blocks packed tight;
-  - three inked: the right triangle that fills them, which is what lets a
-    diagonal like the K's run clean instead of stepping;
-  - two side by side: a half bar; two corner to corner: a triangle;
-  - one: the mark's small square in that quarter.
-  Each shape is in unit cell coordinates, already inset by the gap that
-  separates neighbouring pieces, and is a list of polygons.
-*/
-const GAP = 0.14;
-const A = GAP / 2;
-const Z = 1 - GAP / 2;
-const M0 = 0.5 - GAP / 4;
-const M1 = 0.5 + GAP / 4;
-type Poly = readonly number[];
-const SHAPES: readonly (readonly Poly[])[] = [
-  /* 0 square */ [[A, A, Z, A, Z, Z, A, Z]],
-  /* 1 split, falling diagonal */ [[A, A, Z, A, A, Z], [Z, A + GAP, Z, Z, A + GAP, Z]],
-  /* 2 split, rising diagonal */ [[A, A, Z, A, Z, Z], [A, A + GAP, A, Z, Z - GAP, Z]],
-  /* 3 two upright bars */ [[A, A, M0, A, M0, Z, A, Z], [M1, A, Z, A, Z, Z, M1, Z]],
-  /* 4 two lying bars */ [[A, A, Z, A, Z, M0, A, M0], [A, M1, Z, M1, Z, Z, A, Z]],
-  /* 5..8 triangle missing the top left, top right, bottom left, bottom right */
-  [[Z, A, Z, Z, A, Z]],
-  [[A, A, A, Z, Z, Z]],
-  [[A, A, Z, A, Z, Z]],
-  [[A, A, Z, A, A, Z]],
-  /* 9..12 half bar: left, right, top, bottom */
-  [[A, A, M0, A, M0, Z, A, Z]],
-  [[M1, A, Z, A, Z, Z, M1, Z]],
-  [[A, A, Z, A, Z, M0, A, M0]],
-  [[A, M1, Z, M1, Z, Z, A, Z]],
-  /* 13..14 corner to corner: the triangle over that diagonal */
-  [[A, A, Z, A, Z, Z]],
-  [[Z, A, Z, Z, A, Z]],
-  /* 15..18 the small square in one quarter: top left, top right, bottom left, bottom right */
-  [[A, A, M0, A, M0, M0, A, M0]],
-  [[M1, A, Z, A, Z, M0, M1, M0]],
-  [[A, M1, M0, M1, M0, Z, A, Z]],
-  [[M1, M1, Z, M1, Z, Z, M1, Z]],
-];
-
-/** A cell's hash, so its piece and its throw are the same on every visit. */
-function hash(i: number): number {
-  let h = (i * 2654435761) >>> 0;
-  h ^= h >>> 15;
-  h = (h * 2246822519) >>> 0;
-  return (h >>> 9) & 1023;
 }
 
 /**
@@ -116,7 +62,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       scattered cells travel outward and a canvas sized to the artwork clips
       them: the effect then runs perfectly and cannot be seen.
     */
-    const PAD_CELLS = 15;
+    const PAD_CELLS = 7;
     /*
       The grid COARSENS on narrow screens. The mask is 333 cells wide, which on
       a 375px phone is 1.1px per cell, and the dot texture that is the whole
@@ -162,8 +108,13 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       here that produces a cell trapped in a limit cycle, which is what would
       otherwise stop the loop from ever sleeping.
     */
-    const RADIUS_CELLS = 26;
-    const PUSH = 1.35;
+    const RADIUS_CELLS = 12;
+    const PUSH = 0.6;
+    /*
+      Both cut on 2026-12-15, with the padding, when the cells grew from about
+      2px to about 5.5px for the logo shapes: in cells they would have made
+      the wake nearly three times wider. These keep it the size it was.
+    */
     const SPRING = 0.055;
     const DAMP = 0.86;
     /**
@@ -224,19 +175,9 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
           const tr = step > 1 ? cover(xm, x0 + step, y0, ym) >= 0.5 : tl;
           const bl = step > 1 ? cover(x0, xm, ym, y0 + step) >= 0.5 : tl;
           const br = step > 1 ? cover(xm, x0 + step, ym, y0 + step) >= 0.5 : tl;
-          const n = +tl + +tr + +bl + +br;
-          if (!n) continue;
           const i = gy * gCols + gx;
-          let k: number;
-          if (n === 4) k = [0, 0, 1, 2, 3, 4][hash(i) % 6];
-          else if (n === 3) k = !tl ? 5 : !tr ? 6 : !bl ? 7 : 8;
-          else if (n === 2) {
-            if (tl && bl) k = 9;
-            else if (tr && br) k = 10;
-            else if (tl && tr) k = 11;
-            else if (bl && br) k = 12;
-            else k = tl ? 13 : 14;
-          } else k = tl ? 15 : tr ? 16 : bl ? 17 : 18;
+          const k = pieceFor(tl, tr, bl, br, i);
+          if (k < 0) continue;
           ink.push(i);
           kinds.push(k);
         }
@@ -251,7 +192,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         // A hash, not Math.random(), so a cell behaves identically on every
         // resize and every visit. Gives each cell its own throw weight, which
         // is what stops the disturbance looking like a clean circle.
-        jitter[n] = 0.55 + (hash(ink[n] + 7) / 1023) * 0.9;
+        jitter[n] = 0.55 + (shapeHash(ink[n] + 7) / 1023) * 0.9;
       }
     };
 
@@ -397,11 +338,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         const gx = i % gCols;
         const x = padL + gx * cell;
         const y = padT + ((i - gx) / gCols) * cell;
-        for (const p of SHAPES[kind[n]]) {
-          ctx.moveTo(x + p[0] * cell, y + p[1] * cell);
-          for (let j = 2; j < p.length; j += 2) ctx.lineTo(x + p[j] * cell, y + p[j + 1] * cell);
-          ctx.closePath();
-        }
+        tracePiece(ctx, kind[n], x, y, cell);
       }
       ctx.fill();
       for (const n of loose) {
@@ -412,20 +349,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         const thrown = Math.abs(ox[n]) + Math.abs(oy[n]);
         ctx.globalAlpha = 1 - Math.min(1, thrown / (cell * 10)) * 0.45;
         const turn = ((ox[n] - oy[n]) / cell) * 0.12 * jitter[n];
-        const c = Math.cos(turn) * cell;
-        const sn = Math.sin(turn) * cell;
         ctx.beginPath();
-        for (const p of SHAPES[kind[n]]) {
-          for (let j = 0; j < p.length; j += 2) {
-            const u = p[j] - 0.5;
-            const v = p[j + 1] - 0.5;
-            const X = x + u * c - v * sn;
-            const Y = y + u * sn + v * c;
-            if (j) ctx.lineTo(X, Y);
-            else ctx.moveTo(X, Y);
-          }
-          ctx.closePath();
-        }
+        tracePieceTurned(ctx, kind[n], x, y, cell, turn);
         ctx.fill();
       }
       ctx.globalAlpha = 1;

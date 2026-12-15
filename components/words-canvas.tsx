@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { PROGRESS_EVENT, TIMELINE, slice } from "@/lib/timeline";
+import { pieceFor, solidPiece, tracePiece, tracePieceTurned } from "@/lib/logo-shapes";
 import { GLYPHS, GRID_ROWS, WORD_MASKS, unpackGlyph } from "@/lib/words";
 
 /**
@@ -57,13 +58,18 @@ export function WordsCanvas() {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const CHALK = "#ffffff";
     /** Rows between words. */
-    const GAP_ROWS = 7;
+    const GAP_ROWS = 3;
     /** Below this the dots vanish into solid type, so the grid coarsens. */
-    const MIN_CELL = 2.4;
+    const MIN_CELL = 5.5;
+    /*
+      2026-12-15: every cell is now a piece of the KL mark (lib/logo-shapes.ts),
+      and a triangle or a pair of bars needs about 5px to read as one, so the
+      cell grew from 2.4px. The distances below that are counted in cells
+      (the gap between words, the throw, the strike, the pointer's wake) were
+      cut to match, so each stays about the size on screen it was.
+    */
     /** How far a fully dispersed cell travels on the scroll, in cells. */
-    const THROW = 40;
-    /** Dot size as a fraction of the cell at rest. */
-    const FILL_REST = 0.72;
+    const THROW = 18;
     /**
      * How much of a coarsened cell must be ink for it to light.
      *
@@ -85,8 +91,8 @@ export function WordsCanvas() {
      */
     const STRIKE = "#e8342a";
     /** Strike thickness and overhang, in cells. */
-    const STRIKE_ROWS = 3;
-    const STRIKE_OVER = 2;
+    const STRIKE_ROWS = 1;
+    const STRIKE_OVER = 1;
 
     /*
       The pointer simulation, tuned on the wordmark and kept identical here so
@@ -96,8 +102,8 @@ export function WordsCanvas() {
       the falloff sends the force to zero at the rim while the spring's pull
       keeps growing, so the two always cross.
     */
-    const RADIUS_CELLS = 26;
-    const PUSH = 1.35;
+    const RADIUS_CELLS = 12;
+    const PUSH = 0.6;
     const SPRING = 0.055;
     const DAMP = 0.86;
     /** Sleep thresholds in CSS px: velocity per frame, and displacement. */
@@ -107,7 +113,7 @@ export function WordsCanvas() {
      * The zoom scale by which OBSESSION has become solid, its gaps closed and
      * the pointer's push gone. At 6x a 2.5px cell is 15px on screen.
      */
-    const SOLID_AT = 6;
+    const SOLID_AT = 3;
 
     /**
      * How SOLID the zoomed word is, 0 at rest to 1 at SOLID_AT, eased and
@@ -143,6 +149,8 @@ export function WordsCanvas() {
       cols: number;
       rows: number;
       ink: Int32Array;
+      /** Which logo piece each inked cell draws (lib/logo-shapes.ts). */
+      kind: Uint8Array;
       /** Scroll throw: unit direction and per-cell weight. */
       tx: Float32Array;
       ty: Float32Array;
@@ -218,6 +226,7 @@ export function WordsCanvas() {
       idx: number[],
       seed: number,
       colour: string,
+      kinds?: number[],
     ): Cells => {
       const ink = Int32Array.from(idx);
       const n = ink.length;
@@ -225,6 +234,7 @@ export function WordsCanvas() {
         cols,
         rows,
         ink,
+        kind: kinds ? Uint8Array.from(kinds) : Uint8Array.from(idx, (k) => solidPiece(k + seed)),
         tx: new Float32Array(n),
         ty: new Float32Array(n),
         tw: new Float32Array(n),
@@ -371,7 +381,26 @@ export function WordsCanvas() {
 
     /** Row stride for the packed (row, column) keys the coarsener returns. */
     const KEY = 1 << 16;
-    const coarseCache = new Map<string, { cols: number; list: number[] }>();
+    const coarseCache = new Map<string, { cols: number; list: number[]; kinds: number[] }>();
+    /**
+     * Whether a quarter of a coarse cell is mostly ink. Read only for cells
+     * that `lights` has already lit, to pick their logo piece: it never adds
+     * or removes a cell, so the letterforms are exactly what they were.
+     */
+    const half = (g: (typeof glyphs)[number], x0: number, x1: number, y0: number, y1: number) => {
+      let on = 0;
+      for (let r = Math.floor(y0); r < Math.ceil(y1); r++) {
+        const wy = Math.min(y1, r + 1) - Math.max(y0, r);
+        const lr = r - g.row0;
+        if (wy <= 1e-9 || lr < 0 || lr >= g.rows) continue;
+        for (let c = Math.floor(x0); c < Math.ceil(x1); c++) {
+          const wx = Math.min(x1, c + 1) - Math.max(x0, c);
+          if (wx <= 1e-9 || c < 0 || c >= g.cols) continue;
+          if (g.cells[lr * g.cols + c] === 1) on += wx * wy;
+        }
+      }
+      return on >= ((x1 - x0) * (y1 - y0)) / 2;
+    };
     const coarsen = (gi: number, step: number) => {
       const key = `${gi}:${step}`;
       const hit = coarseCache.get(key);
@@ -380,6 +409,7 @@ export function WordsCanvas() {
       const cols = Math.ceil(g.cols / step);
       const area = step * step;
       const list: number[] = [];
+      const kinds: number[] = [];
       const dy1 = Math.ceil((g.row0 + g.rows) / step) - 1;
       for (let dy = Math.floor(g.row0 / step); dy <= dy1; dy++) {
         const y0 = dy * step;
@@ -387,10 +417,23 @@ export function WordsCanvas() {
         for (let dx = 0; dx < cols; dx++) {
           const x0 = dx * step;
           const x1 = x0 + step;
-          if (lights(g, step, area, x0, x1, y0, y1)) list.push(dy * KEY + dx);
+          if (!lights(g, step, area, x0, x1, y0, y1)) continue;
+          list.push(dy * KEY + dx);
+          const xm = x0 + step / 2;
+          const ym = y0 + step / 2;
+          const k = pieceFor(
+            half(g, x0, xm, y0, ym),
+            half(g, xm, x1, y0, ym),
+            half(g, x0, xm, ym, y1),
+            half(g, xm, x1, ym, y1),
+            gi * 7919 + dy * 131 + dx,
+          );
+          // A cell lit by the square-corner rule can have no quarter over
+          // half: it gets the square.
+          kinds.push(k < 0 ? 0 : k);
         }
       }
-      const out = { cols, list };
+      const out = { cols, list, kinds };
       coarseCache.set(key, out);
       return out;
     };
@@ -401,7 +444,7 @@ export function WordsCanvas() {
      * buys letters that sit square on the grid they are drawn with.
      */
     const buildWord = (mask: (typeof WORD_MASKS)[number], step: number, seed: number): Cells => {
-      const set = new Set<number>();
+      const set = new Map<number, number>();
       const letters: [number, number][] = [];
       const parts: { g: number; at: number }[] = [];
       let cols = 0;
@@ -411,18 +454,25 @@ export function WordsCanvas() {
         cols = Math.max(cols, at + g.cols);
         letters.push([at, at + g.cols - 1]);
         parts.push({ g: place.g, at });
-        for (const k of g.list) {
+        g.list.forEach((k, j) => {
           const dy = Math.floor(k / KEY);
-          set.add(dy * KEY + at + (k - dy * KEY));
-        }
+          set.set(dy * KEY + at + (k - dy * KEY), g.kinds[j]);
+        });
       }
-      const idx: number[] = [];
-      for (const k of set) {
+      const cellsAt: [number, number][] = [];
+      for (const [k, kind] of set) {
         const dy = Math.floor(k / KEY);
-        idx.push(dy * cols + (k - dy * KEY));
+        cellsAt.push([dy * cols + (k - dy * KEY), kind]);
       }
-      idx.sort((a, b) => a - b);
-      const w = makeCells(cols, Math.ceil(GRID_ROWS / step), idx, seed, CHALK);
+      cellsAt.sort((a, b) => a[0] - b[0]);
+      const w = makeCells(
+        cols,
+        Math.ceil(GRID_ROWS / step),
+        cellsAt.map((c) => c[0]),
+        seed,
+        CHALK,
+        cellsAt.map((c) => c[1]),
+      );
       w.letters = letters;
       w.parts = parts;
       return w;
@@ -467,11 +517,12 @@ export function WordsCanvas() {
         return null;
       }
       c2.fillStyle = CHALK;
-      const dot = Math.max(1, Math.round(cellDev * FILL_REST));
-      for (const k of g.list) {
+      c2.beginPath();
+      g.list.forEach((k, j) => {
         const dy = Math.floor(k / KEY);
-        c2.fillRect((k - dy * KEY) * cellDev, dy * cellDev, dot, dot);
-      }
+        tracePiece(c2, g.kinds[j], (k - dy * KEY) * cellDev, dy * cellDev, cellDev);
+      });
+      c2.fill();
       sprites.set(gi, el);
       return el;
     };
@@ -494,12 +545,13 @@ export function WordsCanvas() {
         return el;
       }
       g.fillStyle = c.colour;
-      const dot = Math.max(1, Math.round(cellDev * FILL_REST));
+      g.beginPath();
       for (let i = 0; i < c.ink.length; i++) {
         const n = c.ink[i];
         const gx = n % c.cols;
-        g.fillRect(gx * cellDev, ((n - gx) / c.cols) * cellDev, dot, dot);
+        tracePiece(g, c.kind[i], gx * cellDev, ((n - gx) / c.cols) * cellDev, cellDev);
       }
+      g.fill();
       return el;
     };
 
@@ -786,24 +838,27 @@ export function WordsCanvas() {
      * changes colour when you point at it is not.
      */
     const drawCells = (c: Cells, d: number) => {
-      const dot = Math.max(1, Math.round(cellDev * (FILL_REST - 0.25 * d)));
+      // Pieces shrink a little and tumble as they blow away, so the word
+      // reads as loose blocks of the mark coming apart.
+      const size = cellDev * (1 - 0.25 * d);
       const reach = THROW * cell * d;
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = c.colour;
       ctx.globalAlpha = 1 - d;
+      ctx.beginPath();
       for (let i = 0; i < c.ink.length; i++) {
         const n = c.ink[i];
         const gx = n % c.cols;
         const gy = (n - gx) / c.cols;
         const k = c.tw[i] * reach;
-        ctx.fillRect(
-          Math.round((c.x0 + gx * cell + c.ox[i] + c.tx[i] * k) * dpr),
-          Math.round((c.y0 + gy * cell + c.oy[i] + c.ty[i] * k) * dpr),
-          dot,
-          dot,
-        );
+        const x = Math.round((c.x0 + gx * cell + c.ox[i] + c.tx[i] * k) * dpr);
+        const y = Math.round((c.y0 + gy * cell + c.oy[i] + c.ty[i] * k) * dpr);
+        const turn = ((c.ox[i] - c.oy[i]) / cell) * 0.12 * c.jitter[i] + d * c.tw[i] * c.tx[i] * 3;
+        if (turn === 0) tracePiece(ctx, c.kind[i], x, y, cellDev);
+        else tracePieceTurned(ctx, c.kind[i], x + cellDev / 2, y + cellDev / 2, size, turn);
       }
+      ctx.fill();
       ctx.restore();
     };
 
@@ -844,14 +899,15 @@ export function WordsCanvas() {
       }
       const solid = solidity(s);
       const free = 1 - solid;
-      const gap = cellDev - Math.max(1, Math.round(cellDev * FILL_REST));
       const k = s * dpr;
       const bx = ax * dpr * (1 - s);
       const by = ay * dpr * (1 - s);
       const W = canvas.width;
       const H = canvas.height;
-      const pass = (alpha: number, inset: number) => {
+      /** Whole cells for the solid fill, or the cells' logo pieces. */
+      const pass = (alpha: number, pieces: boolean) => {
         ctx.globalAlpha = alpha;
+        ctx.beginPath();
         for (let i = 0; i < word.ink.length; i++) {
           const n = word.ink[i];
           const gx = n % word.cols;
@@ -864,11 +920,13 @@ export function WordsCanvas() {
           const t = Math.round((oy + gy * cell) * k + by);
           const b = Math.round((oy + (gy + 1) * cell) * k + by);
           if (b <= 0 || t >= H) continue;
-          ctx.fillRect(l, t, r - l - inset, b - t - inset);
+          if (pieces) tracePiece(ctx, word.kind[i], l, t, r - l, b - t);
+          else ctx.rect(l, t, r - l, b - t);
         }
+        ctx.fill();
       };
-      if (solid > 0) pass(solid, 0);
-      if (solid < 1) pass(1, gap);
+      if (solid > 0) pass(solid, false);
+      if (solid < 1) pass(1, true);
       ctx.restore();
     };
 
