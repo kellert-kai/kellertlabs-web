@@ -65,7 +65,7 @@ export function LogoTap({
       onClick={(e) => {
         // The footer's mark on the home page: build here and stay put, since a
         // trip "home" from home would only jump to the top, away from it.
-        if (!onArrive && pathname === "/") e.preventDefault();
+        if (!onArrive && pathname === "/" && !e.metaKey && !e.ctrlKey && !e.shiftKey) e.preventDefault();
         play(e.currentTarget, true);
       }}
     >
