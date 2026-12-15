@@ -15,6 +15,61 @@ function unpack(m: { cols: number; rows: number; mask: string }): Uint8Array {
   return cells;
 }
 
+/*
+  THE LOGO'S SHAPES, NOT DOTS (Kai, 2026-12-15: "Instead of made out of dots
+  can we make it out of the shapes of logo tightly packed"). Every cell of the
+  word is now one piece cut from the KL mark's vocabulary: its square, its
+  right triangles, and its bars. A cell is read as four quarters of the mask:
+  - all four inked: a solid piece, chosen by the cell's hash from the square,
+    a square split into two triangles (either diagonal), or two bars (either
+    way), so a stroke reads as the mark's blocks packed tight;
+  - three inked: the right triangle that fills them, which is what lets a
+    diagonal like the K's run clean instead of stepping;
+  - two side by side: a half bar; two corner to corner: a triangle;
+  - one: the mark's small square in that quarter.
+  Each shape is in unit cell coordinates, already inset by the gap that
+  separates neighbouring pieces, and is a list of polygons.
+*/
+const GAP = 0.14;
+const A = GAP / 2;
+const Z = 1 - GAP / 2;
+const M0 = 0.5 - GAP / 4;
+const M1 = 0.5 + GAP / 4;
+type Poly = readonly number[];
+const SHAPES: readonly (readonly Poly[])[] = [
+  /* 0 square */ [[A, A, Z, A, Z, Z, A, Z]],
+  /* 1 split, falling diagonal */ [[A, A, Z, A, A, Z], [Z, A + GAP, Z, Z, A + GAP, Z]],
+  /* 2 split, rising diagonal */ [[A, A, Z, A, Z, Z], [A, A + GAP, A, Z, Z - GAP, Z]],
+  /* 3 two upright bars */ [[A, A, M0, A, M0, Z, A, Z], [M1, A, Z, A, Z, Z, M1, Z]],
+  /* 4 two lying bars */ [[A, A, Z, A, Z, M0, A, M0], [A, M1, Z, M1, Z, Z, A, Z]],
+  /* 5..8 triangle missing the top left, top right, bottom left, bottom right */
+  [[Z, A, Z, Z, A, Z]],
+  [[A, A, A, Z, Z, Z]],
+  [[A, A, Z, A, Z, Z]],
+  [[A, A, Z, A, A, Z]],
+  /* 9..12 half bar: left, right, top, bottom */
+  [[A, A, M0, A, M0, Z, A, Z]],
+  [[M1, A, Z, A, Z, Z, M1, Z]],
+  [[A, A, Z, A, Z, M0, A, M0]],
+  [[A, M1, Z, M1, Z, Z, A, Z]],
+  /* 13..14 corner to corner: the triangle over that diagonal */
+  [[A, A, Z, A, Z, Z]],
+  [[Z, A, Z, Z, A, Z]],
+  /* 15..18 the small square in one quarter: top left, top right, bottom left, bottom right */
+  [[A, A, M0, A, M0, M0, A, M0]],
+  [[M1, A, Z, A, Z, M0, M1, M0]],
+  [[A, M1, M0, M1, M0, Z, A, Z]],
+  [[M1, M1, Z, M1, Z, Z, M1, Z]],
+];
+
+/** A cell's hash, so its piece and its throw are the same on every visit. */
+function hash(i: number): number {
+  let h = (i * 2654435761) >>> 0;
+  h ^= h >>> 15;
+  h = (h * 2246822519) >>> 0;
+  return (h >>> 9) & 1023;
+}
+
 /**
  * The dot-matrix wordmark, disturbed by the pointer.
  *
@@ -68,7 +123,11 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       point disappears into solid type. Blocks are OR'd rather than sampled, so
       thin strokes thicken slightly instead of dropping out.
     */
-    const MIN_CELL = 2.4;
+    const MIN_CELL = 5.5;
+    /*
+      Raised from 2.4 for the logo shapes (2026-12-15): a triangle or a pair
+      of bars needs about 5px to read as one, on a phone as on a desktop.
+    */
     /*
       A section title is far smaller than the wordmark (30px of cap height on
       a phone), so it takes a finer grid, and its blocks are a MAJORITY vote
@@ -76,7 +135,11 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       to three source columns a side, which closed the gaps between letters:
       the I and B of LIBRARY ran together on Kai's phone (2026-12-13).
     */
-    const MIN_TITLE_CELL = 1.9;
+    const MIN_TITLE_CELL = 5.5;
+    /*
+      Raised from 1.9 with the shapes. Each cell is now judged by its four
+      quarters, each a majority vote, so the letter gaps stay open.
+    */
     /** Below this screen width the wordmark spans the screen, not the column. */
     const PHONE = 640;
 
@@ -129,28 +192,56 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let vy = new Float32Array(0);
     let step = 1;
 
+    /** Which of SHAPES each inked cell draws. */
+    let kind = new Uint8Array(0);
+
     const buildGrid = (nextStep: number) => {
       step = nextStep;
       gCols = Math.ceil(cols / step);
       gRows = Math.ceil(rows / step);
       ink = [];
+      const kinds: number[] = [];
+      const half = Math.max(1, step >> 1);
+      // How much of one quarter of a cell the mask inks, 0 to 1.
+      const cover = (x0: number, x1: number, y0: number, y1: number) => {
+        let on = 0;
+        let seen = 0;
+        for (let y = y0; y < Math.min(y1, rows); y++) {
+          for (let x = x0; x < Math.min(x1, cols); x++) {
+            seen++;
+            on += cells[y * cols + x];
+          }
+        }
+        return seen ? on / seen : 0;
+      };
       for (let gy = 0; gy < gRows; gy++) {
         for (let gx = 0; gx < gCols; gx++) {
-          let on = 0;
-          let seen = 0;
-          for (let sy = 0; sy < step; sy++) {
-            const y = gy * step + sy;
-            if (y >= rows) break;
-            for (let sx = 0; sx < step; sx++) {
-              const x = gx * step + sx;
-              if (x >= cols) break;
-              seen++;
-              on += cells[y * cols + x];
-            }
-          }
-          if (title ? on * 2 >= seen && on > 0 : on > 0) ink.push(gy * gCols + gx);
+          const x0 = gx * step;
+          const y0 = gy * step;
+          const xm = step > 1 ? x0 + half : x0 + 1;
+          const ym = step > 1 ? y0 + half : y0 + 1;
+          const tl = cover(x0, xm, y0, ym) >= 0.5;
+          const tr = step > 1 ? cover(xm, x0 + step, y0, ym) >= 0.5 : tl;
+          const bl = step > 1 ? cover(x0, xm, ym, y0 + step) >= 0.5 : tl;
+          const br = step > 1 ? cover(xm, x0 + step, ym, y0 + step) >= 0.5 : tl;
+          const n = +tl + +tr + +bl + +br;
+          if (!n) continue;
+          const i = gy * gCols + gx;
+          let k: number;
+          if (n === 4) k = [0, 0, 1, 2, 3, 4][hash(i) % 6];
+          else if (n === 3) k = !tl ? 5 : !tr ? 6 : !bl ? 7 : 8;
+          else if (n === 2) {
+            if (tl && bl) k = 9;
+            else if (tr && br) k = 10;
+            else if (tl && tr) k = 11;
+            else if (bl && br) k = 12;
+            else k = tl ? 13 : 14;
+          } else k = tl ? 15 : tr ? 16 : bl ? 17 : 18;
+          ink.push(i);
+          kinds.push(k);
         }
       }
+      kind = Uint8Array.from(kinds);
       ox = new Float32Array(ink.length);
       oy = new Float32Array(ink.length);
       vx = new Float32Array(ink.length);
@@ -160,10 +251,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         // A hash, not Math.random(), so a cell behaves identically on every
         // resize and every visit. Gives each cell its own throw weight, which
         // is what stops the disturbance looking like a clean circle.
-        let h = (ink[n] * 2654435761) >>> 0;
-        h ^= h >>> 15;
-        h = (h * 2246822519) >>> 0;
-        jitter[n] = 0.55 + (((h >>> 9) & 1023) / 1023) * 0.9;
+        jitter[n] = 0.55 + (hash(ink[n] + 7) / 1023) * 0.9;
       }
     };
 
@@ -289,21 +377,56 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let lastInk = "";
 
     const paint = () => {
-      const dot = Math.max(1, cell * 0.72);
       ctx.clearRect(0, 0, cssW, cssH);
       ctx.fillStyle = inkColour();
+      /*
+        Pieces at home go into one path and one fill. A thrown piece dims a
+        little, which reads as the word coming apart rather than merely
+        rearranging, and turns with its throw, so it tumbles like a loose
+        block; those are filled one by one.
+      */
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      const loose: number[] = [];
       for (let n = 0; n < ink.length; n++) {
+        if (Math.abs(ox[n]) + Math.abs(oy[n]) > 0.3) {
+          loose.push(n);
+          continue;
+        }
         const i = ink[n];
         const gx = i % gCols;
-        const gy = (i - gx) / gCols;
-        const homeX = padL + gx * cell;
-        const homeY = padT + gy * cell;
+        const x = padL + gx * cell;
+        const y = padT + ((i - gx) / gCols) * cell;
+        for (const p of SHAPES[kind[n]]) {
+          ctx.moveTo(x + p[0] * cell, y + p[1] * cell);
+          for (let j = 2; j < p.length; j += 2) ctx.lineTo(x + p[j] * cell, y + p[j + 1] * cell);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+      for (const n of loose) {
+        const i = ink[n];
+        const gx = i % gCols;
+        const x = padL + gx * cell + ox[n] + cell / 2;
+        const y = padT + ((i - gx) / gCols) * cell + oy[n] + cell / 2;
         const thrown = Math.abs(ox[n]) + Math.abs(oy[n]);
-        const dispersed = Math.min(1, thrown / (cell * 10));
-        // Thrown cells dim slightly, which is what reads as the word dissolving
-        // rather than merely rearranging.
-        ctx.globalAlpha = 1 - dispersed * 0.45;
-        ctx.fillRect(homeX + ox[n], homeY + oy[n], dot, dot);
+        ctx.globalAlpha = 1 - Math.min(1, thrown / (cell * 10)) * 0.45;
+        const turn = ((ox[n] - oy[n]) / cell) * 0.12 * jitter[n];
+        const c = Math.cos(turn) * cell;
+        const sn = Math.sin(turn) * cell;
+        ctx.beginPath();
+        for (const p of SHAPES[kind[n]]) {
+          for (let j = 0; j < p.length; j += 2) {
+            const u = p[j] - 0.5;
+            const v = p[j + 1] - 0.5;
+            const X = x + u * c - v * sn;
+            const Y = y + u * sn + v * c;
+            if (j) ctx.lineTo(X, Y);
+            else ctx.moveTo(X, Y);
+          }
+          ctx.closePath();
+        }
+        ctx.fill();
       }
       ctx.globalAlpha = 1;
     };
