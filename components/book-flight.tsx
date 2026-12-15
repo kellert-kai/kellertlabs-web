@@ -358,6 +358,22 @@ export function BookFlight() {
       }
     };
 
+    // On a phone the card sits under the pile, so a tap on a book near the
+    // top would show its card off screen. Scroll just far enough to show it.
+    const phone = matchMedia("(max-width: 47.99rem)");
+    const onPick = (e: Event) => {
+      const t = e.target as HTMLInputElement;
+      if (!phone.matches || !t.classList?.contains("stack-radio")) return;
+      const card = cardOf(t.id.slice(5));
+      if (!card) return;
+      requestAnimationFrame(() => {
+        const r = card.getBoundingClientRect();
+        const over = r.bottom + 16 - innerHeight;
+        if (over > 0 && r.top - over > 0)
+          scrollBy({ top: over, behavior: still.matches ? "auto" : "smooth" });
+      });
+    };
+
     // A book still flying back: the page is overflow hidden, but Lenis
     // scrolls it by script, so the wheel must not reach Lenis (on window).
     const onWheel = (e: WheelEvent) => {
@@ -372,6 +388,7 @@ export function BookFlight() {
 
     const events: [string, EventListener, AddEventListenerOptions?][] = [
       ["click", onClick as EventListener],
+      ["change", onPick],
       ["beforetoggle", onToggle, { capture: true }],
       ["pointerdown", onDown as EventListener],
       ["pointermove", onMove as EventListener],

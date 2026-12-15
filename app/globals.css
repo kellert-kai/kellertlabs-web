@@ -2038,7 +2038,8 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   .stack {
     --h: min(64vw, 300px);
     --k: 0.075px;
-    --tmin: 24px;
+    /* 28px, not 24: the thinnest books are easier to hit with a thumb. */
+    --tmin: 28px;
     transform: rotateX(-22deg) rotateY(-14deg);
   }
   .stack-item {
@@ -2053,9 +2054,25 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   .stack .book-spine-text small {
     display: none;
   }
+  /* Short on a phone, so it sits right under the pile and the screen shows
+     the book pulled out and its card together: cover, title and the button.
+     The key idea is the first thing on the reading card instead. */
   .stack-card {
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 12px;
+    align-items: start;
+  }
+  .card-cover {
+    grid-row: 1 / span 2;
+  }
+  .card-idea {
+    display: none;
+  }
+  .card-open {
+    grid-column: 2;
+    /* 44px tall: a thumb's size. */
+    padding: 15px 22px;
   }
 }
 
@@ -2327,20 +2344,39 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   border-radius: 14px;
 }
 
-/* A phone: the panel is the top of the card, the text runs under it. */
+/* A phone: the panel is the top of the card and the text runs under it, and
+   since 2026-12-16 (Kai: "Mobile optimse book pages") the whole card scrolls
+   as one, the way a phone page does: the book up top, then the reading, with
+   no small box of text to scroll inside. The popover itself is the scroller,
+   so the glide is never clipped; the close button and the scrim stay fixed,
+   the button dark-backed so it still shows over the white card. */
 @media (max-width: 47.99rem) {
   .book-open {
-    align-items: end;
+    place-items: start center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .book-scrim {
+    position: fixed;
+  }
+  .book-close {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    background: rgb(17 18 20 / 0.72);
   }
   .read {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 40fr) minmax(0, 60fr);
+    grid-template-rows: auto auto;
     width: calc(100vw - 24px);
-    height: calc(100svh - 84px);
-    margin-bottom: 12px;
+    height: auto;
+    min-height: calc(100svh - 84px);
+    margin: 72px 0 12px;
   }
   .read-stage {
     margin: 8px 8px 0;
+    height: min(52svh, 440px);
   }
   .read-spin {
     --h: min(64cqh, calc(50cqw / var(--aspect, 0.66)));
@@ -2352,7 +2388,17 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
     display: none;
   }
   .read-text {
-    padding: 22px 20px 32px;
+    overflow: visible;
+    padding: 24px 20px 40px;
+  }
+  .read .page-title {
+    font-size: 1.75rem;
+  }
+  .read .page-lede {
+    font-size: 1.06rem;
+  }
+  .read .page-body {
+    font-size: 1rem;
   }
 }
 
