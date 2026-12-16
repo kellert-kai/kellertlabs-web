@@ -13,7 +13,7 @@
 export const TITLES = {
   products: { word: "PRODUCTS" },
   library: { word: "THE LIBRARY" },
-  story: { word: "STORY" },
+  story: { word: "OUR STORY" },
 } as const;
 
 export type TitleName = keyof typeof TITLES;

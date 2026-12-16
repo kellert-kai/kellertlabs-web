@@ -167,7 +167,7 @@ export function SiteFooter() {
               <ul className="mt-4 flex flex-col gap-3">
                 {[
                   { href: "/press", label: "Press Centre" },
-                  { href: "/story", label: "Story" },
+                  { href: "/story", label: "Our Story" },
                 ].map(({ href, label }) => (
                   <li key={href}>
                     <a href={href} className="type-footer-link">

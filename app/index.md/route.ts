@@ -57,7 +57,7 @@ function body(): string {
     "## Pages",
     "",
     `- [Home](${SITE_URL}/)`,
-    `- [Story](${url("/story")}): How Kellert Labs started, and what it makes.`,
+    `- [Our Story](${url("/story")}): How Kellert Labs started.`,
     `- [Press Centre](${url("/press")}): The Kellert Labs monogram, how it is built, its colours, and the files to use it.`,
     `- [Legal](${url("/legal")})`,
     "",
