@@ -375,7 +375,15 @@ is white unless it opts out the same way.
   glass, without lens or running light, on the legal info boxes and contents
   list, the Story rows, the Brand kit's mark downloads, and as a rim on the
   white pages' footer. The white pages stay FLAT white behind it, Kai's call:
-  no gradient ground. Not on product tiles, the shelf or the book.
+  no gradient ground. Not on product tiles.
+- **The Library is frosted** (2026-12-16, Kai: "Make it frosted"): its own
+  glass, not `.glass-panel`. Plate, glass shelf under the pile, pile card,
+  reading card, book panel, pills and close button carry blur, a bright rim
+  and a soft shadow; the open book's backdrop is blurred, not dark. The one
+  place a shadow is allowed on body content (DESIGN.md, Chrome). The reading
+  card's book opens to its pages with a checkbox and radios, no script
+  (globals.css, OPEN TO READ). Paper Pages (a page-flip reader) is the other
+  option he was offered and can still ask for.
 
 - Top bar on white (2026-12-14, Kai: "very slightly more visible on white"): on the white sections only the bar gets a 3.5% grey wash and a 7% inner hairline, scaled by --lg-light, so black sections are unchanged. No drop shadow still. Do not go heavier without his say.
 

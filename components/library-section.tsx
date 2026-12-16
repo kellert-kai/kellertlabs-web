@@ -1,10 +1,17 @@
-import { Book3D } from "@/components/book";
+import { Book3D, type Leaf } from "@/components/book";
 import { BookFlight } from "@/components/book-flight";
 import { DotTitle } from "@/components/dot-title";
 import { LIBRARY, bookYear, coverSize, type Book } from "@/lib/library";
 import { SHELL } from "@/lib/site";
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+const LeafNumber = ({ n }: { n: number }) => (
+  <>
+    <p className="leaf-num">{pad(n)}</p>
+    <p className="leaf-kicker">Key idea</p>
+  </>
+);
 
 /**
  * The book opened, since 2026-12-16 (Kai picked "Glide to card, but make the
@@ -22,6 +29,30 @@ function OpenBook({ book }: { book: Book }) {
   const id = `book-${book.slug}`;
   const { width, height } = coverSize(book.slug);
   const [lede, ...rest] = book.summary;
+  // The book's own pages: the summary's opening, then each key idea. Each
+  // leaf's back carries the next idea's number, so an open spread reads
+  // number on the left, idea on the right.
+  const leaves: Leaf[] = [
+    {
+      front: (
+        <>
+          <p className="leaf-kicker">Summary</p>
+          <p className="leaf-text">{lede}</p>
+        </>
+      ),
+      back: <LeafNumber n={1} />,
+    },
+    ...book.ideas.map((idea, n) => ({
+      front: (
+        <>
+          <p className="leaf-kicker">Key idea {pad(n + 1)}</p>
+          <p className="leaf-title">{idea.title}</p>
+          <p className="leaf-text">{idea.body}</p>
+        </>
+      ),
+      back: n + 1 < book.ideas.length ? <LeafNumber n={n + 2} /> : undefined,
+    })),
+  ];
   return (
     <div
       id={id}
@@ -62,24 +93,95 @@ function OpenBook({ book }: { book: Book }) {
         }
       >
         <div className="read-bg" aria-hidden="true" />
-        <div
-          className="read-stage"
-          tabIndex={0}
-          role="img"
-          aria-label={`${book.title}, as a 3D book. Drag it, or use the arrow keys, to turn it.`}
-        >
-          <div className="read-space" aria-hidden="true" />
-          <div className="read-float">
-            <div className="read-bob">
-              <div className="read-spin">
-                <Book3D book={book} decoding="sync" />
+        <div className="read-panel">
+          <div
+            className="read-stage"
+            tabIndex={0}
+            role="img"
+            aria-label={`${book.title}, as a 3D book. Drag it, or use the arrow keys, to turn it.`}
+          >
+            <div className="read-space" aria-hidden="true" />
+            <div className="read-float">
+              <div className="read-bob">
+                <div className="read-spin">
+                  <div className="read-pose">
+                    <Book3D
+                      book={book}
+                      decoding="sync"
+                      inside={
+                        <>
+                          <p className="leaf-kicker">{bookYear(book)}</p>
+                          <p className="leaf-name">{book.title}</p>
+                          <p className="leaf-by">{book.author}</p>
+                        </>
+                      }
+                      leaves={leaves}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
+            <p className="read-hint" aria-hidden="true">
+              <span className="hint-pointer">Drag to spin</span>
+              <span className="hint-touch">Swipe to spin</span>
+            </p>
           </div>
-          <p className="read-hint" aria-hidden="true">
-            <span className="hint-pointer">Drag to spin</span>
-            <span className="hint-touch">Swipe to spin</span>
-          </p>
+
+          {/* Open to read, with no script: a checkbox opens the cover and a
+              radio per page turns the leaves (globals.css, OPEN TO READ). */}
+          <input
+            type="checkbox"
+            id={`open-${book.slug}`}
+            className="read-open"
+            aria-label={`Open ${book.title} to its pages`}
+          />
+          <label htmlFor={`open-${book.slug}`} className="read-btn read-open-btn" aria-hidden="true">
+            Open the book
+          </label>
+          <label htmlFor={`open-${book.slug}`} className="read-btn read-shut-btn" aria-hidden="true">
+            Close the book
+          </label>
+          <div className="read-pager" role="group" aria-label="Pages">
+            {leaves.map((_, k) => (
+              <input
+                key={k}
+                type="radio"
+                name={`pg-${book.slug}`}
+                id={`pg-${book.slug}-${k}`}
+                className="pg-input"
+                data-k={k}
+                defaultChecked={k === 0}
+                aria-label={`Page ${k + 1} of ${leaves.length}`}
+              />
+            ))}
+            {leaves.map((_, k) =>
+              k > 0 ? (
+                <label key={`b${k}`} htmlFor={`pg-${book.slug}-${k - 1}`} className="read-btn pg-back" data-at={k} aria-hidden="true">
+                  Back
+                </label>
+              ) : (
+                <span key="b0" className="read-btn pg-back is-off" data-at={0} aria-hidden="true">
+                  Back
+                </span>
+              )
+            )}
+            {leaves.map((_, k) => (
+              <span key={`n${k}`} className="pg-count" data-at={k} aria-hidden="true">
+                {k + 1} of {leaves.length}
+              </span>
+            ))}
+            {leaves.map((_, k) =>
+              k < leaves.length - 1 ? (
+                <label key={`f${k}`} htmlFor={`pg-${book.slug}-${k + 1}`} className="read-btn pg-next" data-at={k} aria-hidden="true">
+                  Next
+                </label>
+              ) : (
+                <span key={`f${k}`} className="read-btn pg-next is-off" data-at={k} aria-hidden="true">
+                  Next
+                </span>
+              )
+            )}
+          </div>
         </div>
 
         <div

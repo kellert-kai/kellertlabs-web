@@ -1627,10 +1627,14 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
    boards in the real book's colour (--spine). Laid flat by
    rotateZ(-90deg) rotateY(90deg) about its centre: the spine faces the
    reader, the cover faces up and the head points left. Covers are in their
-   real colour (DESIGN.md, Colour). No shadows.
+   real colour (DESIGN.md, Colour). The plate, the shelf and the card are
+   frosted glass with a soft shadow since 2026-12-16 (DESIGN.md, Chrome).
    ========================================================================== */
 
-/* The plate keeps the wallpaper round the pile, not behind it. */
+/* The plate: frosted glass since 2026-12-16 (Kai: "Make it frosted"). The
+   wallpaper shows through it, blurred, and a soft shadow lifts it off the
+   page. The one place a shadow is allowed on the site's body (DESIGN.md,
+   Glass). Tokens, so it reads on the dark page under reduced motion too. */
 .stack-wrap {
   position: relative;
   display: grid;
@@ -1639,9 +1643,18 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   align-items: center;
   margin-bottom: clamp(120px, 15vh, 160px);
   padding: clamp(24px, 3vw, 48px);
-  border: 1px solid var(--color-line);
+  border: 1px solid color-mix(in srgb, var(--color-chalk) 7%, transparent);
   border-radius: clamp(20px, 2vw, 28px);
-  background: var(--color-void);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-void) 78%, transparent),
+    color-mix(in srgb, var(--color-void) 52%, transparent)
+  );
+  box-shadow:
+    0 24px 60px -20px rgb(8 9 10 / 0.18),
+    inset 0 1px 0 color-mix(in srgb, var(--color-void) 100%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
 }
 .stack-stage {
   display: flex;
@@ -1659,8 +1672,42 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   display: flex;
   flex-direction: column;
   align-items: center;
+  position: relative;
   transform-style: preserve-3d;
   transform: rotateX(-26deg) rotateY(-28deg);
+}
+/* A slab of frosted glass the pile stands on (2026-12-16, Kai: "Make it
+   frosted"): ::after its top, ::before its front edge. No backdrop blur on
+   these, which a 3D plane cannot carry: a light tint, a bright rim. */
+.stack::after,
+.stack::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: calc(var(--h) * 1.16);
+  margin-left: calc(var(--h) * -0.58);
+  pointer-events: none;
+}
+.stack::after {
+  height: calc(var(--h) * 0.92);
+  margin-top: calc(var(--h) * -0.46);
+  border: 1px solid rgb(255 255 255 / 0.95);
+  border-radius: 14px;
+  background:
+    linear-gradient(120deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.35) 45%, rgb(214 222 228 / 0.45)),
+    rgb(232 237 240 / 0.4);
+  box-shadow:
+    0 0 0 1px rgb(8 9 10 / 0.06),
+    0 18px 40px rgb(8 9 10 / 0.12);
+  transform: rotateX(90deg);
+}
+.stack::before {
+  height: 9px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(rgb(255 255 255 / 0.95), rgb(206 214 220 / 0.7));
+  box-shadow: 0 0 0 1px rgb(8 9 10 / 0.06);
+  transform: translateZ(calc(var(--h) * 0.46));
 }
 .stack-item {
   --w: calc(var(--h) * var(--aspect, 0.66)); /* this cover's own width */
@@ -1831,8 +1878,18 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
    in the boards' edges (--board thick, the book's colour), leaves between. */
 .book-3d {
   --board: calc(0.5px + clamp(1.5px, calc(var(--t) * 0.07), 2.5px));
-  --leaf: #f7f8f8;
-  --leaf-edge: #d9dcde;
+  --leaf: #f1eadb;
+}
+/* Real paper edges (2026-12-16, Kai picked a page block): fine leaves, a few
+   denser bands, a light catch near the cover, warm shade at the ends. Set
+   here, not on .book-3d, so --grain resolves on each face. */
+.book-3d::before,
+.book-end {
+  --leaves:
+    repeating-linear-gradient(var(--grain), transparent 0 0.55px, rgb(110 90 60 / 0.24) 0.55px 0.9px),
+    repeating-linear-gradient(var(--grain), transparent 0 2.9px, rgb(90 70 40 / 0.13) 2.9px 3.6px),
+    repeating-linear-gradient(var(--grain), transparent 0 7.3px, rgb(255 255 255 / 0.4) 7.3px 8px),
+    var(--leaf);
 }
 .book-3d::before {
   content: "";
@@ -1841,10 +1898,12 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   bottom: 0;
   right: calc((var(--t) + 1px) / -2 + 0.5px);
   width: calc(var(--t) + 1px);
+  --grain: 90deg;
   background:
-    linear-gradient(90deg, var(--spine) var(--board), transparent 0 calc(100% - var(--board)), var(--spine) 0),
-    linear-gradient(90deg, rgb(0 0 0 / 0.14), transparent 22% 78%, rgb(0 0 0 / 0.14)),
-    repeating-linear-gradient(90deg, var(--leaf) 0 2px, var(--leaf-edge) 2px 3px);
+    linear-gradient(90deg, var(--spine) var(--board), rgb(0 0 0 / 0.28) 0 calc(var(--board) + 1px), transparent 0 calc(100% - var(--board) - 1px), rgb(0 0 0 / 0.28) 0 calc(100% - var(--board)), var(--spine) 0),
+    linear-gradient(180deg, rgb(60 45 25 / 0.28), transparent 12% 88%, rgb(60 45 25 / 0.14)),
+    linear-gradient(90deg, rgb(255 255 255 / 0.35), transparent 40%, rgb(60 45 25 / 0.12)),
+    var(--leaves);
   transform: rotateY(90deg);
   /* Seen from inside, at rest, it would paint a hairline over the spine's
      top and bottom edge. */
@@ -1861,12 +1920,13 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   left: -0.5px;
   width: calc(var(--w) + 1px);
   height: calc(var(--t) + 1px);
+  --grain: 180deg;
   background:
-    linear-gradient(180deg, var(--spine) var(--board), transparent 0 calc(100% - var(--board)), var(--spine) 0),
+    linear-gradient(180deg, var(--spine) var(--board), rgb(0 0 0 / 0.28) 0 calc(var(--board) + 1px), transparent 0 calc(100% - var(--board) - 1px), rgb(0 0 0 / 0.28) 0 calc(100% - var(--board)), var(--spine) 0),
     linear-gradient(90deg, var(--spine) calc(var(--board) + 1px), transparent 0),
-    linear-gradient(180deg, rgb(0 0 0 / 0.14), transparent 22% 78%, rgb(0 0 0 / 0.14)),
-    linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 3%, transparent 99%, rgb(0 0 0 / 0.1)),
-    repeating-linear-gradient(180deg, var(--leaf) 0 2px, var(--leaf-edge) 2px 3px);
+    linear-gradient(90deg, rgb(60 45 25 / 0.22), transparent 8% 94%, rgb(60 45 25 / 0.12)),
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 40%, rgb(60 45 25 / 0.12)),
+    var(--leaves);
   backface-visibility: hidden;
   pointer-events: none;
 }
@@ -1933,11 +1993,22 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
     display: inline;
   }
 }
+/* A frosted card on the frosted plate (2026-12-16, Kai: "Make it frosted"). */
 .stack-card {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 18px;
   align-items: end;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-void) 90%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-void) 50%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-chalk) 5%, transparent),
+    0 18px 40px -12px rgb(8 9 10 / 0.14),
+    inset 0 1px 0 color-mix(in srgb, var(--color-void) 95%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
   visibility: hidden;
   opacity: 0;
   translate: 0 12px;
@@ -2062,6 +2133,8 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
     column-gap: 16px;
     row-gap: 12px;
     align-items: start;
+    padding: 12px;
+    border-radius: 16px;
   }
   .card-cover {
     grid-row: 1 / span 2;
@@ -2104,7 +2177,9 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
    .read-bg), then drifts and turns slowly (.read-bob, .read-spin), and a
    drag or swipe on the panel spins it with momentum. Transforms and opacity
    only. Without script the card simply fades in and the book stands still.
-   No shadows. Paper and ink are fixed colours, not tokens.
+   Since 2026-12-16 the card is frosted glass over a blurred page and the
+   panel is clear glass (Kai: "Make it frosted"), and the book opens to its
+   pages (OPEN TO READ). Paper and ink are fixed colours, not tokens.
    ========================================================================== */
 
 /* Held until the book has flown back and landed, not just until it closes. */
@@ -2117,7 +2192,6 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   --ink: #111214;
   --ink-2: #555b61;
   --rule: rgb(17 18 20 / 0.14);
-  --space: #0b0c0e;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -2142,14 +2216,35 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
 }
 .book-open:popover-open {
   display: grid;
-  background: rgb(8 9 10 / 0.84);
+  background: rgb(226 230 233 / 0.3);
   transition:
     background-color 400ms var(--ease-out),
     display 800ms allow-discrete,
     overlay 800ms allow-discrete;
 }
+/* Frosted since 2026-12-16 (Kai: "Make it frosted"): the page behind is
+   blurred, not darkened. On the backdrop, so the card's own glass above it
+   still sees the page. */
 .book-open::backdrop {
   background: transparent;
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition:
+    -webkit-backdrop-filter 400ms var(--ease-out) 300ms,
+    backdrop-filter 400ms var(--ease-out) 300ms;
+}
+.book-open:popover-open::backdrop {
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  transition:
+    -webkit-backdrop-filter 400ms var(--ease-out),
+    backdrop-filter 400ms var(--ease-out);
+}
+@starting-style {
+  .book-open:popover-open::backdrop {
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+  }
 }
 
 /* The whole scrim closes the book; the card sits above it. */
@@ -2168,9 +2263,13 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   place-items: center;
   width: 48px;
   height: 48px;
-  border: 1px solid rgb(242 244 245 / 0.35);
+  border: 1px solid rgb(255 255 255 / 0.9);
   border-radius: 999px;
-  color: #f2f4f5;
+  background: rgb(255 255 255 / 0.6);
+  box-shadow: 0 8px 22px rgb(8 9 10 / 0.12), inset 0 1px 0 #fff;
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
   cursor: pointer;
   transition: background-color var(--dur-2) var(--ease-out);
 }
@@ -2189,11 +2288,11 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
 }
 @media (hover: hover) {
   .book-close:hover {
-    background-color: rgb(242 244 245 / 0.12);
+    background-color: rgb(255 255 255 / 0.88);
   }
 }
 .book-close:focus-visible {
-  outline: 2px solid #f2f4f5;
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -2231,21 +2330,35 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
 }
 
 /* The card's white, its own layer so it can grow from the cover alone. */
+/* Frosted glass since 2026-12-16: the blurred page shows through, a bright
+   rim and a soft shadow hold its edge. */
 .read-bg {
   position: absolute;
   inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.9);
   border-radius: 20px;
-  background: var(--paper);
+  background: rgb(255 255 255 / 0.62);
+  box-shadow:
+    0 0 0 1px rgb(8 9 10 / 0.05),
+    0 30px 70px rgb(8 9 10 / 0.18),
+    inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
   transform-origin: 0 0;
 }
 
 /* The dark panel the book floats in. The panel's colour is its own layer
    (.read-space) so it fades in after the book arrives, and the book flies
    over everything else. */
-.read-stage {
+/* The panel holds the stage and the open-to-read controls over it. */
+.read-panel {
   position: relative;
   z-index: 1;
   margin: 10px 0 10px 10px;
+}
+.read-stage {
+  position: absolute;
+  inset: 0;
   container-type: size;
   perspective: 1500px;
   touch-action: none;
@@ -2262,13 +2375,19 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   outline-offset: 3px;
   border-radius: 14px;
 }
+/* A pane of clearer glass the book floats in (was a dark panel until
+   2026-12-16). */
 .read-space {
   position: absolute;
   inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.85);
   border-radius: 14px;
   background:
-    radial-gradient(60% 50% at 50% 46%, rgb(255 255 255 / 0.07), transparent 70%),
-    var(--space);
+    radial-gradient(60% 50% at 50% 46%, rgb(255 255 255 / 0.55), transparent 72%),
+    linear-gradient(160deg, rgb(255 255 255 / 0.5), rgb(220 226 230 / 0.32));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -24px 48px rgb(8 9 10 / 0.05);
 }
 .read-float,
 .read-bob {
@@ -2316,18 +2435,293 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
 }
 .read-hint {
   position: absolute;
-  inset: auto 0 16px;
+  inset: 16px 0 auto;
   text-align: center;
   font-family: var(--font-sans);
   font-size: var(--text-ledger);
   letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: rgb(242 244 245 / 0.55);
+  color: rgb(17 18 20 / 0.5);
   pointer-events: none;
   transition: opacity 400ms var(--ease-out);
 }
 .read-stage.is-spun .read-hint {
   opacity: 0;
+}
+
+/* ============================================================================
+   OPEN TO READ (2026-12-16, Kai picked it with Frosted). The book in the
+   reading card opens to its own pages with no script: the checkbox
+   .read-open swings the cover open about the spine (--open) while the book
+   stops turning and settles with the spread facing the reader (.read-pose),
+   and a radio per page (.pg-input) turns that many leaves. Back and Next are
+   labels for the radios either side; the arrow keys on a radio turn pages
+   too. The pages are the summary's opening, then one per key idea; the text
+   column beside keeps the whole summary. BookFlight holds the spin still
+   while the book is open and shuts it before the book flies home.
+   ========================================================================== */
+.read .library-cover,
+.read .book-hinge,
+.book-inside {
+  transform-origin: 0 50%;
+  transition: transform 900ms cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+.read .library-cover {
+  transform: translateZ(calc(var(--t) / 2)) rotateY(var(--open, 0deg));
+}
+.read .book-hinge {
+  transform: translateZ(calc(var(--t) / 2 + 0.5px)) rotateY(var(--open, 0deg));
+}
+.read:has(.read-open:checked) .book-3d {
+  --open: -178deg;
+}
+
+/* The cover's inside: a title page, turned to face into the book. */
+.book-inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5em;
+  padding: 12%;
+  border-radius: 3px 0 0 3px;
+  background:
+    linear-gradient(270deg, rgb(60 45 25 / 0.14), transparent 10%),
+    #f6f1e6;
+  color: #1d1a16;
+  text-align: center;
+  transform: translateZ(calc(var(--t) / 2 - 0.5px)) rotateY(var(--open, 0deg)) translateX(100%) rotateY(180deg);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.book-inside,
+.book-leaves {
+  font-size: calc(var(--h) * 0.04);
+  pointer-events: none;
+}
+.book-leaves {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+/* The last page under the leaves, so the book is never hollow. */
+.book-leaves::before {
+  content: "";
+  position: absolute;
+  inset: 2px 3px 2px 0;
+  background: #efe7d6;
+  transform: translateZ(calc(var(--t) / -2 + 1.5px));
+}
+.book-leaf {
+  --lz: calc(var(--t) / 2 - 1px - var(--i) * 0.6px);
+  position: absolute;
+  inset: 2px 3px 2px 0;
+  transform-style: preserve-3d;
+  transform-origin: 0 50%;
+  transform: translateZ(var(--lz)) rotateY(var(--turn, 0deg));
+  transition: transform 850ms cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+/* A turned leaf lies on the open cover, the latest on top. */
+.read:has(.read-open:checked):has(.pg-input[data-k="1"]:checked) .book-leaf:nth-child(-n + 1),
+.read:has(.read-open:checked):has(.pg-input[data-k="2"]:checked) .book-leaf:nth-child(-n + 2),
+.read:has(.read-open:checked):has(.pg-input[data-k="3"]:checked) .book-leaf:nth-child(-n + 3),
+.read:has(.read-open:checked):has(.pg-input[data-k="4"]:checked) .book-leaf:nth-child(-n + 4),
+.read:has(.read-open:checked):has(.pg-input[data-k="5"]:checked) .book-leaf:nth-child(-n + 5) {
+  --turn: calc(-176deg + var(--i) * 0.8deg);
+  --lz: calc(var(--t) / 2 + 1px + var(--i) * 0.6px);
+}
+.leaf-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 10% 9% 8% 11%;
+  background:
+    linear-gradient(90deg, rgb(60 45 25 / 0.13), transparent 9%),
+    #faf6ee;
+  color: #3b352d;
+  line-height: 1.4;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.leaf-back {
+  display: grid;
+  align-content: end;
+  padding: 10% 11% 9% 9%;
+  background:
+    linear-gradient(270deg, rgb(60 45 25 / 0.13), transparent 9%),
+    #faf6ee;
+  transform: rotateY(180deg);
+}
+.leaf-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.62em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a7c69;
+}
+.leaf-title {
+  margin-top: 0.7em;
+  font-family: var(--font-sans);
+  font-size: 1.1em;
+  line-height: 1.22;
+  font-weight: 600;
+  color: #1d1a16;
+}
+.leaf-text {
+  margin-top: 0.6em;
+  font-family: var(--font-sans);
+}
+.leaf-num {
+  font-family: var(--font-display);
+  font-size: 4.6em;
+  line-height: 0.9;
+  font-variation-settings: "wght" 700, "wdth" 104;
+  color: rgb(60 45 25 / 0.16);
+}
+.leaf-name {
+  font-family: var(--font-display);
+  font-size: 1.5em;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  font-variation-settings: "wght" 700, "wdth" 104;
+}
+.leaf-by {
+  font-size: 0.82em;
+  color: #5e554a;
+}
+
+/* Open, the book holds still with its spread centred, tipped back a touch
+   as if on a desk, and the panel clips what reaches past it. */
+.read-pose {
+  position: absolute;
+  transform-style: preserve-3d;
+  transition: transform 900ms var(--ease-out);
+}
+.read:has(.read-open:checked) .read-pose {
+  transform: translateX(calc(var(--w) * 0.46)) scale(0.92) rotateX(7deg);
+}
+.read:has(.read-open:checked) .read-spin,
+.read:has(.read-open:checked) .read-bob {
+  transform: none !important;
+  transition: transform 700ms var(--ease-out);
+}
+.read:has(.read-open:checked) .read-stage {
+  overflow: hidden;
+  border-radius: 14px;
+  cursor: default;
+}
+.read:has(.read-open:checked) .read-hint {
+  opacity: 0;
+}
+
+/* The controls: frosted pills over the panel. The inputs are kept in the tab
+   order and announced; the labels are what a finger or pointer presses. */
+.read-open,
+.pg-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.read-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.66);
+  box-shadow: 0 6px 18px rgb(8 9 10 / 0.1), inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  label.read-btn:hover {
+    background-color: rgb(255 255 255 / 0.9);
+  }
+}
+.read-btn.is-off {
+  opacity: 0.4;
+  cursor: default;
+}
+.read-open-btn,
+.read-shut-btn,
+.read-pager {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  translate: -50% 0;
+  transition:
+    opacity 300ms var(--ease-out),
+    visibility 300ms,
+    background-color var(--dur-2) var(--ease-out);
+}
+.read-open-btn {
+  bottom: 14px;
+}
+.read-shut-btn {
+  top: 12px;
+}
+.read-pager {
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.read-shut-btn,
+.read-pager,
+.read:has(.read-open:checked) .read-open-btn {
+  visibility: hidden;
+  opacity: 0;
+}
+.read:has(.read-open:checked) .read-shut-btn,
+.read:has(.read-open:checked) .read-pager {
+  visibility: visible;
+  opacity: 1;
+}
+.read-pager [data-at] {
+  display: none;
+}
+.read-pager:has(.pg-input[data-k="0"]:checked) [data-at="0"],
+.read-pager:has(.pg-input[data-k="1"]:checked) [data-at="1"],
+.read-pager:has(.pg-input[data-k="2"]:checked) [data-at="2"],
+.read-pager:has(.pg-input[data-k="3"]:checked) [data-at="3"],
+.read-pager:has(.pg-input[data-k="4"]:checked) [data-at="4"],
+.read-pager:has(.pg-input[data-k="5"]:checked) [data-at="5"] {
+  display: inline-flex;
+}
+.pg-count {
+  min-width: 4.6em;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-ledger);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.read-panel:has(.read-open:focus-visible) .read-btn:not(.pg-back, .pg-next),
+.read-pager:has(.pg-input:focus-visible) .pg-count {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 999px;
 }
 
 .read-text {
@@ -2364,7 +2758,6 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
     position: fixed;
     top: 12px;
     right: 12px;
-    background: rgb(17 18 20 / 0.72);
   }
   .read {
     grid-template-columns: minmax(0, 1fr);
@@ -2374,18 +2767,23 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
     min-height: calc(100svh - 84px);
     margin: 72px 0 12px;
   }
-  .read-stage {
+  .read-panel {
     margin: 8px 8px 0;
-    height: min(52svh, 440px);
+    height: min(56svh, 460px);
   }
   .read-spin {
     --h: min(64cqh, calc(50cqw / var(--aspect, 0.66)));
   }
   .read-hint {
-    bottom: 10px;
+    top: 12px;
   }
   .read .book-spine-text small {
     display: none;
+  }
+  /* Open on a phone: the page being read fills the panel and the left page
+     shows at the edge. */
+  .read:has(.read-open:checked) .read-pose {
+    transform: translateX(calc(var(--w) * 0.12)) scale(1.22) rotateX(6deg);
   }
   .read-text {
     overflow: visible;
@@ -2414,8 +2812,19 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
 @media (prefers-reduced-motion: reduce) {
   .book-open,
   .book-open:popover-open,
+  .book-open::backdrop,
   .read,
-  .read-hint {
+  .read-hint,
+  .read .library-cover,
+  .read .book-hinge,
+  .book-inside,
+  .book-leaf,
+  .read-pose,
+  .read-spin,
+  .read-bob,
+  .read-open-btn,
+  .read-shut-btn,
+  .read-pager {
     transition: none !important;
   }
 }
@@ -2547,7 +2956,8 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
    and square corners. No lens and no running light; those stay the bar's.
    On: the legal info boxes and contents list, the Story rows, the Brand kit's
    mark downloads, and the footer's top edge on the white pages. Not on the
-   product tiles, the pile or the open book. This is the second call site
+   product tiles. The Library has its own frosted glass since 2026-12-16
+   (THE STACK and THE OPEN BOOK, above). This is the second call site
    the .glass note above asks to be recorded: glass is now a system for
    boxed content, still never for body text columns. Unlayered, so it beats
    the border and background utilities at a call site.

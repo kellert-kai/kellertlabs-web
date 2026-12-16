@@ -94,6 +94,15 @@ only by the spine and board gradients the pile already uses, so the
 exception is closed: a shadow, a glow or a raised card on the site's own
 chrome or body content is banned everywhere, the Library included.
 
+**The Library is frosted glass** (2026-12-16, Kai: "Make it frosted"). This
+reopens glass and shadow for the Library alone: the pile's plate, the glass
+shelf the pile stands on, the pile's card, the reading card, its book panel,
+its pills and its close button are frosted (a blur of what is behind, a
+bright rim, a soft drop shadow), and the page behind an open book is blurred,
+not darkened. Everywhere else the rule above still holds. No lens, no colour
+split, no glow. The books keep real page edges (cream leaves) and the book in
+the reading card opens to its own pages ("Open to read").
+
 The footer (`components/site-chrome.tsx`) is a colophon: the mark and the
 three words as a sentence on the left, then Studio (darce.app, Instagram and
 Facebook, which replaced Email on 2026-09-11) and Documents (printed from

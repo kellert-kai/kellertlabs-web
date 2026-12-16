@@ -79,6 +79,7 @@ export function BookFlight() {
       pop: HTMLElement;
       spin: HTMLElement;
       bob: HTMLElement;
+      open: HTMLInputElement | null; // the book opened to its pages
       q: Q;
       v: [number, number]; // spin about the screen's x and y, rad/ms
       drag?: { id: number; x: number; y: number; t: number };
@@ -94,6 +95,13 @@ export function BookFlight() {
       if (!f) return;
       const dt = Math.min(48, now - f.last);
       f.last = now;
+      // Open to its pages, it holds still (CSS pins it), and when it shuts
+      // it starts again from rest.
+      if (f.open?.checked) {
+        f.q = [1, 0, 0, 0];
+        f.v = [0, 0];
+        f.t0 = now;
+      }
       if (!f.drag) {
         const k = 1 - Math.exp(-dt / SETTLE);
         f.v[0] -= f.v[0] * k;
@@ -114,6 +122,7 @@ export function BookFlight() {
       const spin = pop.querySelector<HTMLElement>(".read-spin");
       const bob = pop.querySelector<HTMLElement>(".read-bob");
       if (!spin || !bob) return;
+      shut(pop);
       // Each opening starts fresh: the "Drag to spin" hint shows again.
       pop.querySelector(".read-stage")?.classList.remove("is-spun");
       for (const el of [spin, bob]) {
@@ -121,13 +130,13 @@ export function BookFlight() {
         el.style.transform = "";
       }
       const now = performance.now();
-      live = { pop, spin, bob, q: [1, 0, 0, 0], v: [0, 0], raf: 0, last: now, t0: now };
+      live = { pop, spin, bob, open: pop.querySelector(".read-open"), q: [1, 0, 0, 0], v: [0, 0], raf: 0, last: now, t0: now };
       if (!still.matches) live.raf = requestAnimationFrame(tick);
     };
 
     const stageOf = (e: Event) => {
       const t = e.target as Element;
-      return live && t.closest?.(".read-stage") && live.pop.contains(t) ? live : null;
+      return live && !live.open?.checked && t.closest?.(".read-stage") && live.pop.contains(t) ? live : null;
     };
     const onDown = (e: PointerEvent) => {
       const f = stageOf(e);
@@ -241,6 +250,9 @@ export function BookFlight() {
 
     const cancelAll = (pop: HTMLElement) =>
       pop.querySelectorAll("*").forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
+    // Shut the book to its cover, on the first page.
+    const shut = (pop: HTMLElement) =>
+      pop.querySelectorAll("input").forEach((i) => (i.checked = i.defaultChecked));
 
     // Per popover: the flight back and its poll, so a reopen mid-close can
     // call them off.
@@ -298,6 +310,12 @@ export function BookFlight() {
       if ((e as ToggleEvent).newState === "open") return start(pop);
       const f = live?.pop === pop ? live : null;
       if (f) stop();
+      // An open book shuts at once, so the flight home is measured from, and
+      // lands as, the closed cover.
+      if (pop.querySelector(".read-open:checked")) {
+        shut(pop);
+        cancelAll(pop);
+      }
       const card = cardOf(pop.id.slice(5));
       if (!card?.hasAttribute("data-open")) return;
       const done = () => {
