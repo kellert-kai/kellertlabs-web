@@ -63,7 +63,14 @@ export function SiteNav() {
           spacer, inside the zero-height sticky header, so the header itself
           sticks at exactly top: 0. */}
       <div aria-hidden="true" className="h-3 sm:h-5" />
-      <div className="glass liquid-glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-start gap-3 rounded-none px-5 py-4 sm:px-7 sm:py-5">
+      {/* Since 2026-12-16 (Kai: "slight color inversion") the glass is its own
+          layer behind the logo, not the logo's parent, so the logo can invert
+          against the page seen through the glass (`.nav-invert`). A
+          backdrop-filter parent would isolate it and leave nothing to invert. */}
+      <div className="nav-shell pointer-events-auto relative mx-auto flex max-w-[1080px] items-center justify-start gap-3 px-5 py-4 sm:px-7 sm:py-5">
+        <div aria-hidden="true" className="glass liquid-glass absolute inset-0 rounded-none">
+          <LiquidLens />
+        </div>
         {/*
           The KL monogram and the wordmark, set separately (brand kit,
           2026-11-22): the mark is the official file, the name is live text in
@@ -72,7 +79,7 @@ export function SiteNav() {
         */}
         <LogoTap
           label={SITE_NAME}
-          className="flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
+          className="nav-invert relative flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
         >
           <span className="nav-mark">
             <KlMark className="h-7 sm:h-8" />
@@ -82,7 +89,6 @@ export function SiteNav() {
             {SITE_NAME}
           </span>
         </LogoTap>
-        <LiquidLens />
       </div>
     </header>
   );
