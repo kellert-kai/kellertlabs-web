@@ -58,12 +58,6 @@ export default function LegalIndex() {
               </div>
               <div className="sm:col-span-8 sm:flex sm:items-start sm:justify-between sm:gap-6">
                 <span className="type-body max-w-[60ch] text-chalk-2">{d.summary}</span>
-                <span
-                  aria-hidden
-                  className="mt-1 hidden shrink-0 text-chalk-3 transition-transform duration-200 group-hover:translate-x-1 sm:block"
-                >
-                  →
-                </span>
               </div>
             </Link>
           </li>

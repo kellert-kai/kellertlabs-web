@@ -10,7 +10,6 @@ import {
   LEGAL_DOCS,
   getDoc,
   legalPath,
-  otherDocs,
 } from "@/lib/legal";
 
 /* ------------------------------------------------------------------ *
@@ -174,7 +173,6 @@ export function LegalArticle({
   sections: LegalSection[];
 }) {
   const doc = getDoc(slug);
-  const related = otherDocs(slug);
 
   return (
     <main
@@ -323,28 +321,6 @@ export function LegalArticle({
               </p>
             </div>
 
-            {/* related */}
-            <div className="mt-12 max-w-[68ch] lg:mt-20 lg:border-t lg:border-line lg:pt-10">
-              <p className="type-label text-chalk-3">Related documents</p>
-              <ul className="mt-4 grid list-none gap-x-8 gap-y-3 sm:grid-cols-2">
-                {related.map((d) => (
-                  <li key={d.slug}>
-                    <Link
-                      href={legalPath(d.slug)}
-                      className="group flex items-center justify-between gap-3 border-b border-line pb-3 text-chalk-2 transition-colors duration-200 hover:text-chalk"
-                    >
-                      <span>{d.shortTitle}</span>
-                      <span
-                        aria-hidden
-                        className="text-chalk-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                      >
-                        →
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </div>
       </div>

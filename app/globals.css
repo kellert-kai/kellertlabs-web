@@ -475,9 +475,17 @@ body {
   }
 }
 
-/* "Are you an AI agent?" (components/agent-link.tsx) is styled exactly like
-   the other footer links since 2026-12-17: Kai called the always-on chevron,
-   indent and brighter colour a glitch. It keeps its two-tap behaviour. */
+/* NO LINK ARROWS (Kai, 2026-12-17: "Remove these arrows everywhere"). The
+   footer links lose their chevron and the slide that made room for it; the
+   colour change on hover and tap stays as the feedback. "Are you an AI
+   agent?" (components/agent-link.tsx) looks like the rest and keeps its
+   two-tap behaviour. */
+.type-footer-link::before {
+  display: none;
+}
+.type-footer-link.type-footer-link > span {
+  transform: none;
+}
 
 /* The footer email: a plain link, no arrow and no slide (Kai, 2026-12-06),
    so it never pushes into the social icons beside it. */

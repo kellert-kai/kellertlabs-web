@@ -173,13 +173,13 @@ export function LegalDock({ count }: { count: number }) {
   return (
     <nav className="legal-dock lg:hidden" aria-label="Sections">
       <button type="button" onClick={() => go(at - 1)} disabled={at <= 0}>
-        <span aria-hidden>←</span> Previous
+        Previous
       </button>
       <span className="legal-dock-pos">
         {at < 0 ? `${count} sections` : `${at + 1} of ${count}`}
       </span>
       <button type="button" onClick={() => go(at + 1)} disabled={at >= count - 1}>
-        Next <span aria-hidden>→</span>
+        Next
       </button>
     </nav>
   );
