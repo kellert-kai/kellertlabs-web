@@ -134,7 +134,10 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       every side, and the pane fills the word plus that inset, so it never
       runs past the column on a phone.
     */
-    const glass: TitleGlass | null = title ? mountTitleGlass(host) : null;
+    // A title inside a frosted panel (data-bare; Kai, 2026-12-17: "Move the
+    // word The Library into the frosted glass panel") has no pane of its own.
+    const bare = host.hasAttribute("data-bare");
+    const glass: TitleGlass | null = title && !bare ? mountTitleGlass(host) : null;
     let ins = 0;
 
     const resize = () => {
@@ -162,7 +165,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         */
         const want_cap = Number.parseFloat(getComputedStyle(host).getPropertyValue("--dot-cap")) || 48;
         // The inset follows the cap: about 0.6 of it, 16px at the least.
-        ins = snap(Math.max(16, Math.min(40, want_cap * 0.6)));
+        ins = bare ? 0 : snap(Math.max(16, Math.min(40, want_cap * 0.6)));
         cell = fit(Math.min((want_cap * cols) / CAP, host.clientWidth - ins * 2));
         pad = snap(Math.max(PAD_MIN, cell * PAD_CELLS));
         const wordW = cols * cell + pad * 2 + ins * 2;

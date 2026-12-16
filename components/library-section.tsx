@@ -259,9 +259,11 @@ export function Library() {
       {/* No ledger rule here since 2026-12-11 (Kai): the heading stands alone,
           flush left on the shell's edge like the rest of the page. The
           "13 books I recommend." line under it went on 2026-12-13 (Kai). */}
-      <DotTitle name="library" id="library-title" label="The Library" />
       <style>{pickRules}</style>
-      <div className="stack-wrap mt-[clamp(40px,7vh,88px)]">
+      {/* The title sits inside the frosted plate since 2026-12-17 (Kai:
+          "Move the word The Library into the frosted glass panel"). */}
+      <div className="stack-wrap frost-panel">
+        <DotTitle name="library" id="library-title" label="The Library" className="panel-title" bare />
         <div className="stack-stage">
           <div className="stack" role="radiogroup" aria-label="Pick a book">
             {LIBRARY.map((book, i) => {

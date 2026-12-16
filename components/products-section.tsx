@@ -123,7 +123,10 @@ export function Products() {
 
   return (
     <section id="products" className={`products ${SHELL}`} aria-labelledby="products-title">
-      <DotTitle name="products" id="products-title" label="Products" />
+      {/* Title and tiles in one frosted panel since 2026-12-17 (Kai: "do the
+          same for Products" as the Library). */}
+      <div className="frost-panel products-panel">
+      <DotTitle name="products" id="products-title" label="Products" className="panel-title" bare />
       <ul className="products-grid">
         {cards.map(({ p, label, body, live }) => (
           <li key={p.slug}>
@@ -160,6 +163,7 @@ export function Products() {
           </li>
         ))}
       </ul>
+      </div>
     </section>
   );
 }
