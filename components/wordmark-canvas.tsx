@@ -2,31 +2,37 @@
 
 import { useEffect, useRef } from "react";
 
+import { CAP, layoutWord } from "@/lib/block-font";
+import { hash01, tracePiece, tracePieceTurned } from "@/lib/logo-shapes";
 import { TITLES, type TitleName } from "@/lib/titles";
+import { mountTitleGlass, type TitleGlass } from "@/components/title-glass";
 import { WORDMARK } from "@/lib/wordmark";
 
-/** Unpack a mask to a flat Uint8Array of 0/1, row-major, LSB first. */
-function unpack(m: { cols: number; rows: number; mask: string }): Uint8Array {
-  const bin = atob(m.mask);
-  const cells = new Uint8Array(m.cols * m.rows);
-  for (let i = 0; i < cells.length; i++) {
-    cells[i] = (bin.charCodeAt(i >> 3) >> (i & 7)) & 1;
-  }
-  return cells;
-}
-
 /**
- * The dot-matrix wordmark, disturbed by the pointer.
+ * The wordmark and the section titles, built from the KL mark's pieces and
+ * disturbed by the pointer.
  *
- * The lazy half. The mask, the cell loop and the simulation all live here;
+ * The lazy half. The letters, the piece loop and the simulation all live here;
  * components/wordmark-mount.tsx is the only thing the entry bundle pays for.
  *
+ * THE LETTERS are the hand built block alphabet in lib/block-font.ts, the
+ * same one the opening words use (Kai, 2026-12-15: "make all the letters
+ * symmetrical ... Perfectly built"). They used to be the display face baked
+ * to a mask and coarsened to a grid at run time, which is where the lopsided
+ * letters came from. Nothing is sampled now: a word is the same pieces at
+ * every size, each on its own module.
+ *
  * MOTION IS CAUSED. The word sits solid and silent until a pointer crosses it,
- * scatters the cells it passes, and lets them spring back behind it. Nothing
+ * scatters the pieces it passes, and lets them spring back behind it. Nothing
  * loops, nothing drifts, and the rAF loop STOPS as soon as every cell has
  * settled, so an idle page runs no frames at all. That is the difference
  * between an instrument that responds and a decoration that animates, which is
  * the line DESIGN.md draws.
+ *
+ * NO ARRIVAL (Kai, 2026-12-14). On home the titles used to be shed by the
+ * flock's helix, cell by cell, as they scrolled up. Kai dropped the helix
+ * for a plain page, so every title now simply rests
+ * as its word, on every page. No faint copy of the word is ever left standing.
  *
  * It rests solid rather than scattered on purpose: this is the studio's name,
  * and a visitor who never moves a mouse over it, or cannot, should still read
@@ -47,23 +53,22 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
 
-    const source = title ? TITLES[title] : WORDMARK;
-    const cells = unpack(source);
-    const { cols, rows } = source;
+    const word = layoutWord(title ? TITLES[title].word : WORDMARK.word);
+    const { cols, gx, gy, kind } = word;
+    const count = gx.length;
 
     /*
-      The canvas is BIGGER than the word, by PAD_CELLS on every side, because
-      scattered cells travel outward and a canvas sized to the artwork clips
-      them: the effect then runs perfectly and cannot be seen.
+      The canvas is BIGGER than the word on every side, because scattered
+      pieces travel outward and a canvas sized to the artwork clips them: the
+      effect then runs perfectly and cannot be seen. At least this many CSS
+      px, or `PAD_CELLS` modules where the modules are large.
     */
-    const PAD_CELLS = 15;
-    /*
-      The grid COARSENS on narrow screens. The mask is 333 cells wide, which on
-      a 375px phone is 1.1px per cell, and the dot texture that is the whole
-      point disappears into solid type. Blocks are OR'd rather than sampled, so
-      thin strokes thicken slightly instead of dropping out.
-    */
-    const MIN_CELL = 2.4;
+    const PAD_MIN = 40;
+    const PAD_CELLS = 1.5;
+    /** The share of its column KELLERT spans, from a tablet up. */
+    const SPAN = 0.96;
+    /** Below this screen width the wordmark spans the screen, not the column. */
+    const PHONE = 640;
 
     /*
       Simulation, tuned against captures of both states rather than by feel.
@@ -75,8 +80,9 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       and correct and produced a barely visible smear: measured, not felt, is
       the only way to tell those apart.
 
-      RADIUS_CELLS is in CELLS, not pixels, so the field keeps its proportion to
-      the word when the grid coarsens on a narrow screen.
+      The radius is a base plus a share of the module, so the field keeps
+      about one size on screen from a 6px title module to KELLERT's 34px one,
+      while still clearing a few pieces of the largest.
 
       Note that a parked cursor always reaches equilibrium however hard it
       pushes, because the falloff sends the force to zero at the rim while the
@@ -84,8 +90,9 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       here that produces a cell trapped in a limit cycle, which is what would
       otherwise stop the loop from ever sleeping.
     */
-    const RADIUS_CELLS = 26;
-    const PUSH = 1.35;
+    const radiusOf = (c: number) => 44 + c * 2.6;
+    /** Push per frame, as a fraction of the radius. */
+    const PUSH = 0.05;
     const SPRING = 0.055;
     const DAMP = 0.86;
     /**
@@ -102,94 +109,121 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     const REST_V = 0.05;
     const REST_D = 0.15;
 
-    // Annotated, because WORDMARK is `as const` so cols/rows are literal types
-    // and these are reassigned when the grid coarsens.
-    let gCols: number = cols;
-    let gRows: number = rows;
-    let ink: number[] = [];
-    let jitter = new Float32Array(0);
-    let ox = new Float32Array(0);
-    let oy = new Float32Array(0);
-    let vx = new Float32Array(0);
-    let vy = new Float32Array(0);
-    let step = 1;
-
-    const buildGrid = (nextStep: number) => {
-      step = nextStep;
-      gCols = Math.ceil(cols / step);
-      gRows = Math.ceil(rows / step);
-      ink = [];
-      for (let gy = 0; gy < gRows; gy++) {
-        for (let gx = 0; gx < gCols; gx++) {
-          let on = 0;
-          for (let sy = 0; sy < step && !on; sy++) {
-            const y = gy * step + sy;
-            if (y >= rows) break;
-            for (let sx = 0; sx < step; sx++) {
-              const x = gx * step + sx;
-              if (x < cols && cells[y * cols + x]) { on = 1; break; }
-            }
-          }
-          if (on) ink.push(gy * gCols + gx);
-        }
-      }
-      ox = new Float32Array(ink.length);
-      oy = new Float32Array(ink.length);
-      vx = new Float32Array(ink.length);
-      vy = new Float32Array(ink.length);
-      jitter = new Float32Array(ink.length);
-      for (let n = 0; n < ink.length; n++) {
-        // A hash, not Math.random(), so a cell behaves identically on every
-        // resize and every visit. Gives each cell its own throw weight, which
-        // is what stops the disturbance looking like a clean circle.
-        let h = (ink[n] * 2654435761) >>> 0;
-        h ^= h >>> 15;
-        h = (h * 2246822519) >>> 0;
-        jitter[n] = 0.55 + (((h >>> 9) & 1023) / 1023) * 0.9;
-      }
-    };
+    const ox = new Float32Array(count);
+    const oy = new Float32Array(count);
+    const vx = new Float32Array(count);
+    const vy = new Float32Array(count);
+    // A hash, not Math.random(), so a piece behaves identically on every
+    // resize and every visit. Gives each piece its own throw weight, which
+    // is what stops the disturbance looking like a clean circle.
+    const jitter = Float32Array.from({ length: count }, (_, n) => 0.55 + hash01(n * 2 + 7) * 0.9);
 
     let cssW = 0;
     let cssH = 0;
     let cell = 0;
     let pad = 0;
+    /** Where the word's first cell sits in the canvas. */
+    let padL = 0;
+    /** The canvas's left edge, relative to its wrapper. */
+    let shiftX = 0;
+    let padT = 0;
     let dpr = 1;
+    /*
+      A title sits on its own pane of glass (Kai, 2026-12-16; see
+      components/title-glass.ts). The word is inset in the pane by `ins` on
+      every side, and the pane fills the word plus that inset, so it never
+      runs past the column on a phone.
+    */
+    // A title inside a frosted panel (data-bare; Kai, 2026-12-17: "Move the
+    // word The Library into the frosted glass panel") has no pane of its own.
+    const bare = host.hasAttribute("data-bare");
+    const glass: TitleGlass | null = title && !bare ? mountTitleGlass(host) : null;
+    let ins = 0;
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Up to 3, not 2: most Android phones run at 2.625 or 3, and a 2x
+      // canvas rescaled by the browser loses the whole pixel edges below.
+      dpr = Math.min(3, window.devicePixelRatio || 1);
+      /*
+        Everything that places a piece is a whole number of DEVICE pixels:
+        the module, the word's origin and the canvas itself. A module of 5.8
+        device pixels would give every piece a different soft edge and gaps
+        that wander between one pixel and two; on whole pixels every square
+        is the same square. It costs under one device pixel a module.
+      */
+      const snap = (v: number) => Math.round(v * dpr) / dpr;
+      const fit = (width: number) => Math.max(1, Math.floor((width * dpr) / cols)) / dpr;
+      const vw = document.documentElement.clientWidth;
       if (title) {
         /*
           A section title (Kai, 2026-12-09): sized by its cap height,
           --dot-cap on the host, capped so the word fits the column, and set
           flush left. The canvas hangs out by its padding on every side so
-          scattered cells are not clipped, while the host keeps exactly the
+          scattered pieces are not clipped, while the host keeps exactly the
           word's height in the flow.
         */
         const want_cap = Number.parseFloat(getComputedStyle(host).getPropertyValue("--dot-cap")) || 48;
-        const cap = Math.min(want_cap, (host.clientWidth * rows) / cols);
-        const raw = cap / rows;
-        const want = Math.max(1, Math.ceil(MIN_CELL / raw));
-        if (want !== step || ink.length === 0) buildGrid(want);
-        cell = raw * step;
-        pad = cell * PAD_CELLS;
-        cssW = gCols * cell + pad * 2;
-        cssH = gRows * cell + pad * 2;
-        wrap.style.width = `${Math.round(cssW)}px`;
-        wrap.style.height = `${Math.round(cssH)}px`;
+        // The inset follows the cap: about 0.6 of it, 16px at the least.
+        ins = bare ? 0 : snap(Math.max(16, Math.min(40, want_cap * 0.6)));
+        cell = fit(Math.min((want_cap * cols) / CAP, host.clientWidth - ins * 2));
+        pad = snap(Math.max(PAD_MIN, cell * PAD_CELLS));
+        const wordW = cols * cell + pad * 2 + ins * 2;
+        wrap.style.height = `${Math.round(CAP * cell + pad * 2 + ins * 2)}px`;
+        // The canvas runs the width of the screen, so loose pieces can go
+        // anywhere across it, and it STOPS AT THE SCREEN'S RIGHT EDGE. It
+        // used to run a padding past it, and so did the wrapper, which made
+        // the page wider than the phone: Android Chrome zoomed out to fit,
+        // leaving a white strip down the right and the top bar adrift (Kai,
+        // 2026-12-14). Pieces thrown past the edge are off screen anyway.
+        const left = host.getBoundingClientRect().left;
+        padL = snap(Math.max(pad, left));
+        cssW = vw - left + padL;
+        wrap.style.width = `${Math.round(Math.min(wordW, vw - left + pad))}px`;
         wrap.style.left = `${-pad}px`;
         wrap.style.top = `${-pad}px`;
-        host.style.height = `${Math.round(gRows * cell)}px`;
+        host.style.height = `${Math.round(CAP * cell + ins * 2)}px`;
+        shiftX = pad - padL;
+        // The word moves into the pane; the canvas itself stays put.
+        padL += ins;
+        glass?.place(0, 0, Math.round(cols * cell + ins * 2), Math.round(CAP * cell + ins * 2));
       } else {
-      cssW = r.width;
-      const raw = cssW / (cols + PAD_CELLS * 2);
-      const want = Math.max(1, Math.ceil(MIN_CELL / raw));
-      if (want !== step || ink.length === 0) buildGrid(want);
-      cell = cssW / (gCols + PAD_CELLS * 2);
-      pad = cell * PAD_CELLS;
-      cssH = gRows * cell + pad * 2;
-      wrap.style.height = `${Math.round(cssH)}px`;
+        if (vw < PHONE) {
+          /*
+            On a phone KELLERT breaks out of the column and spans the screen
+            less a slim edge (Kai, 2026-12-14: "Kellert needs to stretch
+            further across"), about 93% of it. The canvas is the full screen
+            wide and starts at its left edge, so it never makes the page
+            wider.
+          */
+          const edge = Math.round(Math.max(12, vw * 0.035));
+          cell = fit(vw - edge * 2);
+          cssW = vw;
+          shiftX = -r.left;
+        } else {
+          /*
+            From a tablet up it spans SPAN of its column, centred, and the
+            canvas reaches a little into the page's own margins either side,
+            never past the screen, so pieces pushed out of the K or the T
+            have somewhere to go.
+          */
+          cell = fit(r.width * SPAN);
+          const out = Math.max(0, Math.min(r.left, vw - r.right, 80));
+          cssW = r.width + out * 2;
+          shiftX = -out;
+        }
+        // Centred in the canvas, which is centred on the column.
+        padL = snap((cssW - cols * cell) / 2);
+        pad = snap(Math.max(PAD_MIN, cell * PAD_CELLS));
+        wrap.style.height = `${Math.round(CAP * cell + pad * 2)}px`;
       }
+      padT = pad + ins;
+      cssW = snap(cssW);
+      cssH = snap(CAP * cell + padT + pad + ins);
+      canvas.style.left = `${shiftX}px`;
+      canvas.style.top = "0px";
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
       const bw = Math.round(cssW * dpr);
       const bh = Math.round(cssH * dpr);
       if (canvas.width !== bw || canvas.height !== bh) {
@@ -227,27 +261,44 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let lastInk = "";
 
     const paint = () => {
-      const dot = Math.max(1, cell * 0.72);
       ctx.clearRect(0, 0, cssW, cssH);
       ctx.fillStyle = inkColour();
-      for (let n = 0; n < ink.length; n++) {
-        const i = ink[n];
-        const gx = i % gCols;
-        const gy = (i - gx) / gCols;
-        const dispersed = Math.min(1, (Math.abs(ox[n]) + Math.abs(oy[n])) / (cell * 10));
-        // Thrown cells dim slightly, which is what reads as the word dissolving
-        // rather than merely rearranging.
-        ctx.globalAlpha = 1 - dispersed * 0.45;
-        ctx.fillRect(pad + gx * cell + ox[n], pad + gy * cell + oy[n], dot, dot);
+      /*
+        Pieces at home go into one path and one fill. A thrown piece dims a
+        little, which reads as the word coming apart rather than merely
+        rearranging, and turns with its throw, so it tumbles like a loose
+        block; those are filled one by one.
+      */
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      const loose: number[] = [];
+      const fade = radiusOf(cell);
+      for (let n = 0; n < count; n++) {
+        if (Math.abs(ox[n]) + Math.abs(oy[n]) > 0.3) {
+          loose.push(n);
+          continue;
+        }
+        tracePiece(ctx, kind[n], padL + gx[n] * cell, padT + gy[n] * cell, cell);
+      }
+      ctx.fill();
+      for (const n of loose) {
+        const x = padL + gx[n] * cell + ox[n] + cell / 2;
+        const y = padT + gy[n] * cell + oy[n] + cell / 2;
+        const thrown = Math.abs(ox[n]) + Math.abs(oy[n]);
+        ctx.globalAlpha = 1 - Math.min(1, thrown / fade) * 0.45;
+        const turn = ((ox[n] - oy[n]) / cell) * 0.12 * jitter[n];
+        ctx.beginPath();
+        tracePieceTurned(ctx, kind[n], x, y, cell, turn);
+        ctx.fill();
       }
       ctx.globalAlpha = 1;
     };
 
     const tick = () => {
       raf = 0;
-      const r = cell * RADIUS_CELLS;
+      const r = radiusOf(cell);
       const r2 = r * r;
-      const push = cell * PUSH;
+      const push = r * PUSH;
       let motion = 0;
       let offset = 0;
 
@@ -259,23 +310,20 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         py = cy - b.top;
       }
 
-      for (let n = 0; n < ink.length; n++) {
-        const i = ink[n];
-        const gx = i % gCols;
-        const gy = (i - gx) / gCols;
-        const homeX = pad + gx * cell;
-        const homeY = pad + gy * cell;
+      for (let n = 0; n < count; n++) {
+        const homeX = padL + gx[n] * cell;
+        const homeY = padT + gy[n] * cell;
 
         if (cx !== null) {
-          const ax = homeX + ox[n] - px;
-          const ay = homeY + oy[n] - py;
-          const d2 = ax * ax + ay * ay;
+          const qx = homeX + ox[n] - px;
+          const qy = homeY + oy[n] - py;
+          const d2 = qx * qx + qy * qy;
           if (d2 < r2) {
             const d = Math.sqrt(d2) || 0.0001;
             // Falloff squared: a soft edge, so the disturbance has no rim.
             const f = (1 - d / r) ** 2 * push * jitter[n];
-            vx[n] += (ax / d) * f;
-            vy[n] += (ay / d) * f;
+            vx[n] += (qx / d) * f;
+            vy[n] += (qy / d) * f;
           }
         }
 
@@ -350,13 +398,20 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     };
     // A parked cursor plus a scrolling page is a moving cursor as far as the
     // canvas is concerned, and no pointer event is fired for it.
+    let pending = 0;
     const onScroll = () => {
       if (cx !== null) wake();
-      // The palette changes with scroll; repaint only when the ink does.
+      // The palette changes with scroll; repaint only when the ink does,
+      // once a frame.
       const now = inkColour();
       if (now !== lastInk) {
         lastInk = now;
-        paint();
+        if (!pending && !raf) {
+          pending = requestAnimationFrame(() => {
+            pending = 0;
+            paint();
+          });
+        }
       }
     };
 
@@ -385,7 +440,8 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       },
       { rootMargin: "120px" },
     );
-    io.observe(wrap);
+    // The canvas, not the wrapper: it includes the padding scattered cells use.
+    io.observe(canvas);
 
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerleave", onLeave);
@@ -394,11 +450,13 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     host.addEventListener("touchend", onTouchEnd, { passive: true });
     host.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
     still.addEventListener("change", settle);
     fine.addEventListener("change", settle);
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(pending);
       ro.disconnect();
       io.disconnect();
       host.removeEventListener("pointermove", onMove);
@@ -408,16 +466,18 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       host.removeEventListener("touchend", onTouchEnd);
       host.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchend", onTouchEnd);
       still.removeEventListener("change", settle);
       fine.removeEventListener("change", settle);
       delete host.dataset.canvas;
+      glass?.destroy();
       if (title) host.style.height = "";
     };
   }, [title]);
 
   return (
     <div ref={wrapRef} className={title ? "dot-title-canvas" : "wordmark-canvas"} aria-hidden="true">
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="pointer-events-none absolute block" />
     </div>
   );
 }

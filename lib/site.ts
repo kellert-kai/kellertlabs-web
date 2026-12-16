@@ -70,7 +70,7 @@ export const PRODUCTS = [
     name: "Ekho",
     href: "https://heyekho.com",
     host: "heyekho.com",
-    // The site's own headline is in the snapshot, so the tile does not say it twice.
+    // The site's own headline is drawn in the card's voice panel, so the tile does not say it twice.
     line: "Something new is on the way.",
     sub: "",
     status: "Coming soon",
@@ -96,10 +96,3 @@ export const RECORD_REVISED = new Date().toISOString().slice(0, 10);
  * Shared by the page, the legal centre and the footer.
  */
 export const SHELL = "mx-auto max-w-[1512px] px-[clamp(20px,4.5vw,88px)]";
-
-/**
- * Where the open Library book stops being a spread and folds top to bottom.
- * `app/globals.css` keeps its own copy in the media query it cannot read this
- * from; the two must move together.
- */
-export const BOOK_FOLD = "(max-width: 47.99rem)";

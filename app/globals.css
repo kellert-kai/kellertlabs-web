@@ -475,6 +475,18 @@ body {
   }
 }
 
+/* LINK ARROWS: footer only (Kai, 2026-12-17). He first asked for arrows
+   off everywhere, then for the footer's chevron and slide back. So the
+   footer keeps them (including "Are you an AI agent?", which slides like the
+   rest on hover and tap), and the same link style used inside a page, such
+   as the Story record links, stays arrow-free. */
+main .type-footer-link::before {
+  display: none;
+}
+main .type-footer-link.type-footer-link > span {
+  transform: none;
+}
+
 /* The footer email: a plain link, no arrow and no slide (Kai, 2026-12-06),
    so it never pushes into the social icons beside it. */
 .type-footer-link.no-arrow::before {
@@ -545,16 +557,6 @@ a {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
 }
-
-/* ============================================================================
-   The ledger rule — the signature typographic move.
-
-   Every section opens with one full-bleed hairline carrying two facts, the rule
-   broken around them:  01 ─────────────────────────  THE MISSION
-   This replaces decoration with an index and makes the page scan like a lab
-   logbook. The mono uppercase eyebrow is deliberately banned: that is DARCE's
-   move, and repeating it would collapse the distinction between the two brands.
-   ========================================================================== */
 
 /* ============================================================================
    SECTION RHYTHM. Three steps, not one constant.
@@ -703,11 +705,29 @@ a {
   background: rgb(255 255 255 / 0.1);
   backdrop-filter: url(#kl-lens) blur(1.5px) saturate(1.5);
 }
+/* On white the clear glass all but vanished (Kai, 2026-12-14: "slightly and
+   very slightly more visible on white"). So on the white sections only, a
+   faint grey wash and an inner hairline at a few percent ink, both scaled by
+   --lg-light so the black sections are unchanged. Still no drop shadow. */
+.liquid-glass,
+.liquid-glass[data-lens="on"] {
+  background-image: linear-gradient(
+    rgb(10 10 10 / calc(0.035 * var(--lg-light))),
+    rgb(10 10 10 / calc(0.035 * var(--lg-light)))
+  );
+  box-shadow: inset 0 0 0 1px rgb(10 10 10 / calc(0.07 * var(--lg-light)));
+}
 /* The running light (Kai, 2026-12-08: "a slight light animation running
    around the outside"). A 2px ring just outside the bar, transparent but for
    one soft bright head that circles it every 7 seconds. Off under reduced
    motion. A recorded exception to DESIGN.md's ban on decoration that moves
    while the reader reads, at Kai's request. */
+/* The reading card's phone zoom when a book is open (see OPEN TO READ). */
+@property --grow {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 @property --lg-angle {
   syntax: "<angle>";
   inherits: false;
@@ -771,22 +791,6 @@ a {
   .liquid-glass {
     background: color-mix(in srgb, var(--color-void) 94%, transparent);
   }
-}
-
-.ledger-line {
-  flex: 1;
-  height: 1px;
-  background: var(--color-line);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition:
-    transform var(--dur-5) var(--ease-out),
-    background var(--dur-2) var(--ease-out);
-}
-
-[data-inview="true"] > .ledger-line {
-  transform: scaleX(1);
-  background: var(--color-line-lit);
 }
 
 /* ============================================================================
@@ -853,11 +857,6 @@ a {
     transition: none !important;
   }
 
-  /* The ledger rule is present at full width rather than drawing in. */
-  .ledger-line {
-    transform: scaleX(1) !important;
-    transition: none !important;
-  }
 
   /* The footer chevron still appears, because it says which link is under the
      pointer, but it arrives without sliding. */
@@ -910,7 +909,7 @@ a {
 html {
   --p: 0;
   --bg: 0;
-  --color-void: color-mix(in oklab, #08090a calc((1 - var(--bg)) * 100%), #f2f4f5);
+  --color-void: color-mix(in oklab, #08090a calc((1 - var(--bg)) * 100%), #ffffff);
   --color-panel: color-mix(in oklab, #101214 calc((1 - var(--bg)) * 100%), #e9ecee);
   --color-raised: color-mix(in oklab, #16191b calc((1 - var(--bg)) * 100%), #dfe3e6);
   --color-line: color-mix(in oklab, #212528 calc((1 - var(--bg)) * 100%), #d3d7da);
@@ -918,6 +917,16 @@ html {
   --color-chalk: color-mix(in oklab, #f2f4f5 calc((1 - var(--bg)) * 100%), #08090a);
   --color-chalk-2: color-mix(in oklab, #a8aeb3 calc((1 - var(--bg)) * 100%), #3a3f44);
   --color-chalk-3: color-mix(in oklab, #7b8288 calc((1 - var(--bg)) * 100%), #5c636a);
+}
+
+/* WHITE PAGES (Kai, 2026-12-13). Every page but home and the Brand kit is
+   white from the top: the same remap the scroll fade ends on, pinned at 1, so
+   the nav, the KL mark and the dot titles all follow without knowing. Home
+   keeps its scroll from graphite to white, and /brand (`.brand-page` on its
+   main) keeps its black. The white end of the palette is pure #ffffff. */
+html:not(:has(.fade-track)):not(:has(.brand-page)) {
+  --bg: 1;
+  color-scheme: light;
 }
 
 .fade-track {
@@ -932,10 +941,57 @@ html {
   align-items: center;
   height: 100svh;
 }
+/* THE WORDS HOLD STILL (Kai's Android, 2026-12-15: "the page scrolls down
+   with obsession"). The sticky stage is pinned to the TOP of the viewport,
+   and when Chrome hides its address bar mid-scroll that top edge slides up
+   the screen by the bar's height, carrying the words with it. The bottom
+   edge of the screen never moves, and Chrome keeps a fixed element anchored
+   with bottom: 0 glued to it through the bar's animation. So the words layer
+   is fixed to the bottom and a large viewport tall: its middle is the same
+   screen pixel with the bar up or down, and its height never changes, so the
+   canvas never redraws for the bar. With the bar showing, the words sit half
+   the bar's height above the middle of what is visible; with it hidden,
+   exactly in the middle. The stage stays as the sticky box that times the
+   scroll (components/scroll-fade.tsx reads its 100svh). On a desktop all
+   three viewport heights are equal and nothing moves. Once the stage has
+   unpinned (`data-hero="past"`, written by scroll-fade) the layer is hidden,
+   because it no longer scrolls away by itself. The bottom edge is the
+   still one in Chrome on Android (`data-anchor="bottom"`, set in
+   app/layout.tsx). Everywhere else the layer is pinned to the TOP: iPhone
+   Safari folds its bar at the bottom, so there the top is what holds still,
+   and the large viewport's height still covers the strip the folded bar
+   leaves. Only with script, which is what hides it at the end. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .fade-stage > .words {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    width: auto;
+    height: 100vh;
+    height: 100lvh;
+  }
+  html[data-anchor="bottom"] .fade-stage > .words {
+    top: auto;
+    bottom: 0;
+  }
+  html[data-hero="past"] .fade-stage > .words {
+    visibility: hidden;
+  }
+}
+
+/* THE BAR STAYS AT THE TOP (Kai, Android, 2026-12-15). For one build the
+   header was fixed to the screen's bottom edge on the home page in Chrome on
+   Android, so it held still while the address bar hid. That left it one
+   address bar below the top with the bar hidden, and Kai asked for it at the
+   very top, sliding up into place. So the header stays the sticky top bar
+   everywhere (components/site-nav.tsx): it rides up with the address bar and
+   ends flush with the top of the screen. The words and the wallpaper still
+   hold still from the bottom edge, which is what keeps the hero steady. */
 
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  /* Home only: the white pages are white with or without motion. */
+  html:has(.fade-track) {
     --p: 0 !important;
     --bg: 0 !important;
   }
@@ -976,15 +1032,20 @@ html {
      full width under a smaller h1.
 
      The fraction is of the shell measure, divided by 7.18em, the widest
-     word's width in this face (MOTIVATION). Below lg the words take 82% of
-     a measure that is already narrow; from lg, 42%. */
+     word's width in this face (MOTIVATION). Below lg the words take 88% of
+     a measure that is already narrow; from lg, 42%. It was 82% until
+     2026-12-15: the block letters (lib/block-font.ts) are 53 modules across
+     MOTIVATION and a module is a whole number of device pixels, and 88% is
+     what gives a 360px phone a 5px module. The canvas reads this font size
+     back to find its measure (EM_WIDE in components/words-canvas.tsx), so
+     the 7.18 here and there must stay the same number. */
   width: fit-content;
   margin-inline: auto;
   /* Centred as a block AND line by line, so the shorter words sit under the
      middle of the longest rather than flush with its left edge. The canvas
      centres each word's cells the same way. */
   text-align: center;
-  font-size: calc((min(100vw, 1512px) - 2 * clamp(20px, 4.5vw, 88px)) * 0.82 / 7.18);
+  font-size: calc((min(100vw, 1512px) - 2 * clamp(20px, 4.5vw, 88px)) * 0.88 / 7.18);
 }
 @media (min-width: 64rem) {
   .words h1 {
@@ -1038,20 +1099,30 @@ html {
    scroll fade never reaches it.
    ========================================================================== */
 .products {
+  margin-top: clamp(96px, 12vh, 160px);
+}
+.thread-zone {
   position: relative;
   z-index: 1;
-  margin-top: clamp(96px, 12vh, 160px);
+  /* Nothing inside may make the page wider than the screen (Kai's phone,
+     2026-12-14: a white strip down the right and a bar that would not stay
+     put, because Android Chrome zooms out to fit anything wider). clip, not
+     hidden: it makes no scroll box, so vertical overhangs, the sticky top
+     bar and the books' popovers are untouched. */
+  overflow-x: clip;
 }
 @media (prefers-reduced-motion: no-preference) {
   .products {
-    /* The screen is solid white from p = 0.75 (lib/timeline.ts), so the
-       section rides up over the pinned stage from about p = 0.81 instead of
-       leaving half a screen of blank page. It pins the white page's palette
-       and paints its own white, because the page underneath is still
-       fading from graphite until p = 0.9. */
-    margin-top: -50svh;
+    margin-top: 0;
     padding-top: clamp(48px, 8vh, 96px);
-    background: #f2f4f5;
+  }
+  .thread-zone {
+    /* The screen is solid white from p = 0.75 (lib/timeline.ts), so the
+       zone rides up over the pinned stage from about p = 0.81 instead of
+       leaving half a screen of blank page. It pins the white page's palette,
+       because the page underneath is still fading from graphite until
+       p = 0.9; the white behind it there is the hero's own fill. */
+    margin-top: -50svh;
     --color-chalk: #08090a;
     --color-chalk-2: #3a3f44;
     --color-chalk-3: #5c636a;
@@ -1068,8 +1139,8 @@ html {
   .products-grid { grid-template-columns: 1fr 1fr; }
 }
 
-/* A tile: the product's own colours, its logo, two lines, a link, and a
-   snapshot rising out of the bottom edge. Every colour here is the
+/* A tile: the product's own colours, its logo, its core feature in words
+   and as a small drawing, and a link. Every colour here is the
    product's, recorded in DESIGN.md, Colour (Kai, 2026-12-09). */
 .product {
   --ink: #f3efe6;
@@ -1079,7 +1150,7 @@ html {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: clamp(24px, 3vw, 44px) clamp(24px, 3vw, 44px) 0;
+  padding: clamp(24px, 3vw, 44px);
   border-radius: clamp(20px, 2vw, 28px);
   color: var(--ink);
   overflow: hidden;
@@ -1147,13 +1218,6 @@ html {
   color: var(--ink);
   text-wrap: balance;
 }
-.product-ekho .product-line {
-  font-family: "EB Garamond", Garamond, "Iowan Old Style", Georgia, "Noto Serif", serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  font-size: clamp(1.75rem, 2.7vw, 2.5rem);
-  line-height: 1.05;
-}
 .product-sub {
   margin-top: 10px;
   font-family: var(--font-sans);
@@ -1179,149 +1243,306 @@ html {
 .product-ekho .product-cta { color: #0e0f0c; }
 .product-cta svg { transition: transform 400ms var(--ease-out); }
 
-/* The snapshot: rises out of the bottom edge, cropped by the tile. */
-.pshot {
+/* "SHOW IT" (Kai, 2026-12-15): each card draws its product's core feature
+   under its line, in place of the old phone and browser snapshots. The
+   start is Reveal's data-inview flag (components/motion.tsx), so there is no
+   new client JS; everything moves on transform and opacity.
+
+   The base rules below are the FINAL picture, so reduced motion (and a
+   browser that never runs the observer) sees the finished drawing. The
+   starting states and the motion live only under no-preference, further
+   down. Colours are the products' own hex, as for the rest of the tile. */
+.product-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.product-live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.product-darce .product-line { font-weight: 700; letter-spacing: -0.025em; }
+
+/* DARCE: a round's breakdown. */
+.pviz {
+  display: block;
+  align-self: stretch;
+  margin-top: clamp(20px, 3vh, 28px);
+  padding: clamp(14px, 1.6vw, 18px);
+  border-radius: 16px;
+  background: rgb(0 0 0 / 0.18);
+  border: 1px solid var(--hair);
+}
+.pviz-lab {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.tl {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 30px;
+  margin-top: 10px;
+}
+.tl i {
+  display: block;
+  flex-basis: 0;
+  height: 100%;
+  background: #f3efe6;
+  opacity: var(--o);
+  transform-origin: bottom;
+}
+/* The playhead: a full-width layer with a 2px line on its left edge, so
+   moving the layer by its own width walks the line across the track. */
+.tl-head {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  transform: translateX(calc(100% - 2px));
+}
+.tl-head::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 10px rgb(255 255 255 / 0.7);
+}
+.tl-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.tl-km-lab { margin-top: 16px; }
+.tl-km {
   position: relative;
   display: block;
-  height: clamp(300px, 30vw, 420px);
-  margin-top: clamp(32px, 5vh, 56px);
-  pointer-events: none;
+  height: 14px;
+  margin-top: 10px;
 }
-.phone {
+.tl-km b {
   position: absolute;
   top: 0;
-  width: clamp(150px, 14vw, 205px);
-  aspect-ratio: 440 / 956;
-  padding: 5px;
-  border-radius: clamp(26px, 2.4vw, 34px);
-  background: #0e0c0a;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08) inset,
-    0 30px 60px -20px rgb(0 0 0 / 0.55),
-    0 12px 24px -12px rgb(0 0 0 / 0.4);
-  transition: transform 600ms var(--ease-out);
-}
-.phone img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: calc(clamp(26px, 2.4vw, 34px) - 5px);
-}
-.phone-front { left: 50%; translate: -18% 0; z-index: 1; }
-.phone-back  { left: 50%; translate: -86% 48px; opacity: 0.96; }
-
-.browser {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: min(100%, 460px);
+  left: calc(var(--m) * 100%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 12px solid #f3efe6;
   translate: -50% 0;
-  border-radius: 14px 14px 0 0;
-  overflow: hidden;
-  background: #0e0f0c;
-  box-shadow:
-    0 0 0 1px rgb(244 238 220 / 0.12),
-    0 30px 60px -20px rgb(0 0 0 / 0.7);
-  transition: transform 600ms var(--ease-out);
 }
-.browser-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  background: #1a1c17;
-  border-bottom: 1px solid rgb(244 238 220 / 0.08);
+.tl-fix {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  align-items: baseline;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
 }
-.browser-dots { display: flex; gap: 6px; }
-.browser-dots i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgb(244 238 220 / 0.18);
-}
-.browser-url {
-  flex: 1;
-  max-width: 220px;
-  margin-inline: auto;
-  translate: -24px 0;
-  padding: 5px 10px;
-  border-radius: 7px;
-  background: rgb(244 238 220 / 0.07);
+.tl-fix-p {
   font-family: var(--font-sans);
-  font-size: 11px;
-  line-height: 1;
-  color: #a9a595;
-  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink);
 }
-.browser-page {
+
+/* Ekho: a voice talking, and the line it says. */
+.pvoice {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: clamp(18px, 2vw, 26px);
-  height: 420px;
-  padding: clamp(18px, 2vw, 24px) clamp(16px, 2vw, 24px) 0;
-}
-.ekho-mark {
-  width: 56px;
-  height: auto;
-}
-.ekho-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 12px;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  padding: 20px;
-  border-radius: 18px;
+  align-self: stretch;
+  padding: 18px 16px;
+  border-radius: 16px;
   background: #7fc29b;
   color: #0e0f0c;
-  text-align: center;
 }
-.ekho-h {
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 44px;
+}
+.wave i {
+  flex: 1;
+  max-width: 5px;
+  height: 100%;
+  border-radius: 3px;
+  background: #1f4d38;
+  transform: scaleY(var(--h));
+}
+.said {
+  display: block;
+  margin-top: 14px;
   font-family: "EB Garamond", Garamond, "Iowan Old Style", Georgia, "Noto Serif", serif;
-  font-size: clamp(1.4rem, 2.3vw, 2rem);
+  font-size: clamp(1.75rem, 2.7vw, 2.375rem);
   line-height: 1.05;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-.ekho-h em { color: #1f4d38; }
-.ekho-s {
-  font-family: var(--font-sans);
-  font-size: 11px;
-  color: #0e0f0c;
+.said em { color: #1f4d38; }
+.product-ekho .product-sub { margin-top: clamp(16px, 2vh, 22px); }
+
+@media (min-width: 48rem) {
+  /* Side by side, the Ekho card's voice panel takes the spare height so
+     both cards end level. */
+  .product-ekho .pvoice { flex: 1 0 auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .product-live { animation: p-live 1.8s ease-in-out infinite; }
+
+  /* DARCE plays once: bars rise left to right, the playhead sweeps the
+     round in 3.2s, each key moment drops as the playhead passes it, and the
+     fix arrives at the end. */
+  .tl i {
+    opacity: 0;
+    transform: scaleY(0.2);
+    transition:
+      opacity 400ms var(--ease-out),
+      transform 500ms var(--ease-out);
+    transition-delay: calc(200ms + var(--i) * 70ms);
+  }
+  .pviz[data-inview="true"] .tl i {
+    opacity: var(--o);
+    transform: none;
+  }
+  .tl-head { opacity: 0; transform: none; }
+  .pviz[data-inview="true"] .tl-head { animation: tl-sweep 3.2s linear 0.9s both; }
+  .tl-km b { opacity: 0; }
+  .pviz[data-inview="true"] .tl-km b {
+    animation: tl-drop 400ms var(--ease-out) calc(0.9s + 3.2s * var(--m)) both;
+  }
+  .tl-fix { opacity: 0; }
+  .pviz[data-inview="true"] .tl-fix { animation: tl-rise 500ms var(--ease-out) 4.15s both; }
+
+  /* Ekho loops every 6.2s: the wave talks for the first 60%, the words
+     arrive one by one while it does, then it goes quiet and the line clears
+     just before the next take. */
+  .pvoice[data-inview="true"] .wave { animation: wave-gate 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .wave i {
+    animation: wave-bar var(--d) ease-in-out var(--p) infinite alternate;
+  }
+  .pvoice[data-inview="true"] .said-1 { animation: said-1 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-2 { animation: said-2 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-3 { animation: said-3 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-4 { animation: said-4 6.2s linear infinite; }
+  .pvoice[data-inview="true"] .said-5 { animation: said-5 6.2s linear infinite; }
+}
+@keyframes p-live {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes tl-sweep {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 1; transform: translateX(calc(100% - 2px)); }
+}
+@keyframes tl-drop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tl-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wave-bar {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}
+@keyframes wave-gate {
+  0%, 60% { transform: scaleY(1); }
+  64%, 96% { transform: scaleY(0.14); }
+  100% { transform: scaleY(1); }
+}
+@keyframes said-1 { 0%, 10% { opacity: 0; } 12%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-2 { 0%, 21% { opacity: 0; } 23%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-3 { 0%, 32% { opacity: 0; } 34%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-4 { 0%, 44% { opacity: 0; } 46%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes said-5 { 0%, 55% { opacity: 0; } 57%, 93% { opacity: 1; } 95%, 100% { opacity: 0; } }
+
+/* SHORTER ON A PHONE (Kai, 2026-12-15: "shorten the products page and make
+   it more mobile optimised"). Below the two-column width the padding, gaps,
+   type and drawings tighten so both cards stay close to one phone screen.
+   Nothing is removed. */
+@media (max-width: 47.99rem) {
+  .products-grid {
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .product {
+    padding: 20px;
+    border-radius: 20px;
+  }
+  .product-logo { height: 24px; }
+  .product-status { padding: 5px 10px; font-size: 11px; }
+  .product-copy { margin-top: 16px; }
+  .product-line { font-size: 1.45rem; }
+  .product-sub { margin-top: 6px; font-size: 0.9rem; }
+  .product-cta {
+    margin-top: 14px;
+    padding: 8px 13px 8px 15px;
+    font-size: 13px;
+  }
+  .pviz {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .tl { height: 24px; margin-top: 8px; }
+  .tl-km-lab { margin-top: 12px; }
+  .tl-km { height: 11px; margin-top: 8px; }
+  .tl-km b {
+    border-left-width: 7px;
+    border-right-width: 7px;
+    border-top-width: 10px;
+  }
+  .tl-fix { margin-top: 10px; padding-top: 10px; }
+  .tl-fix-p { font-size: 12.5px; }
+  .pvoice { padding: 14px; border-radius: 14px; }
+  .wave { height: 34px; }
+  .said { margin-top: 10px; font-size: 1.6rem; }
+  .product-ekho .product-sub { margin-top: 12px; }
 }
 
 @media (hover: hover) {
-  .product:hover .phone-front,
-  .product:hover .browser { transform: translateY(-14px); }
-  .product:hover .phone-back { transform: translateY(-6px); }
   .product:hover .product-cta svg { transform: translate(2px, -2px); }
 }
-.product:focus-visible .phone-front,
-.product:focus-visible .browser { transform: translateY(-14px); }
-.product:active .phone-front,
-.product:active .browser { transform: translateY(-8px); }
 
 @media (prefers-reduced-motion: reduce) {
   .product,
-  .phone,
-  .browser,
   .product-cta svg { transition: none; }
   .product:active { transform: none; }
 }
 
 /* The story page's record (app/story/page.tsx): a dated list on hairlines. */
+/* Each row is a glass panel since 2026-12-13 (GLASS PANELS, below). */
 .story-record {
-  border-top: 1px solid var(--color-line);
+  display: grid;
+  gap: 12px;
 }
 .story-record li {
   display: grid;
   gap: 8px;
-  padding-block: clamp(20px, 3vh, 32px);
-  border-bottom: 1px solid var(--color-line);
+  padding: clamp(20px, 3vh, 32px) clamp(16px, 2.4vw, 32px);
 }
 @media (min-width: 48rem) {
   .story-record li {
@@ -1352,8 +1573,8 @@ html {
 
 .wordmark-text {
   /* Sized to fill the measure the canvas will occupy, so the swap does not
-     move the page. The mask is 333 by 44, and the type is set to land close
-     enough that the section height barely changes. */
+     move the page. The block letters are 37 modules by 5, and the type is
+     set to land close enough that the section height barely changes. */
   font-size: clamp(2rem, 13vw, 11rem);
   line-height: 0.9;
   text-align: center;
@@ -1368,6 +1589,9 @@ html {
 }
 
 .wordmark-canvas {
+  /* The canvas inside is taller than this box: it reaches up into the page
+     above, where the cells wait before the word forms (wordmark-canvas.tsx). */
+  position: relative;
   width: 100%;
 }
 
@@ -1388,173 +1612,218 @@ html {
   inset: 0;
 }
 
+/* THE TITLE GLASS (components/title-glass.ts; Kai, 2026-12-16: "its own glass
+   card like the heading, which warps be mouse or finger dragging over it").
+   Kai then picked "Older top bar glass" (2026-12-16): the clear lens the top
+   bar had before it frosted on white. So where the browser can (Chromium,
+   data-lens="on"): 10% white, a 1.5px blur, the edges bending the wallpaper
+   and a lens following the pointer, plus the top bar's faint grey wash and
+   hairline on white. No colour split. Elsewhere the old bar's plain frost. */
+.title-glass {
+  position: absolute;
+  pointer-events: none;
+  background: rgb(255 255 255 / 0.3);
+  background-image: linear-gradient(rgb(10 10 10 / 0.035), rgb(10 10 10 / 0.035));
+  box-shadow: inset 0 0 0 1px rgb(10 10 10 / 0.07);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+}
+.title-glass[data-lens="on"] {
+  background-color: rgb(255 255 255 / 0.1);
+  backdrop-filter: var(--title-lens) blur(1.5px) saturate(1.5);
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .title-glass { background-color: rgb(255 255 255 / 0.85); }
+}
+
 /* ============================================================================
    THE LIBRARY (components/library-section.tsx), added 2026-09-19.
 
-   A shelf, centred. Every book stands spine out in one line, as wide as it
-   is thick (its real page count sets that) and shaped like its own cover
-   (--aspect, from lib/covers.json), on a single hairline. Under the pointer
-   or focus a book turns on the spot to show its front cover, and its slot
-   widens to the grown cover plus clear space each side so its neighbours
-   slide aside: the one layout transition on the site, one flex item at a
-   time, deliberate. A click opens the book in place (.book-open, below).
+   Since 2026-12-16 (Kai picked "The stack", in 3D): ONE PILE of books lying
+   flat on a white plate, spine to the reader so every title reads left to
+   right, each as thick as its page count. The pile is a single 3D scene
+   (perspective on .stack-stage, preserve-3d all the way down), seen a little
+   from above and to the right so the top cover and the paper ends show, and
+   each book sits a touch off true (--jx, --jr). Picking a book is a radio:
+   the checked one slides out of the pile toward the reader (.stack-lift),
+   showing its cover, and its card shows beside the pile, under it on a
+   phone. "Open the book" opens it in place (.book-open, below).
 
    Each book is a CSS 3D box: the cover image is the front face (translateZ
    half the thickness), .book-spine the spine with the title printed on it,
    ::before the page block, ::after the back board, .book-top and
    .book-bottom the closed ends (paper framed by board edges), spine and
-   boards in the real book's colour (--spine). At rest the box is turned 90deg so the spine
-   faces the reader and pulled back by half the cover's width so the spine
-   sits in the shelf plane. Covers are in their real colour (DESIGN.md,
-   Colour). No shadows.
+   boards in the real book's colour (--spine). Laid flat by
+   rotateZ(-90deg) rotateY(90deg) about its centre: the spine faces the
+   reader, the cover faces up and the head points left. Covers are in their
+   real colour (DESIGN.md, Colour). The plate, the shelf and the card are
+   frosted glass with a soft shadow since 2026-12-16 (DESIGN.md, Chrome).
    ========================================================================== */
 
-/* The shelf is centred when it fits and becomes a native horizontal
-   scroller when it does not, which a swipe or trackpad moves and
-   components/shelf-drift.tsx drifts slowly left to right while nobody is
-   touching it. The caption sits outside the scroller (on .shelf-wrap), so
-   the scroller's clipping never reaches it. */
-.shelf-wrap {
+/* The plate: frosted glass since 2026-12-16 (Kai: "Make it frosted"). The
+   wallpaper shows through it, blurred, and a soft shadow lifts it off the
+   page. The one place a shadow is allowed on the site's body (DESIGN.md,
+   Glass). Tokens, so it reads on the dark page under reduced motion too.
+   2026-12-17 (Kai: "instead of white, just is frosted glass"): thinner
+   tint and a lighter blur, so the wallpaper's shapes show softly through
+   instead of the plate reading as solid white. No colour split here. */
+.stack-wrap {
   position: relative;
-  /* So the scroller's negative bottom margin shortens this box instead of
-     collapsing through it, which would move the caption. */
-  display: flow-root;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  column-gap: clamp(32px, 4vw, 72px);
+  align-items: center;
   margin-bottom: clamp(120px, 15vh, 160px);
 }
-.shelf-scroller {
-  /* Out to the screen edges (the SHELL gutter, negated), so when the shelf
-     is wider than the screen the books slide in from and out past the edge
-     rather than being cut at the page margin. */
-  --gutter: clamp(20px, 4.5vw, 88px);
-  margin-inline: calc(var(--gutter) * -1);
-  padding-inline: var(--gutter);
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  /* The scroller clips on both axes, so it keeps room above and below for
-     the book in hand, grown and tilted toward the reader; the negative
-     margins keep the shelf line where it was. */
-  padding-top: 80px;
-  margin-top: -52px;
-  padding-bottom: 44px;
-  margin-bottom: -44px;
-}
-.shelf-scroller::-webkit-scrollbar {
-  display: none;
-}
-.shelf {
-  --h: clamp(280px, 28vw, 400px); /* book height */
-  display: flex;
-  align-items: flex-end;
-  width: max-content;
-  margin-inline: auto;
-}
-
-.shelf-item {
-  /* Thickness: 0.045% of the cover's width per page, plus the boards, never
-     under 16px so the thinnest spine can still be pointed at and read. */
-  --w: calc(var(--h) * var(--aspect, 0.66)); /* this cover's own width */
-  --t: max(16px, calc(var(--pages) * 0.00045 * var(--w) + 3px));
-  flex: none;
-  width: var(--t);
-  height: calc(var(--h) + 1px);
-  border-bottom: 1px solid var(--color-line-lit);
-  transition: width 700ms var(--ease-out);
-}
-/* The grown, tilted cover plus about 28px clear each side, so the book in
-   hand stands out of the row. */
-.shelf-item:has(> .shelf-book:hover),
-.shelf-item:has(> .shelf-book:focus-visible) {
-  width: calc(var(--w) * 1.1 + 56px);
-}
-@media (hover: none) {
-  .shelf-item:has(> .shelf-book:hover) {
-    width: var(--t);
-  }
-}
-/* Out as an open book (components/book-flight.tsx): the slot holds its
-   turned pose so nothing behind the scrim moves, and the book itself is
-   hidden, because the open book is it. */
-.shelf-item[data-open],
-.shelf-item[data-open]:has(> .shelf-book:hover) {
-  width: calc(var(--w) * 1.1 + 56px);
-}
-
-.shelf-book {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  outline: none;
-}
-/* Each book has its own perspective. Not one on the shelf: carrying a
-   shared one down means preserve-3d on every ancestor, and preserve-3d makes
-   an element the containing block for absolute children, which would pin
-   each caption to its own narrow slot instead of the shelf. */
-.shelf-slot {
+/* The frosted panel, shared by the Library plate and, since 2026-12-17, the
+   Products panel (Kai: "do the same for Products"). Each section's title
+   sits inside it, with no glass pane of its own (DotTitle bare). */
+.frost-panel {
   position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  perspective: 1600px;
-  perspective-origin: 50% 40%;
+  padding: clamp(24px, 3vw, 48px);
+  border: 1px solid color-mix(in srgb, var(--color-chalk) 7%, transparent);
+  border-radius: clamp(20px, 2vw, 28px);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-void) 24%, transparent),
+    color-mix(in srgb, var(--color-void) 8%, transparent)
+  );
+  box-shadow:
+    0 24px 60px -20px rgb(8 9 10 / 0.18),
+    inset 0 1px 0 color-mix(in srgb, var(--color-void) 100%, transparent);
+  -webkit-backdrop-filter: blur(4px) saturate(1.3);
+  backdrop-filter: blur(4px) saturate(1.3);
 }
-/* The grown cover rises above the slot; while a book is in hand its hit
-   area rises with it, or pointing at the cover's top edge drops the hover. */
-.shelf-book:hover .shelf-slot::before {
+/* The section title, top left inside the panel, across the full width. */
+.frost-panel > .panel-title {
+  grid-column: 1 / -1;
+  align-self: start;
+}
+.stack-wrap > .panel-title + .stack-stage {
+  margin-top: clamp(8px, 2vw, 24px);
+}
+.stack-stage {
+  display: flex;
+  justify-content: center;
+  /* Room for what the tilt and the book pulled out throw past the pile's
+     own box. */
+  padding-block: clamp(56px, 7vw, 96px) clamp(110px, 12vw, 170px);
+  perspective: 2600px;
+  perspective-origin: 50% 35%;
+}
+.stack {
+  --h: clamp(280px, 30vw, 430px); /* the books' length, lying flat */
+  --k: 0.072px; /* thickness per page */
+  --tmin: 26px; /* so the thinnest spine's title still reads */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(-26deg) rotateY(-28deg);
+}
+/* A slab of frosted glass the pile stands on (2026-12-16, Kai: "Make it
+   frosted"): ::after its top, ::before its front edge. No backdrop blur on
+   these, which a 3D plane cannot carry: a light tint, a bright rim. */
+.stack::after,
+.stack::before {
   content: "";
   position: absolute;
-  inset: auto 0 100%;
-  height: calc(var(--h) * 0.14);
+  left: 50%;
+  top: 100%;
+  width: calc(var(--h) * 1.16);
+  margin-left: calc(var(--h) * -0.58);
+  pointer-events: none;
+}
+.stack::after {
+  height: calc(var(--h) * 0.92);
+  margin-top: calc(var(--h) * -0.46);
+  border: 1px solid rgb(255 255 255 / 0.95);
+  border-radius: 14px;
+  background:
+    linear-gradient(120deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.35) 45%, rgb(214 222 228 / 0.45)),
+    rgb(232 237 240 / 0.4);
+  box-shadow:
+    0 0 0 1px rgb(8 9 10 / 0.06),
+    0 18px 40px rgb(8 9 10 / 0.12);
+  transform: rotateX(90deg);
+}
+.stack::before {
+  height: 9px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(rgb(255 255 255 / 0.95), rgb(206 214 220 / 0.7));
+  box-shadow: 0 0 0 1px rgb(8 9 10 / 0.06);
+  transform: translateZ(calc(var(--h) * 0.46));
+}
+.stack-item {
+  --w: calc(var(--h) * var(--aspect, 0.66)); /* this cover's own width */
+  --t: max(var(--tmin), calc(var(--pages) * var(--k) + 4px));
+  --out-x: calc(var(--h) * -0.24);
+  position: relative;
+  flex: none;
+  width: var(--h);
+  height: var(--t);
+  transform-style: preserve-3d;
+  transform: translateX(var(--jx, 0px)) rotateY(var(--jr, 0deg));
+}
+/* Kept in the tab order and announced, drawn by the book itself. */
+.stack-radio {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.stack-book {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  -webkit-tap-highlight-color: transparent;
+}
+.stack-lift {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 650ms var(--ease-out);
+}
+@media (hover: hover) {
+  .stack-book:hover .stack-lift {
+    transform: translateZ(calc(var(--w) * 0.08));
+  }
+}
+.stack-item:has(> .stack-radio:focus-visible) .stack-lift {
+  transform: translateZ(calc(var(--w) * 0.08));
+}
+/* Out to the left and toward the reader: far enough to show its cover, not
+   so far it hides the spines under it. */
+.stack-item:has(> .stack-radio:checked) .stack-book .stack-lift {
+  transform: translateX(var(--out-x)) translateZ(calc(var(--w) * 0.34));
+}
+/* Two rings, so focus shows on a light spine and a dark one alike: ink round
+   the spine, white round its title. */
+.stack-item:has(> .stack-radio:focus-visible) .book-spine {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 3px;
+}
+.stack-item:has(> .stack-radio:focus-visible) .book-spine-text {
+  outline: 2px solid var(--color-void);
+  outline-offset: 4px;
 }
 
 .book-3d {
   position: absolute;
-  bottom: 0;
+  top: 50%;
   left: 50%;
   width: var(--w);
   height: var(--h);
-  margin-left: calc(var(--w) / -2);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
   transform-style: preserve-3d;
-  /* The base, so the grown book stands on the shelf line. The turn is
-     about the vertical axis, which this does not move. */
-  transform-origin: 50% 100%;
-  transform: translateZ(calc(var(--w) / -2)) rotateY(90deg);
-  transition:
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    scale 700ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (hover: hover) {
-  .shelf-book:hover .book-3d {
-    transform: translateZ(calc(var(--t) / -2 + 24px)) rotateY(0deg);
-    scale: 1.08;
-  }
-}
-.shelf-book:focus-visible .book-3d,
-.shelf-item[data-open] .book-3d {
-  transform: translateZ(calc(var(--t) / -2 + 24px)) rotateY(0deg);
-  scale: 1.08;
-}
-.shelf-item[data-open] .book-3d {
-  visibility: hidden;
-}
-
-/* The book in hand tilts toward the pointer: --tilt-x and --tilt-y are
-   written by components/book-flight.tsx, and the transition is the
-   smoothing, so it follows softly and eases flat when the pointer leaves.
-   Pivots on the grown cover's centre, in its plane (24px forward). */
-.shelf-tilt {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform-origin: 50% 46% 24px;
-  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.shelf-item[data-open] .shelf-tilt {
-  transform: none;
-  transition: none;
+  transform: rotateZ(-90deg) rotateY(90deg);
 }
 
 .library-cover {
@@ -1588,11 +1857,42 @@ html {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* Lit as a rounded back, the way a cased spine is: dark where it turns
+     into each board, a soft highlight a little off centre where the lamp
+     catches the curve, and a fall from head to tail. Light on the drawing of
+     the book only (DESIGN.md, Chrome): nothing is cast onto the pile. */
   background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.22), transparent 18%, transparent 82%, rgb(0 0 0 / 0.22)),
+    linear-gradient(180deg, rgb(255 255 255 / 0.09), transparent 16%, transparent 78%, rgb(0 0 0 / 0.16)),
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.34),
+      rgb(0 0 0 / 0.08) 13%,
+      rgb(255 255 255 / 0.15) 36%,
+      rgb(255 255 255 / 0.04) 54%,
+      rgb(0 0 0 / 0.07) 78%,
+      rgb(0 0 0 / 0.32)
+    ),
     var(--spine);
   color: var(--spine-ink);
   transform: rotateY(-90deg);
+}
+/* Head and tail bands: a pair of fine rules near each end in the spine's own
+   ink, as a cloth hardback is stamped. */
+.book-spine::before,
+.book-spine::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-block: 1px solid currentColor;
+  opacity: 0.32;
+  pointer-events: none;
+}
+.book-spine::before {
+  inset-block: 3.2% calc(100% - 3.2% - 5px);
+}
+.book-spine::after {
+  inset-block: calc(100% - 3.2% - 5px) 3.2%;
 }
 .book-spine-text {
   writing-mode: vertical-rl;
@@ -1601,9 +1901,9 @@ html {
   text-orientation: sideways;
   white-space: nowrap;
   font-family: var(--font-display);
-  /* Bounded by the spine's width AND its height, so a long title still fits
-     on the shorter books a phone gets. */
-  font-size: clamp(7px, min(calc(var(--t) * 0.42), calc(var(--h) * 0.046)), 15px);
+  /* Bounded by the spine's thickness AND the book's length, so a long title
+     still fits on the shorter books a phone gets. */
+  font-size: clamp(9px, min(calc(var(--t) * 0.46), calc(var(--h) * 0.037)), 16px);
   line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -1624,8 +1924,18 @@ html {
    in the boards' edges (--board thick, the book's colour), leaves between. */
 .book-3d {
   --board: calc(0.5px + clamp(1.5px, calc(var(--t) * 0.07), 2.5px));
-  --leaf: #f7f8f8;
-  --leaf-edge: #d9dcde;
+  --leaf: #f1eadb;
+}
+/* Real paper edges (2026-12-16, Kai picked a page block): fine leaves, a few
+   denser bands, a light catch near the cover, warm shade at the ends. Set
+   here, not on .book-3d, so --grain resolves on each face. */
+.book-3d::before,
+.book-end {
+  --leaves:
+    repeating-linear-gradient(var(--grain), transparent 0 0.55px, rgb(110 90 60 / 0.24) 0.55px 0.9px),
+    repeating-linear-gradient(var(--grain), transparent 0 2.9px, rgb(90 70 40 / 0.13) 2.9px 3.6px),
+    repeating-linear-gradient(var(--grain), transparent 0 7.3px, rgb(255 255 255 / 0.4) 7.3px 8px),
+    var(--leaf);
 }
 .book-3d::before {
   content: "";
@@ -1634,10 +1944,12 @@ html {
   bottom: 0;
   right: calc((var(--t) + 1px) / -2 + 0.5px);
   width: calc(var(--t) + 1px);
+  --grain: 90deg;
   background:
-    linear-gradient(90deg, var(--spine) var(--board), transparent 0 calc(100% - var(--board)), var(--spine) 0),
-    linear-gradient(90deg, rgb(0 0 0 / 0.14), transparent 22% 78%, rgb(0 0 0 / 0.14)),
-    repeating-linear-gradient(90deg, var(--leaf) 0 2px, var(--leaf-edge) 2px 3px);
+    linear-gradient(90deg, var(--spine) var(--board), rgb(0 0 0 / 0.28) 0 calc(var(--board) + 1px), transparent 0 calc(100% - var(--board) - 1px), rgb(0 0 0 / 0.28) 0 calc(100% - var(--board)), var(--spine) 0),
+    linear-gradient(180deg, rgb(60 45 25 / 0.28), transparent 12% 88%, rgb(60 45 25 / 0.14)),
+    linear-gradient(90deg, rgb(255 255 255 / 0.35), transparent 40%, rgb(60 45 25 / 0.12)),
+    var(--leaves);
   transform: rotateY(90deg);
   /* Seen from inside, at rest, it would paint a hairline over the spine's
      top and bottom edge. */
@@ -1654,12 +1966,13 @@ html {
   left: -0.5px;
   width: calc(var(--w) + 1px);
   height: calc(var(--t) + 1px);
+  --grain: 180deg;
   background:
-    linear-gradient(180deg, var(--spine) var(--board), transparent 0 calc(100% - var(--board)), var(--spine) 0),
+    linear-gradient(180deg, var(--spine) var(--board), rgb(0 0 0 / 0.28) 0 calc(var(--board) + 1px), transparent 0 calc(100% - var(--board) - 1px), rgb(0 0 0 / 0.28) 0 calc(100% - var(--board)), var(--spine) 0),
     linear-gradient(90deg, var(--spine) calc(var(--board) + 1px), transparent 0),
-    linear-gradient(180deg, rgb(0 0 0 / 0.14), transparent 22% 78%, rgb(0 0 0 / 0.14)),
-    linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 3%, transparent 99%, rgb(0 0 0 / 0.1)),
-    repeating-linear-gradient(180deg, var(--leaf) 0 2px, var(--leaf-edge) 2px 3px);
+    linear-gradient(90deg, rgb(60 45 25 / 0.22), transparent 8% 94%, rgb(60 45 25 / 0.12)),
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 40%, rgb(60 45 25 / 0.12)),
+    var(--leaves);
   backface-visibility: hidden;
   pointer-events: none;
 }
@@ -1679,97 +1992,254 @@ html {
   border-radius: 0 3px 3px 0;
   background: var(--spine);
   transform: translateZ(calc(var(--t) / -2));
+  /* Lying flat it faces the floor; seen from above its back would fight the
+     cover of the book under it. */
+  backface-visibility: hidden;
 }
 
-/* One caption at a time under the shelf: the book in hand, or the hint. */
-.shelf-caption,
-.shelf-hint {
-  position: absolute;
-  text-align: center;
-  top: calc(100% + 20px);
-  left: 0;
-  right: 0;
-  pointer-events: none;
-  transition: opacity var(--dur-3) var(--ease-out);
+/* Beside the pile: the count, then the hint until a book is picked, then
+   that book's card, all in one grid cell so nothing jumps. The card for the
+   checked radio is shown by a rule per book written in the component. */
+.stack-side {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-self: stretch;
+  align-content: center;
+  row-gap: clamp(20px, 3vh, 32px);
 }
-.shelf-caption {
-  opacity: 0;
+.stack-count {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
-.shelf-book:hover .shelf-caption,
-.shelf-book:focus-visible .shelf-caption {
-  opacity: 1;
+.stack-count-n {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5vw, 68px);
+  line-height: 0.9;
+  font-variation-settings: "wght" 700, "wdth" 104;
+  color: var(--color-chalk);
 }
-.shelf-wrap:has(.shelf-book:hover) .shelf-hint,
-.shelf-wrap:has(.shelf-book:focus-visible) .shelf-hint {
-  opacity: 0;
+.stack-hint,
+.stack-card {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: start;
+}
+.stack-wrap:has(.stack-radio:checked) .stack-hint {
+  visibility: hidden;
+}
+.hint-touch {
+  display: none;
 }
 @media (hover: none) {
-  .shelf-book:hover .shelf-caption {
-    opacity: 0;
+  .hint-pointer {
+    display: none;
   }
-  .shelf-wrap:has(.shelf-book:hover) .shelf-hint {
-    opacity: 1;
+  .hint-touch {
+    display: inline;
+  }
+}
+/* A frosted card on the frosted plate (2026-12-16, Kai: "Make it frosted"). */
+.stack-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px;
+  align-items: end;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-void) 90%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-void) 50%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-chalk) 5%, transparent),
+    0 18px 40px -12px rgb(8 9 10 / 0.14),
+    inset 0 1px 0 color-mix(in srgb, var(--color-void) 95%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 12px;
+  transition:
+    opacity 400ms var(--ease-out),
+    translate 500ms var(--ease-out);
+}
+.card-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 3px 3px 0;
+}
+.stack-card[data-open] .card-cover {
+  visibility: hidden;
+}
+.card-head > * + * {
+  margin-top: 8px;
+}
+.card-title {
+  font-family: var(--font-sans);
+  font-size: clamp(20px, 1.9vw, 26px);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  color: var(--color-chalk);
+}
+.card-idea {
+  grid-column: 1 / -1;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+.card-idea-title {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-chalk);
+}
+.card-idea-body {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-chalk-2);
+}
+.card-open {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--color-chalk);
+  color: var(--color-void);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 400ms var(--ease-out);
+}
+@media (hover: hover) {
+  .card-open:hover {
+    transform: translateY(-1px);
+  }
+}
+.card-open:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 3px;
+}
+
+/* Below a laptop the card goes under the pile: beside it there is no room
+   for a book pulled out of it. */
+@media (max-width: 63.99rem) {
+  .stack-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .stack {
+    --h: clamp(280px, 44vw, 400px);
+    transform: rotateX(-24deg) rotateY(-20deg);
+  }
+  .stack-item {
+    --out-x: calc(var(--h) * -0.12);
+  }
+}
+
+/* A phone: seen more square on so the spines read. The book pulled out
+   comes toward the reader, not sideways, so its head stays on screen; the
+   author leaves the spine (the card names it) so the title can be bigger. */
+@media (max-width: 47.99rem) {
+  .stack-wrap {
+    gap: 8px;
+  }
+  .frost-panel {
+    padding: 16px 16px 24px;
+  }
+  .stack-stage {
+    padding-block: 36px 96px;
+    perspective: 2000px;
+  }
+  .stack {
+    --h: min(64vw, 300px);
+    --k: 0.075px;
+    /* 28px, not 24: the thinnest books are easier to hit with a thumb. */
+    --tmin: 28px;
+    transform: rotateX(-22deg) rotateY(-14deg);
+  }
+  .stack-item {
+    --out-x: calc(var(--h) * 0.04);
+  }
+  .stack-item:has(> .stack-radio:checked) .stack-book .stack-lift {
+    transform: translateX(var(--out-x)) translateZ(calc(var(--w) * 0.22));
+  }
+  .stack .book-spine-text {
+    font-size: clamp(9px, min(calc(var(--t) * 0.5), calc(var(--h) * 0.045)), 15px);
+  }
+  .stack .book-spine-text small {
+    display: none;
+  }
+  /* Short on a phone, so it sits right under the pile and the screen shows
+     the book pulled out and its card together: cover, title and the button.
+     The key idea is the first thing on the reading card instead. */
+  .stack-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 12px;
+    align-items: start;
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .card-cover {
+    grid-row: 1 / span 2;
+  }
+  .card-idea {
+    display: none;
+  }
+  .card-open {
+    grid-column: 2;
+    /* 44px tall: a thumb's size. */
+    padding: 15px 22px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shelf-item,
-  .book-3d,
-  .shelf-caption,
-  .shelf-hint {
+  .stack-lift,
+  .stack-hint,
+  .stack-card,
+  .card-open {
     transition: none;
   }
 }
 
 /* ============================================================================
-   THE OPEN BOOK (OpenBook in components/library-section.tsx), 2026-09-19.
+   THE OPEN BOOK (OpenBook in components/library-section.tsx). Since
+   2026-12-16 (Kai picked "Glide to card, but make the book 3d and the user
+   can spin it around, like it's in space") it is a READING CARD, not a
+   spread: no page turns, no flicked pages, no stand-in text.
 
-   A native popover the size of the screen: a dark scrim, the book, a close
-   button. No script: popoverTarget opens it, and Esc, the scrim and the
-   close button close it. Opening runs in three overlapping beats, staged
-   with transition delays from @starting-style:
+   A native popover the size of the screen: a dark scrim, the close button
+   and one white card that always fits the screen. On a laptop the card is
+   two columns: a dark panel (.read-stage) where the book floats as a whole
+   CSS 3D book (the same Book3D as the pile, stood upright with its back
+   board facing out), and the text (.read-text): year and pages, title,
+   author, the summary and the key ideas, which scroll inside the card. On a
+   phone the panel is the top of the card and the text runs under it.
 
-     0 to 650ms     the book arrives spine first and turns to face the
-                    reader, the way it left the shelf (.spread-turn)
-     450 to 1450ms  the cover swings open on the spine while the spread
-                    slides so the open book is centred (.cover, .spread)
-    1040 to 2200ms  the book's pages flick over after it, blurred, as many
-                    as its thickness (.leaf)
-    2440 to 2740ms  the last one has finished fading off the left page, and
-                    BOTH pages of text come clear together (.page-veil)
-
-   TWO pages, 2026-09-20 at Kai's call: the title, the author, the year and
-   pages line and the whole summary are on the LEFT page, which is the inside
-   of the front board (.cover-back), and the key ideas alone are on the right.
-   Each page scrolls on its own. Depth comes from light, not decoration: a
-   bowed gutter at each fold, paper set down inside lit boards, and a grain
-   tile. See DESIGN.md, Chrome.
-
-   Closing plays the cover and the turn backwards and the popover stays
-   visible until they finish (display and overlay transition as
-   allow-discrete). Every moving element carries its own small translateZ,
-   so no two planes ever share a depth and nothing flickers. On narrow
-   screens the book opens top to bottom, since two pages side by side are
-   too narrow to read. Paper and ink are fixed colours, not tokens.
+   components/book-flight.tsx moves it: the book glides out of the card's
+   cover into the panel as the card grows from that cover (.read-float,
+   .read-bg), then drifts and turns slowly (.read-bob, .read-spin), and a
+   drag or swipe on the panel spins it with momentum. Transforms and opacity
+   only. Without script the card simply fades in and the book stands still.
+   Since 2026-12-16 the card is frosted glass over a blurred page and the
+   panel is clear glass (Kai: "Make it frosted"), and the book opens to its
+   pages (OPEN TO READ). Paper and ink are fixed colours, not tokens.
    ========================================================================== */
 
 /* Held until the book has flown back and landed, not just until it closes. */
-html:has(.book-open:popover-open, .shelf-item[data-open]) {
+html:has(.book-open:popover-open, .stack-card[data-open]) {
   overflow: hidden;
 }
 
 .book-open {
-  --paper: #f4efe4;
-  --ink: #1c1a17;
-  --ink-2: #57514a;
-  /* The ink, unresolved, so the shading below can set its own alpha. */
-  --fold: 28 26 23;
-  /* Paper grain: one 140px tile of fractal noise, no file and no request.
-     It is a background on surfaces that never repaint (the spread is moved
-     by transform alone), so it is rasterised once and costs no frame. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.17'/%3E%3C/svg%3E");
-  --open-ease: cubic-bezier(0.65, 0, 0.35, 1);
-  --land-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --paper: #ffffff;
+  --ink: #111214;
+  --ink-2: #555b61;
+  --rule: rgb(17 18 20 / 0.14);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -1779,31 +2249,53 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   margin: 0;
   padding: 0;
   border: 0;
+  /* Above the page if a browser cannot keep it in the top layer. */
+  z-index: 100;
   background: rgb(8 9 10 / 0);
   color: var(--ink);
   overflow: hidden;
-  perspective: 2400px;
-  /* Here, not on :popover-open, or the book jumps to the corner while the
+  /* Here, not on :popover-open, or the card jumps to the corner while the
      popover is held up closing. */
   place-items: center;
   transition:
-    background-color 400ms var(--ease-out) 750ms,
-    display 1150ms allow-discrete,
-    overlay 1150ms allow-discrete;
+    background-color 400ms var(--ease-out) 300ms,
+    display 800ms allow-discrete,
+    overlay 800ms allow-discrete;
 }
 .book-open:popover-open {
   display: grid;
-  background: rgb(8 9 10 / 0.84);
+  background: rgb(226 230 233 / 0.3);
   transition:
     background-color 400ms var(--ease-out),
-    display 1150ms allow-discrete,
-    overlay 1150ms allow-discrete;
+    display 800ms allow-discrete,
+    overlay 800ms allow-discrete;
 }
+/* Frosted since 2026-12-16 (Kai: "Make it frosted"): the page behind is
+   blurred, not darkened. On the backdrop, so the card's own glass above it
+   still sees the page. */
 .book-open::backdrop {
   background: transparent;
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition:
+    -webkit-backdrop-filter 400ms var(--ease-out) 300ms,
+    backdrop-filter 400ms var(--ease-out) 300ms;
+}
+.book-open:popover-open::backdrop {
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  transition:
+    -webkit-backdrop-filter 400ms var(--ease-out),
+    backdrop-filter 400ms var(--ease-out);
+}
+@starting-style {
+  .book-open:popover-open::backdrop {
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+  }
 }
 
-/* The whole scrim closes the book; the spread sits above it. */
+/* The whole scrim closes the book; the card sits above it. */
 .book-scrim {
   position: absolute;
   inset: 0;
@@ -1813,15 +2305,19 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 .book-close {
   position: absolute;
   z-index: 2;
-  top: clamp(16px, 3vw, 32px);
-  right: clamp(16px, 3vw, 32px);
+  top: 16px;
+  right: 16px;
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
-  border: 1px solid rgb(242 244 245 / 0.35);
+  border: 1px solid rgb(255 255 255 / 0.9);
   border-radius: 999px;
-  color: #f2f4f5;
+  background: rgb(255 255 255 / 0.6);
+  box-shadow: 0 8px 22px rgb(8 9 10 / 0.12), inset 0 1px 0 #fff;
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
   cursor: pointer;
   transition: background-color var(--dur-2) var(--ease-out);
 }
@@ -1840,423 +2336,569 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 }
 @media (hover: hover) {
   .book-close:hover {
-    background-color: rgb(242 244 245 / 0.12);
+    background-color: rgb(255 255 255 / 0.88);
   }
 }
+.book-close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
 
-/* What components/book-flight.tsx moves, so the open book flies from and
-   back to its spot on the shelf. Untouched without script. */
-.spread-fly {
+/* The card. Clear of the close button above it on every screen, so the two
+   never overlap: 80px top and bottom on a laptop, 72px at the top and 12px
+   at the bottom on a phone. */
+.read {
   position: relative;
   z-index: 1;
-  transform-style: preserve-3d;
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  width: min(1060px, calc(100vw - 48px));
+  height: min(680px, calc(100svh - 160px));
+  opacity: 1;
+  translate: 0;
+  transition:
+    opacity 300ms var(--ease-out),
+    translate 400ms var(--ease-out);
+}
+@starting-style {
+  .book-open:popover-open .read {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+.book-open:not(:popover-open) .read {
+  opacity: 0;
+  translate: 0 16px;
+}
+/* Flying, the script moves each part itself. */
+.book-open.is-flying .read {
+  opacity: 1;
+  translate: 0;
+  transition: none;
+}
+
+/* The card's white, its own layer so it can grow from the cover alone. */
+/* Frosted glass since 2026-12-16: the blurred page shows through, a bright
+   rim and a soft shadow hold its edge. */
+.read-bg {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.62);
+  box-shadow:
+    0 0 0 1px rgb(8 9 10 / 0.05),
+    0 30px 70px rgb(8 9 10 / 0.18),
+    inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
   transform-origin: 0 0;
 }
 
-.spread {
+/* The dark panel the book floats in. The panel's colour is its own layer
+   (.read-space) so it fades in after the book arrives, and the book flies
+   over everything else. */
+/* The panel holds the stage and the open-to-read controls over it. */
+.read-panel {
   position: relative;
   z-index: 1;
-  /* Two pages, each the shape of this book's own cover. */
-  width: min(92vw, 1080px, calc(84svh * 2 * var(--aspect, 0.66)));
-  aspect-ratio: calc(2 * var(--aspect, 0.66));
-  transform-style: preserve-3d;
-  transform: translateX(0);
-  transition: transform 1000ms var(--open-ease) 450ms;
+  margin: 10px 0 10px 10px;
 }
-
-.spread-turn {
+.read-stage {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transform-origin: 75% 50%;
-  transform: rotateY(0deg) scale(1);
-  opacity: 1;
-  transition:
-    transform 650ms var(--land-ease),
-    opacity 200ms linear;
+  container-type: size;
+  perspective: 1500px;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-
-/* The boards. They stand proud of the paper on all four sides, more at the
-   fore edges than at head and tail, the way a hardcover's square does, and
-   they are lit: the head catches the lamp, the tail falls away. */
-.spread-board {
-  position: absolute;
-  inset: -1.9% -2.4%;
-  border-radius: 6px;
-  background:
-    linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.18),
-      rgb(255 255 255 / 0) 12%,
-      rgb(0 0 0 / 0) 78%,
-      rgb(0 0 0 / 0.3)
-    ),
-    var(--spine);
-  /* A lip where the board turns down, so the paper reads as set into it. */
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.24);
-  clip-path: inset(0);
-  transform: translateZ(-2px);
-  /* The front board lies under the left page, so its half appears only as
-     the cover passes upright on the way open, and goes as it passes back. */
-  transition: clip-path 1ms linear 950ms;
+.read-stage:active {
+  cursor: grabbing;
 }
-
-.page {
-  position: absolute;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: clamp(20px, 3.4vw, 48px);
-  background: var(--paper);
-  scrollbar-width: thin;
-  scrollbar-color: #cfc7b8 transparent;
-}
-/* Geometry, shared by each page and its veil so the two can never part. Each
-   page is flush in its own half of the spread: the right page is that half,
-   and .cover-back IS the left half, so inset: 0 makes the left page its exact
-   mirror. They were different sizes until 2026-09-20, when the left page was
-   set in by a board square the right page had no answer to. The board now
-   reads only as .spread-board round the whole spread, and the fold stays
-   tight, which also keeps every .leaf (a full half) matching both pages. */
-.page-right,
-.veil-right {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 50%;
-  border-radius: 0 3px 3px 0;
-}
-.page-left,
-.veil-left {
-  inset: 0;
-  border-radius: 3px 0 0 3px;
-}
-
-/* The paper surfaces: the two pages and the blank veil over each, which must
-   be its page's twin until the text arrives. Each is grained, shaded at its
-   own fold, and set down inside its board.
-
-   The gutter is not a band. A tight fold line, then a BOWED spread of shade
-   that reaches furthest into the paper at mid height and narrows toward the
-   corners, which is the shape a sheet takes curving into the spine. */
-.page-right,
-.veil-right {
-  background:
-    var(--grain) 0 0 / 140px 140px repeat,
-    linear-gradient(
-      90deg,
-      rgb(var(--fold) / 0.32),
-      rgb(var(--fold) / 0.1) 2.4%,
-      transparent 6%
-    ),
-    radial-gradient(
-      17% 58% at 0% 50%,
-      rgb(var(--fold) / 0.24),
-      rgb(var(--fold) / 0.07) 46%,
-      transparent 80%
-    ),
-    var(--paper);
-}
-.page-left,
-.veil-left {
-  background:
-    var(--grain) 0 0 / 140px 140px repeat,
-    linear-gradient(
-      270deg,
-      rgb(var(--fold) / 0.32),
-      rgb(var(--fold) / 0.1) 2.4%,
-      transparent 6%
-    ),
-    radial-gradient(
-      17% 58% at 100% 50%,
-      rgb(var(--fold) / 0.24),
-      rgb(var(--fold) / 0.07) 46%,
-      transparent 80%
-    ),
-    var(--paper);
-}
-/* The board stands over the paper on every side, so it casts inward all
-   round: a hairline where they meet, then a short fall of shade. */
-.page,
-.page-veil {
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--fold) / 0.08),
-    inset 0 3px 7px -3px rgb(var(--fold) / 0.3),
-    inset 0 -3px 7px -3px rgb(var(--fold) / 0.22),
-    inset 3px 0 8px -4px rgb(var(--fold) / 0.22),
-    inset -3px 0 8px -4px rgb(var(--fold) / 0.22);
-}
-/* Drawn inside the paper: an outline on the border box would be clipped
-   where the page sits under the board. */
-.page:focus-visible {
+.read-stage:focus-visible {
   outline: 2px solid var(--ink);
-  outline-offset: -5px;
+  outline-offset: 3px;
+  border-radius: 14px;
 }
-
-.cover,
-.leaf {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 50%;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-}
-.cover {
-  transform: translateZ(4px) rotateY(-180deg);
-  transition: transform 1000ms var(--open-ease) 450ms;
-}
-.cover-front,
-.cover-back {
+/* A pane of clearer glass the book floats in (was a dark panel until
+   2026-12-16). */
+.read-space {
   position: absolute;
   inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 14px;
+  background:
+    radial-gradient(60% 50% at 50% 46%, rgb(255 255 255 / 0.55), transparent 72%),
+    linear-gradient(160deg, rgb(255 255 255 / 0.5), rgb(220 226 230 / 0.32));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -24px 48px rgb(8 9 10 / 0.05);
+}
+.read-float,
+.read-bob {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.read-spin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  /* The book's size: its height fits the panel with room to turn, and the
+     longest diagonal it can show stays inside. Its thickness follows its
+     page count as on the pile, scaled to this size. */
+  --h: min(58cqh, calc(50cqw / var(--aspect, 0.66)), 440px);
+  --w: calc(var(--h) * var(--aspect, 0.66));
+  --t: max(calc(var(--h) * 0.06), calc(var(--pages) * var(--h) * 0.00017 + 4px));
+}
+/* Upright and facing the reader, every face seen from its own side only. */
+.read .book-3d {
+  transform: none;
+}
+.read .library-cover,
+.read .book-hinge,
+.read .book-spine {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
-.cover-front {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 0 3px 3px 0;
+/* Not an image to drag or long-press: the drag spins the book. */
+.read .library-cover {
+  pointer-events: none;
+  -webkit-touch-callout: none;
 }
-/* The inside of the front board, and the left page's bed. After the cover's
-   swing and this face's own flip, its LEFT edge is the fore edge and its RIGHT
-   edge the fold. The page lies flush on it, so this board shows only under the
-   paper's rounded corners. */
-.cover-back {
-  width: 100%;
-  height: 100%;
-  transform: rotateY(180deg);
+/* The pile's 9px floor would clip a long title on this smaller book. */
+.read .book-spine-text {
+  font-size: min(calc(var(--t) * 0.46), calc(var(--h) * 0.037), 16px);
+}
+/* The back board, turned to face out the back. */
+.read .book-3d::after {
+  border-radius: 3px 0 0 3px;
+  transform: translateZ(calc(var(--t) / -2)) rotateY(180deg);
+}
+.read-hint {
+  position: absolute;
+  inset: 16px 0 auto;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: var(--text-ledger);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgb(17 18 20 / 0.5);
+  pointer-events: none;
+  transition: opacity 400ms var(--ease-out);
+}
+.read-stage.is-spun .read-hint {
+  opacity: 0;
+}
+
+/* ============================================================================
+   OPEN TO READ (2026-12-16, Kai picked it with Frosted). The book in the
+   reading card opens to its own pages with no script: the checkbox
+   .read-open swings the cover open about the spine (--open) while the book
+   stops turning and settles with the spread facing the reader (.read-pose),
+   and a radio per page (.pg-input) turns that many leaves. Back and Next are
+   labels for the radios either side; the arrow keys on a radio turn pages
+   too. The pages are the summary's opening, then one per key idea; the text
+   column beside keeps the whole summary. BookFlight holds the spin still
+   while the book is open and shuts it before the book flies home.
+   ========================================================================== */
+.read .library-cover,
+.read .book-hinge,
+.book-inside {
+  transform-origin: 0 50%;
+  transition: transform 900ms cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+.read .library-cover {
+  transform: translateZ(calc(var(--t) / 2)) rotateY(var(--open, 0deg));
+}
+.read .book-hinge {
+  transform: translateZ(calc(var(--t) / 2 + 0.5px)) rotateY(var(--open, 0deg));
+}
+.read:has(.read-open:checked) .book-3d {
+  --open: -178deg;
+}
+
+/* The cover's inside: a title page, turned to face into the book. */
+.book-inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5em;
+  padding: 12%;
   border-radius: 3px 0 0 3px;
   background:
-    linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.12),
-      rgb(255 255 255 / 0) 16%,
-      rgb(0 0 0 / 0) 80%,
-      rgb(0 0 0 / 0.24)
-    ),
-    var(--spine);
+    linear-gradient(270deg, rgb(60 45 25 / 0.14), transparent 10%),
+    #f6f1e6;
+  color: #1d1a16;
+  text-align: center;
+  transform: translateZ(calc(var(--t) / 2 - 0.5px)) rotateY(var(--open, 0deg)) translateX(100%) rotateY(180deg);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
-/* The pages flicking over behind the cover, one .leaf per page (more for a
-   thicker book, OpenBook sets --n, and --i, --d, --t on each). Each is a page
-   of text seen in motion: soft grey bands, never real text, painted once as
-   gradients so turning them costs the compositor nothing. They start stacked
-   on the right page and land stacked on the left page, on the cover's back.
-   As the last one lands they all fade, and only once it has gone do both
-   pages come clear (--reveal-at), so no page is ever readable in motion.
-
-   Depth: stacked on the right they sit between the page (0, its veil 0.3px)
-   and the cover (4px), the first to turn on top; landed they sit above the cover, the
-   last to land on top. The translateZ is interpolated with the turn, so no
-   two planes ever share a depth. The first page starts 590ms after the cover
-   and lands 10ms after it (1460ms against 1450ms), never ahead of it on the
-   way, so no page ever crosses the cover. */
-.book-open {
-  --flick-at: 1040ms;
-  /* How long the last page takes to fade, and how far before it lands the
-     fade starts. The reveal is derived from both, so changing either cannot
-     silently leave the text arriving under a page that is still there. */
-  --leaf-fade: 300ms;
-  --leaf-lead: 60ms;
-}
-/* --flick-span (the last page's start plus its turn) comes from OpenBook. */
-.spread {
-  --flick-end: calc(var(--flick-at) + var(--flick-span));
-  /* The last page to land fades while it finishes its turn, so it is still
-     lying over the LEFT page after the others have gone. The text waits for
-     it: veils lifting with it would clear the right page faster than the
-     left, and a frame with one page readable and one not is the one thing
-     this reveal must never do. */
-  --reveal-at: calc(
-    var(--flick-end) - var(--leaf-lead) + var(--leaf-fade)
-  );
-}
-.leaf {
-  --m: clamp(20px, 3.4vw, 48px);
-  --lh: clamp(21px, 1.7vw, 24px);
-  --band: rgb(var(--fold) / 0.15);
-  --head: rgb(var(--fold) / 0.22);
-  --top: var(--m);
-  --para: 8;
-  --rag: 76%;
-  --z0: calc(3.8px - 3.2px * var(--i) / var(--n));
-  --z1: calc(4.3px + 0.25px * var(--i));
-  /* Faded, it still has a box, which would take clicks meant for the page. */
+.book-inside,
+.book-leaves {
+  font-size: calc(var(--h) * 0.04);
   pointer-events: none;
-  transform-style: flat;
-  border-radius: 0 3px 3px 0;
-  background:
-    /* A short last line before each paragraph break. */
-    repeating-linear-gradient(
-        180deg,
-        transparent 0 calc(var(--lh) * (var(--para) - 1)),
-        var(--paper) 0 calc(var(--lh) * var(--para))
-      )
-      right var(--m) top var(--top) / 55% calc(100% - var(--top) - var(--m)) no-repeat,
-    /* The paragraph break itself. */
-    repeating-linear-gradient(
-        180deg,
-        transparent 0 calc(var(--lh) * var(--para)),
-        var(--paper) 0 calc(var(--lh) * (var(--para) + 1))
-      )
-      var(--m) var(--top) / calc(100% - 2 * var(--m)) calc(100% - var(--top) - var(--m)) no-repeat,
-    /* Ragged, blurred line ends. */
-    linear-gradient(90deg, transparent var(--rag), var(--paper))
-      var(--m) var(--top) / calc(100% - 2 * var(--m)) calc(100% - var(--top) - var(--m)) no-repeat,
-    /* The lines: soft bands, the blur of text going past. */
-    repeating-linear-gradient(
-        180deg,
-        transparent 0 calc(var(--lh) * 0.26),
-        var(--band) calc(var(--lh) * 0.42) calc(var(--lh) * 0.62),
-        transparent calc(var(--lh) * 0.78) var(--lh)
-      )
-      var(--m) var(--top) / calc(100% - 2 * var(--m)) calc(100% - var(--top) - var(--m)) no-repeat,
-    /* A chapter heading, on some pages. */
-    linear-gradient(180deg, transparent, var(--head-c, transparent) 30% 70%, transparent)
-      var(--m) var(--m) / 48% calc(var(--lh) * 1.3) no-repeat,
-    linear-gradient(var(--leaf-angle, 90deg), rgb(0 0 0 / 0.1), transparent 10%, transparent 88%, rgb(0 0 0 / 0.05)),
-    var(--paper);
-  opacity: 0;
-  animation:
-    leaf-flick var(--t) cubic-bezier(0.5, 0, 0.3, 1) calc(var(--flick-at) + var(--d)) both,
-    leaf-gone 1ms linear calc(var(--flick-end) - var(--leaf-lead)) both;
 }
-/* Only the last page to land fades: the ones under it go at the same
-   instant, since a stack of half faded pages still reads as opaque. */
-.leaf-last {
-  animation-duration: var(--t), var(--leaf-fade);
-}
-/* No two neighbours alike. */
-.leaf:nth-child(2n of .leaf) {
-  --rag: 71%;
-}
-.leaf:nth-child(4n + 2 of .leaf) {
-  --head-c: var(--head);
-  --top: calc(var(--m) + var(--lh) * 3);
-  --para: 6;
-}
-.leaf:nth-child(3n of .leaf) {
-  --para: 11;
-  --rag: 66%;
-}
-.leaf:nth-child(5n + 1 of .leaf) {
-  --para: 5;
-  --rag: 84%;
-}
-@keyframes leaf-flick {
-  from {
-    transform: translateZ(var(--z0)) rotateY(0deg);
-  }
-  to {
-    transform: translateZ(var(--z1)) rotateY(-180deg);
-  }
-}
-@keyframes leaf-gone {
-  from {
-    opacity: 1;
-  }
-  /* Hidden before the very end, where a fill can rest a hair short of it. */
-  99%,
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-/* Both pages' text arrives in the one cross-fade that takes the landed pages
-   away, once the last has landed, so the two halves come clear together and
-   neither is ever readable alone. A page is a scroller, and animating what is
-   in it leaves it on its own layer, where its text renders a shade lighter,
-   so a blank twin of each fades instead. */
-.page-veil {
+.book-leaves {
   position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+/* The last page under the leaves, so the book is never hollow. */
+.book-leaves::before {
+  content: "";
+  position: absolute;
+  inset: 2px 3px 2px 0;
+  background: #efe7d6;
+  transform: translateZ(calc(var(--t) / -2 + 1.5px));
+}
+.book-leaf {
+  --lz: calc(var(--t) / 2 - 1px - var(--i) * 0.6px);
+  position: absolute;
+  inset: 2px 3px 2px 0;
+  transform-style: preserve-3d;
+  transform-origin: 0 50%;
+  transform: translateZ(var(--lz)) rotateY(var(--turn, 0deg));
+  transition: transform 850ms cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+/* A turned leaf lies on the open cover, the latest on top. */
+.read:has(.read-open:checked):has(.pg-input[data-k="1"]:checked) .book-leaf:nth-child(-n + 1),
+.read:has(.read-open:checked):has(.pg-input[data-k="2"]:checked) .book-leaf:nth-child(-n + 2),
+.read:has(.read-open:checked):has(.pg-input[data-k="3"]:checked) .book-leaf:nth-child(-n + 3),
+.read:has(.read-open:checked):has(.pg-input[data-k="4"]:checked) .book-leaf:nth-child(-n + 4),
+.read:has(.read-open:checked):has(.pg-input[data-k="5"]:checked) .book-leaf:nth-child(-n + 5) {
+  --turn: calc(-176deg + var(--i) * 0.8deg);
+  --lz: calc(var(--t) / 2 + 1px + var(--i) * 0.6px);
+}
+.leaf-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 10% 9% 8% 11%;
+  background:
+    linear-gradient(90deg, rgb(60 45 25 / 0.13), transparent 9%),
+    #faf6ee;
+  color: #3b352d;
+  line-height: 1.4;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.leaf-back {
+  display: grid;
+  align-content: end;
+  padding: 10% 11% 9% 9%;
+  background:
+    linear-gradient(270deg, rgb(60 45 25 / 0.13), transparent 9%),
+    #faf6ee;
+  transform: rotateY(180deg);
+}
+.leaf-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.62em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a7c69;
+}
+.leaf-title {
+  margin-top: 0.7em;
+  font-family: var(--font-sans);
+  font-size: 1.1em;
+  line-height: 1.22;
+  font-weight: 600;
+  color: #1d1a16;
+}
+.leaf-text {
+  margin-top: 0.6em;
+  font-family: var(--font-sans);
+}
+.leaf-num {
+  font-family: var(--font-display);
+  font-size: 4.6em;
+  line-height: 0.9;
+  font-variation-settings: "wght" 700, "wdth" 104;
+  color: rgb(60 45 25 / 0.16);
+}
+.leaf-name {
+  font-family: var(--font-display);
+  font-size: 1.5em;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  font-variation-settings: "wght" 700, "wdth" 104;
+}
+.leaf-by {
+  font-size: 0.82em;
+  color: #5e554a;
+}
+
+/* Open, the book holds still with its spread centred, tipped back a touch
+   as if on a desk, and the panel clips what reaches past it. */
+.read-pose {
+  position: absolute;
+  transform-style: preserve-3d;
+  transition: transform 900ms var(--ease-out);
+}
+.read:has(.read-open:checked) .read-pose {
+  transform: translateX(calc(var(--w) * 0.46)) scale(0.92) rotateX(7deg);
+}
+.read:has(.read-open:checked) .read-spin,
+.read:has(.read-open:checked) .read-bob {
+  transform: none !important;
+  transition: transform 700ms var(--ease-out);
+}
+.read:has(.read-open:checked) .read-stage {
+  overflow: hidden;
+  border-radius: 14px;
+  cursor: default;
+}
+.read:has(.read-open:checked) .read-hint {
+  opacity: 0;
+}
+
+/* The controls: frosted pills over the panel. The inputs are kept in the tab
+   order and announced; the labels are what a finger or pointer presses. */
+.read-open,
+.pg-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
   pointer-events: none;
-  /* Geometry, background and inner shadow come from the shared page rules
-     above, so a veil and the page it hides can never drift apart. */
-  opacity: 0;
+}
+.read-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.66);
+  box-shadow: 0 6px 18px rgb(8 9 10 / 0.1), inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  label.read-btn:hover {
+    background-color: rgb(255 255 255 / 0.9);
+  }
+}
+.read-btn.is-off {
+  opacity: 0.4;
+  cursor: default;
+}
+.read-open-btn,
+.read-shut-btn,
+.read-pager {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  translate: -50% 0;
+  transition:
+    opacity 300ms var(--ease-out),
+    visibility 300ms,
+    background-color var(--dur-2) var(--ease-out);
+}
+.read-open-btn {
+  bottom: 14px;
+}
+.read-shut-btn {
+  top: 12px;
+}
+.read-pager {
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.read-shut-btn,
+.read-pager,
+.read:has(.read-open:checked) .read-open-btn {
   visibility: hidden;
-}
-/* The right veil shares the spread's 3D context, so it takes its own depth,
-   between the page at 0 and the cover at 4px. The left veil is inside the
-   cover's flat back face, where DOM order is enough. */
-.veil-right {
-  transform: translateZ(0.3px);
-}
-.book-open:popover-open .page-veil {
-  animation: veil-lift 300ms linear var(--reveal-at) backwards;
-}
-@keyframes veil-lift {
-  from {
-    opacity: 1;
-    visibility: visible;
-  }
-  to {
-    opacity: 0;
-    visibility: visible;
-  }
-}
-
-/* Arriving: spine first, small, centred on the closed book. */
-@starting-style {
-  .book-open:popover-open .spread {
-    transform: translateX(-25%);
-  }
-  .book-open:popover-open .spread-turn {
-    opacity: 0;
-    transform: rotateY(80deg) scale(0.72);
-  }
-  .book-open:popover-open .cover {
-    transform: translateZ(4px) rotateY(0deg);
-  }
-  .book-open:popover-open .spread-board {
-    clip-path: inset(0 0 0 50%);
-  }
-}
-/* Leaving: the cover closes and the spread recentres, then the book turns
-   back to its spine and goes. */
-.book-open:not(:popover-open) .spread {
-  transform: translateX(-25%);
-  transition: transform 700ms var(--open-ease);
-}
-.book-open:not(:popover-open) .cover {
-  transform: translateZ(4px) rotateY(0deg);
-  transition: transform 700ms var(--open-ease);
-}
-.book-open:not(:popover-open) .spread-board {
-  clip-path: inset(0 0 0 50%);
-  transition: clip-path 1ms linear 330ms;
-}
-.book-open:not(:popover-open) .spread-turn {
-  opacity: 0;
-  transform: rotateY(80deg) scale(0.72);
-  transition:
-    transform 450ms var(--open-ease) 650ms,
-    opacity 200ms linear 900ms;
-}
-.book-open:not(:popover-open) .leaf {
-  animation: none;
   opacity: 0;
 }
-/* Flying, the book arrives and leaves as itself, so the turn never runs,
-   and the popover stays up until the book is back on the shelf. */
-.book-open.is-flying .spread-turn {
+.read:has(.read-open:checked) .read-shut-btn,
+.read:has(.read-open:checked) .read-pager {
+  visibility: visible;
   opacity: 1;
-  transform: none;
-  transition: none;
 }
-.book-open.is-flying:not(:popover-open) {
-  /* 1400ms must outlast SETTLE + FLY in components/book-flight.tsx (1250). */
-  transition:
-    background-color 500ms var(--ease-out) 700ms,
-    display 1400ms allow-discrete,
-    overlay 1400ms allow-discrete;
+.read-pager [data-at] {
+  display: none;
+}
+.read-pager:has(.pg-input[data-k="0"]:checked) [data-at="0"],
+.read-pager:has(.pg-input[data-k="1"]:checked) [data-at="1"],
+.read-pager:has(.pg-input[data-k="2"]:checked) [data-at="2"],
+.read-pager:has(.pg-input[data-k="3"]:checked) [data-at="3"],
+.read-pager:has(.pg-input[data-k="4"]:checked) [data-at="4"],
+.read-pager:has(.pg-input[data-k="5"]:checked) [data-at="5"] {
+  display: inline-flex;
+}
+.pg-count {
+  min-width: 4.6em;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-ledger);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.read-panel:has(.read-open:focus-visible) .read-btn:not(.pg-back, .pg-next),
+.read-pager:has(.pg-input:focus-visible) .pg-count {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 999px;
 }
 
-/* Type on paper. Fixed ink, the site's faces. The steps between the levels do
-   the work: each heading sits forward of the body on weight, size and ink
-   together, and the body stays back on --ink-2. No colour is spent on any of
-   it. The scale is set so the summary on the left and the ideas on the right
-   read at the same size, whichever page is the longer. */
+.read-text {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(28px, 3.6vw, 52px);
+  scrollbar-width: thin;
+  scrollbar-color: #cfd3d6 transparent;
+}
+.read-text:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+
+/* A phone: the panel is the top of the card and the text runs under it, and
+   since 2026-12-16 (Kai: "Mobile optimse book pages") the whole card scrolls
+   as one, the way a phone page does: the book up top, then the reading, with
+   no small box of text to scroll inside. The popover itself is the scroller,
+   so the glide is never clipped; the close button and the scrim stay fixed,
+   the button dark-backed so it still shows over the white card. */
+@media (max-width: 47.99rem) {
+  .book-open {
+    place-items: start center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .book-scrim {
+    position: fixed;
+  }
+  .book-close {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+  }
+  .read {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    width: calc(100vw - 24px);
+    height: auto;
+    min-height: calc(100svh - 84px);
+    margin: 72px 0 12px;
+  }
+  .read-panel {
+    margin: 8px 8px 0;
+    height: min(56svh, 460px);
+  }
+  /* Open on a phone, the panel grows taller and the book grows in its own
+     size, not by a scale, so its pages are drawn sharp. --grow runs 0 to 1
+     and the book lands clear of Close the book above and Back and Next
+     below. The grow is quick: the cover's turn follows the book's size, so
+     it waits for the grow and the book reads as lifting, then opening. */
+  .read-panel {
+    transition:
+      height 320ms var(--ease-out),
+      --grow 320ms var(--ease-out);
+  }
+  .read-panel:has(.read-open:checked) {
+    --grow: 1;
+    height: min(74svh, 600px);
+  }
+  .read-spin {
+    --h: calc(
+      min(64cqh, calc(50cqw / var(--aspect, 0.66))) * (1 - var(--grow)) +
+        min(calc(100cqh - 136px), calc(74cqw / var(--aspect, 0.66))) * var(--grow)
+    );
+  }
+  .read-hint {
+    top: 12px;
+  }
+  .read .book-spine-text small {
+    display: none;
+  }
+  /* Open on a phone: the page being read fills the panel, flat to the
+     reader, and the left page shows at the edge. */
+  .read:has(.read-open:checked) .read-pose {
+    transform: translateX(calc(var(--w) * 0.14));
+  }
+  .read-text {
+    overflow: visible;
+    padding: 24px 20px 40px;
+  }
+  .read .page-title {
+    font-size: 1.75rem;
+  }
+  .read .page-lede {
+    font-size: 1.06rem;
+  }
+  .read .page-body {
+    font-size: 1rem;
+  }
+}
+
+/* A phone on its side: the close button sits over the scrim's corner and
+   the card takes the height. */
+@media (max-height: 30rem) and (min-width: 48rem) {
+  .read {
+    width: calc(100vw - 144px);
+    height: calc(100svh - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-open,
+  .book-open:popover-open,
+  .book-open::backdrop,
+  .read,
+  .read-hint,
+  .read .library-cover,
+  .read .book-hinge,
+  .book-inside,
+  .book-leaf,
+  .read-panel,
+  .read-pose,
+  .read-spin,
+  .read-bob,
+  .read-open-btn,
+  .read-shut-btn,
+  .read-pager {
+    transition: none !important;
+  }
+}
+
+/* Type on the reading card. Fixed ink, the site's faces. The steps between
+   the levels do the work: each heading sits forward of the body on weight,
+   size and ink together, and the body stays back on --ink-2. No colour is
+   spent on any of it. */
 .page-index {
   font-family: var(--font-mono);
   font-size: var(--text-ledger);
@@ -2266,7 +2908,7 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   color: var(--ink-2);
 }
 .page-title {
-  margin-top: 0;
+  margin-top: 12px;
   font-family: var(--font-display);
   font-size: clamp(1.3rem, 2.2vw, 2.15rem);
   line-height: 0.98;
@@ -2310,17 +2952,13 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 .page-label {
   margin-top: clamp(30px, 3.6vw, 44px);
   padding-bottom: 10px;
-  border-bottom: 1px solid rgb(var(--fold) / 0.22);
+  border-bottom: 1px solid var(--rule);
   font-family: var(--font-sans);
   font-size: var(--text-ledger);
   letter-spacing: 0.11em;
   text-transform: uppercase;
   font-weight: 700;
   color: var(--ink);
-}
-/* It opens the right page, so there is nothing above it to clear. */
-.page-label:first-child {
-  margin-top: 0;
 }
 .page-ideas {
   display: grid;
@@ -2335,161 +2973,6 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
   line-height: 1.25;
   letter-spacing: -0.008em;
   color: var(--ink);
-}
-
-/* Narrow screens: the book opens top to bottom, like a notepad. This width is
-   BOOK_FOLD in lib/site.ts, which book-flight.tsx and open-book-scroll.tsx
-   read; the two copies must move together. */
-@media (max-width: 47.99rem) {
-  .spread {
-    width: 92vw;
-    /* Not taller than this: on a short phone the board would reach the close
-       button, and the reading half gains only a few per cent. */
-    height: min(80svh, 780px);
-    margin-top: 48px;
-    aspect-ratio: auto;
-  }
-  .spread-turn {
-    transform-origin: 50% 75%;
-  }
-  .page-right,
-  .veil-right {
-    top: 50%;
-    right: auto;
-    bottom: auto;
-    left: 0;
-    width: 100%;
-    height: 50%;
-    border-radius: 0 0 3px 3px;
-  }
-  /* The left page is the TOP half here and still flush, so only the rounding
-     turns with the fold, which is now its bottom edge. */
-  .page-left,
-  .veil-left {
-    border-radius: 3px 3px 0 0;
-  }
-  /* The fold runs across the book here, so the bow of the gutter turns with
-     it: deepest at mid width, narrowing toward the corners. */
-  .page-right,
-  .veil-right {
-    background:
-      var(--grain) 0 0 / 140px 140px repeat,
-      linear-gradient(
-        180deg,
-        rgb(var(--fold) / 0.32),
-        rgb(var(--fold) / 0.1) 2.4%,
-        transparent 6%
-      ),
-      radial-gradient(
-        58% 17% at 50% 0%,
-        rgb(var(--fold) / 0.24),
-        rgb(var(--fold) / 0.07) 46%,
-        transparent 80%
-      ),
-      var(--paper);
-  }
-  .page-left,
-  .veil-left {
-    background:
-      var(--grain) 0 0 / 140px 140px repeat,
-      linear-gradient(
-        0deg,
-        rgb(var(--fold) / 0.32),
-        rgb(var(--fold) / 0.1) 2.4%,
-        transparent 6%
-      ),
-      radial-gradient(
-        58% 17% at 50% 100%,
-        rgb(var(--fold) / 0.24),
-        rgb(var(--fold) / 0.07) 46%,
-        transparent 80%
-      ),
-      var(--paper);
-  }
-  .cover,
-  .leaf {
-    top: 50%;
-    bottom: auto;
-    left: 0;
-    width: 100%;
-    height: 50%;
-    transform-origin: center top;
-  }
-  .cover {
-    transform: translateZ(4px) rotateX(180deg);
-  }
-  .leaf {
-    --leaf-angle: 180deg;
-    border-radius: 0 0 3px 3px;
-    animation-name: leaf-flick-v, leaf-gone;
-  }
-  /* The cover waits for the flight here, so the pages do too. */
-  .book-open.is-flying:popover-open {
-    --flick-at: 1140ms;
-  }
-  /* The closed book here is wider than the cover, so the cover sits whole
-     on a board in its spine colour rather than cropped, which is also what
-     lets it fly at one uniform scale. */
-  .cover-front {
-    border-radius: 0 0 3px 3px;
-    object-fit: contain;
-    background: var(--spine);
-  }
-  .book-open.is-flying:popover-open .spread,
-  .book-open.is-flying:popover-open .cover {
-    transition-delay: 550ms;
-  }
-  /* Flipped about the horizontal, so the BOTTOM edge is the fold here. */
-  .cover-back {
-    height: 100%;
-    transform: rotateX(180deg);
-    border-radius: 3px 3px 0 0;
-  }
-  @starting-style {
-    .book-open:popover-open .spread {
-      transform: translateY(-25%);
-    }
-    .book-open:popover-open .cover {
-      transform: translateZ(4px) rotateX(0deg);
-    }
-    .book-open:popover-open .spread-board {
-      clip-path: inset(50% 0 0 0);
-    }
-  }
-  .book-open:not(:popover-open) .spread {
-    transform: translateY(-25%);
-  }
-  .book-open:not(:popover-open) .cover {
-    transform: translateZ(4px) rotateX(0deg);
-  }
-  .book-open:not(:popover-open) .spread-board {
-    clip-path: inset(50% 0 0 0);
-  }
-}
-@keyframes leaf-flick-v {
-  from {
-    transform: translateZ(var(--z0)) rotateX(0deg);
-  }
-  to {
-    transform: translateZ(var(--z1)) rotateX(180deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .book-open,
-  .book-open:popover-open,
-  .spread,
-  .spread-turn,
-  .spread-board,
-  .cover {
-    transition: none !important;
-  }
-  .leaf {
-    display: none;
-  }
-  .page-veil {
-    display: none;
-  }
 }
 
 /* ============================================================================
@@ -2530,6 +3013,44 @@ html:has(.book-open:popover-open, .shelf-item[data-open]) {
 }
 
 /* ============================================================================
+   GLASS PANELS. 2026-12-13, Kai: "make the page more like the glass colour
+   scheme", on flat white (no gradient behind it, his call the same day).
+
+   The top bar's clear glass as a surface for boxed content: a faint tint of
+   the page's own ink (white on the black pages, ink on the white ones, by
+   --bg), a fine rim brightest at the top left, a top highlight, a light blur
+   and square corners. No lens and no running light; those stay the bar's.
+   On: the legal info boxes and contents list, the Story rows, the Brand kit's
+   mark downloads, and the footer's top edge on the white pages. Not on the
+   product tiles. The Library has its own frosted glass since 2026-12-16
+   (THE STACK and THE OPEN BOOK, above). This is the second call site
+   the .glass note above asks to be recorded: glass is now a system for
+   boxed content, still never for body text columns. Unlayered, so it beats
+   the border and background utilities at a call site.
+   ========================================================================== */
+.glass-panel,
+.story-record li {
+  --gp: color-mix(in srgb, #ffffff calc((1 - var(--bg, 0)) * 100%), #0a0a0a);
+  border: 1px solid color-mix(in srgb, var(--gp) 16%, transparent);
+  border-top-color: color-mix(in srgb, var(--gp) 30%, transparent);
+  border-left-color: color-mix(in srgb, var(--gp) 24%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gp) 8%, transparent),
+    color-mix(in srgb, var(--gp) 2.5%, transparent) 60%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+}
+a.glass-panel {
+  transition: border-color var(--dur-2) var(--ease-out);
+}
+a.glass-panel:hover {
+  border-color: color-mix(in srgb, var(--gp) 40%, transparent);
+}
+
+/* ============================================================================
    THE FOOTER BAND (components/site-chrome.tsx). Added 2026-12-06.
 
    A black band on every page, like darce.app's footer. It re-declares the
@@ -2557,6 +3078,16 @@ html:not(:has(.fade-track)) .site-footer {
   --color-line: #d3d7da;
   background-color: #f5f5f5;
 }
+/* On the white pages the band is white too, not grey (Kai, 2026-12-13). The
+   Brand kit keeps the off-white band above. */
+html:not(:has(.fade-track)):not(:has(.brand-page)) .site-footer {
+  --color-void: #ffffff;
+  background-color: #ffffff;
+  /* A glass edge, not a grey band: the rim and a tint that is gone within
+     96px, so the footer stays white (GLASS PANELS, above). */
+  border-top: 1px solid rgb(10 10 10 / 0.14);
+  background-image: linear-gradient(rgb(10 10 10 / 0.035), transparent 96px);
+}
 html:not(:has(.fade-track)) .foot-mark-light { display: none; }
 html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
 @media (prefers-reduced-motion: reduce) {
@@ -2571,6 +3102,208 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   .foot-mark-light { display: none; }
   .foot-mark-dark { display: inline-block; }
 }
+/* THE LEGAL PAGES' BAND (Kai, 2026-12-15: "make the background white and
+   the footer black"). /legal and every document are plain white with no
+   wallpaper (app/legal/layout.tsx marks them with .legal-pages), and there
+   the footer goes back to the black band with its light mark. Specific
+   enough to beat the white-page band and the reduced motion band above. */
+html:has(.legal-pages):not(:has(.fade-track)) .site-footer {
+  --color-void: #0a0a0a;
+  --color-chalk: #f5f5f5;
+  --color-chalk-2: #a8aeb3;
+  --color-chalk-3: #7b8288;
+  --color-line: #212528;
+  background-color: #0a0a0a;
+  background-image: none;
+  border-top: 0;
+  color: var(--color-chalk-2);
+}
+html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-light { display: inline-block; }
+html:has(.legal-pages):not(:has(.fade-track)) .foot-mark-dark { display: none; }
+/* THE LEGAL READER: "Big and steady" (Kai's pick, 2026-12-15), on every legal
+   document (components/legal.tsx, components/legal-reader.tsx). Big black
+   body text at 20px with a 1.65 line height, bold uppercase section headings
+   in the display face, a plain contents list at the top on a phone, a text
+   size control (17, 20 or 23px, kept on the device) and, on a phone, a bar
+   along the bottom with Previous and Next section. The wording is unchanged.
+   The legal centre at /legal keeps its own list. */
+.legal-doc {
+  --legal-size: 20px;
+}
+.legal-doc .legal-text :is(p, li):not(.type-label):not(.type-note) {
+  font-size: var(--legal-size);
+  line-height: 1.65;
+  color: var(--color-chalk);
+  max-width: none;
+}
+.legal-doc .legal-text h3 {
+  font-size: calc(var(--legal-size) + 1px);
+  line-height: 1.3;
+  color: var(--color-chalk);
+}
+.legal-doc .legal-text .type-note {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.legal-heading {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-variation-settings: "wght" 700, "wdth" 108;
+  font-size: clamp(1.5rem, 1.2vw + 1.2rem, 2rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.legal-doc section .type-ledger {
+  font-size: 13px;
+}
+/* Keeps the size buttons' room from the start, so the text below does not
+   jump down when they appear. Only when scripts can run. */
+@media (scripting: enabled) {
+  .legal-size-slot {
+    min-height: 64px;
+  }
+}
+/* The size buttons, under the date line. 44px tall to be easy to hit. */
+.legal-size {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 20px;
+}
+.legal-size button {
+  min-width: 48px;
+  height: 44px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--color-chalk);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  cursor: pointer;
+}
+.legal-size button[aria-pressed="true"] {
+  background: var(--color-chalk);
+  border-color: var(--color-chalk);
+  color: #ffffff;
+}
+/* Below lg the contents is a plain list of big rows. From lg it is the
+   sticky rail on the left (below). */
+@media (max-width: 63.99rem) {
+  .legal-toc {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 20px 0 0;
+  }
+  .legal-toc ol {
+    gap: 0;
+  }
+  .legal-toc a {
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-chalk);
+  }
+}
+/* RAIL AND COLUMN (Kai, 2026-12-16): the laptop's left rail. The contents is
+   a list on a grey hairline, and a black line marks the section being read,
+   set by LegalContents with aria-current. Text size and contact sit under
+   it; on a phone those two stay in the page instead. */
+@media (min-width: 64rem) {
+  .legal-size-slot {
+    display: none;
+  }
+  .legal-toc ol {
+    gap: 0;
+    border-left: 1px solid var(--color-line);
+  }
+  .legal-toc a {
+    margin-left: -1px;
+    padding: 7px 0 7px 14px;
+    border-left: 2px solid transparent;
+    font-size: 14px;
+    line-height: 1.35;
+    transition:
+      color var(--dur-2) var(--ease-out),
+      border-color var(--dur-2) var(--ease-out);
+  }
+  .legal-toc a .type-ledger {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .legal-toc a[aria-current="location"] {
+    border-left-color: var(--color-chalk);
+    color: var(--color-chalk);
+    font-weight: 600;
+  }
+  .legal-rail-extra {
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 1px solid var(--color-line);
+  }
+  .legal-rail-extra .legal-size {
+    margin-top: 12px;
+  }
+  /* Keeps the buttons' room from the start, so the contact does not jump. */
+  .legal-rail-size {
+    min-height: 56px;
+  }
+}
+/* The phone's section bar. Sticky to the bottom of the screen while the
+   sections are on it, full width over the page's side padding, then it rests
+   under the last section. Above the page, under the top bar (z 50). */
+.legal-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 24px calc(-1 * clamp(20px, 4.5vw, 88px)) 0;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgb(255 255 255 / 0.97);
+  border-top: 1px solid var(--color-line);
+}
+/* Not needed on a laptop: the contents rail sits beside the text there.
+   Here and not lg:hidden, because this rule is outside the layers. */
+@media (min-width: 64rem) {
+  .legal-dock {
+    display: none;
+  }
+}
+.legal-dock button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--color-chalk);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.legal-dock button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.legal-dock-pos {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--color-chalk-3);
+}
+
 .type-footer-heading {
   font-family: var(--font-sans);
   font-weight: 600;
@@ -2633,9 +3366,6 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   text-anchor: middle;
   transition: fill var(--dur-2) var(--ease-out);
 }
-.lb-measure text.lb-end {
-  text-anchor: end;
-}
 @media (max-width: 639px) {
   .lb-measure text { font-size: 6px; }
 }
@@ -2677,7 +3407,16 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
    out = cubic out, io = quad in-out. */
 @keyframes lb-fade { to { opacity: 1; } }
 @keyframes lb-drop { from { transform: translateY(-122px); } to { transform: none; } }
-@keyframes lb-sink { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(20px); } }
+/* The square that sinks into the baseline is gone once it is under it, and
+   the pillars and triangles stay hidden (opacity 0, .lb-piece) until their
+   own move starts (fill forwards, not both). Waiting below the baseline or
+   folded behind a clip edge, they left hairlines along the L pillar's sides
+   and foot on a phone and a Retina screen (Kai's recording, 2026-12-16). */
+@keyframes lb-sink {
+  from { opacity: 1; transform: none; }
+  99% { opacity: 1; transform: translateY(20px); }
+  to { opacity: 0; transform: translateY(20px); }
+}
 @keyframes lb-rise { from { opacity: 1; transform: translateY(100px); } to { opacity: 1; transform: none; } }
 @keyframes lb-tip-l { from { opacity: 1; transform: rotate(90deg); } to { opacity: 1; transform: none; } }
 @keyframes lb-tip-r { from { opacity: 1; transform: rotate(-90deg); } to { opacity: 1; transform: none; } }
@@ -2705,19 +3444,19 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
 /* 1. a square drops into the middle, sinks into the baseline, the L pillar rises out of it */
 .logo-build[data-play="true"] .lb-drop-mid { animation: lb-drop 300ms cubic-bezier(0.11, 0, 0.5, 0) 850ms both; }
 .logo-build[data-play="true"] .lb-sink-mid { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1210ms both; }
-.logo-build[data-play="true"] .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1230ms both; }
+.logo-build[data-play="true"] .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1230ms forwards; }
 /* 2. the bottom triangles tip out of it like dominoes, then slide one gap into place */
-.logo-build[data-play="true"] .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
-.logo-build[data-play="true"] .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms both; }
+.logo-build[data-play="true"] .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms forwards; }
+.logo-build[data-play="true"] .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 1550ms forwards; }
 .logo-build[data-play="true"] .lb-slide-l { animation: lb-gap-l 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
 .logo-build[data-play="true"] .lb-slide-r { animation: lb-gap-r 180ms cubic-bezier(0.45, 0, 0.55, 1) 1850ms both; }
 /* 3. meanwhile the full stop and the K pillar's square drop in together; the K pillar rises */
 .logo-build[data-play="true"] .lb-drop-end { animation: lb-drop 260ms cubic-bezier(0.11, 0, 0.5, 0) 1550ms both; }
 .logo-build[data-play="true"] .lb-stop { animation: lb-stop 1ms linear 1550ms both; }
 .logo-build[data-play="true"] .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1850ms both; }
-.logo-build[data-play="true"] .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1870ms both; }
+.logo-build[data-play="true"] .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1870ms forwards; }
 /* 4. the K's top triangle slides out from behind its pillar */
-.logo-build[data-play="true"] .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 2090ms both; }
+.logo-build[data-play="true"] .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 2090ms forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo-build .lb-grid,
@@ -2729,6 +3468,58 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   .logo-build .lb-stop { opacity: 0.5; }
   .logo-build .lb-sink { display: none; }
   .lb-part { transition: none; }
+}
+
+/* THE BAR'S LOGO BUILD (components/site-nav.tsx, logo-tap.tsx). 2026-12-13.
+   The same Dominoes build plays on the bar's mark once when a page arrives
+   and once on a tap, like darce.app's bar logo (Kai). Same keyframes and order as above, 850ms
+   earlier since there is no grid to wait for; done by 1580ms. The pieces
+   stand in for the official files only while it plays, in the files' own
+   two colours by --bg. Never under reduced motion (the rule at the end). */
+.nav-mark {
+  position: relative;
+  display: inline-flex;
+}
+.nav-build {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-play] .nav-build { display: block; }
+[data-play] .nav-mark .kl-mark { visibility: hidden; }
+.nav-build .lb-piece {
+  fill: color-mix(in srgb, #f5f5f5 calc((1 - var(--bg, 0)) * 100%), #0a0a0a);
+}
+.nav-build .lb-sink,
+.nav-build .lb-1,
+.nav-build .lb-2,
+.nav-build .lb-3,
+.nav-build .lb-4,
+.nav-build .lb-5 {
+  transform-box: view-box;
+}
+[data-play] .nav-build .lb-drop-mid { animation: lb-drop 300ms cubic-bezier(0.11, 0, 0.5, 0) both; }
+[data-play] .nav-build .lb-sink-mid { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 360ms both; }
+[data-play] .nav-build .lb-4 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 380ms forwards; }
+[data-play] .nav-build .lb-3 { animation: lb-tip-l 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms forwards; }
+[data-play] .nav-build .lb-5 { animation: lb-tip-r 300ms cubic-bezier(0.33, 1, 0.68, 1) 700ms forwards; }
+[data-play] .nav-build .lb-slide-l { animation: lb-gap-l 180ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
+[data-play] .nav-build .lb-slide-r { animation: lb-gap-r 180ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
+[data-play] .nav-build .lb-drop-end { animation: lb-drop 260ms cubic-bezier(0.11, 0, 0.5, 0) 700ms both; }
+[data-play] .nav-build .lb-stop { animation: lb-stop 1ms linear 700ms both; }
+[data-play] .nav-build .lb-sink-end { animation: lb-sink 120ms cubic-bezier(0.11, 0, 0.5, 0) 1000ms both; }
+[data-play] .nav-build .lb-1 { animation: lb-rise 320ms cubic-bezier(0.33, 1, 0.68, 1) 1020ms forwards; }
+[data-play] .nav-build .lb-2 { animation: lb-slide-out 340ms cubic-bezier(0.33, 1, 0.68, 1) 1240ms forwards; }
+/* The footer's mark builds in the footer's own ink: light on the black band,
+   dark where the band turns white. */
+.foot-build .nav-build .lb-piece {
+  fill: var(--color-chalk);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-play] .nav-build { display: none; }
+  [data-play] .nav-mark .kl-mark { visibility: visible; }
 }
 
 /* Download buttons answer the press: they sink and dim while held, and the
@@ -2778,3 +3569,64 @@ html:not(:has(.fade-track)) .foot-mark-dark { display: inline-block; }
   .brand-rail { display: flex; }
 }
 
+
+/* Without script nothing turns the page white, so the zone keeps a ground of
+   its own under its dark ink (see THE FLOCK). */
+@media (scripting: none) and (prefers-reduced-motion: no-preference) {
+  .thread-zone { background: #ffffff; }
+}
+
+/* ============================================================================
+   THE SHAPE FIELD (components/shape-field.tsx). Added 2026-12-14 at Kai's
+   call: a wallpaper of the KL mark's own shapes behind the home page, on the
+   black screen and the white one, turning a quarter on each new section. A
+   recorded exception to DESIGN.md's no-texture rule.
+
+   It is fixed at z-index 0 and placed AFTER the hero in the page, so it paints
+   over the hero's canvas (whose white fill hid it on Kai's phone) and under
+   the white zone (z-index 1), the top bar and the footer. The
+   footer is made positioned for exactly that reason: a plain block would
+   paint UNDER a positioned canvas, and Kai asked for no pattern in the footer.
+   ========================================================================== */
+.shape-field {
+  /* Pinned to the top at the LARGE viewport's height, not inset: 0, so its
+     box stays the same size when a phone's address bar hides or shows. With
+     inset: 0 the box grew as the bar slid away and the pattern stretched with
+     it, the slight jump Kai saw on Android (2026-12-15). With the bar showing
+     the bottom strip simply sits off screen. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+/* In Chrome on Android, BOTTOM, not top (Kai, 2026-12-15: "the page is still
+   scrolling down"). There a box pinned to the top rides up the screen with
+   the address bar as it hides, while the hero words, pinned to the bottom,
+   stay put: the pattern slid past the words and read as the page scrolling.
+   The screen's bottom edge never moves there, so pinned to it the pattern
+   holds still. With the bar showing, its top strip sits under the bar. Only
+   on Android (`data-anchor="bottom"`, set in app/layout.tsx): iPhone Safari
+   folds its bar at the bottom, so there the top is the edge that stays. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anchor="bottom"] .shape-field {
+    top: auto;
+    bottom: 0;
+  }
+}
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+/* Every other page (Kai, 2026-12-15: "Add background for every page"): the
+   field is mounted after the page's main, and the main is lifted above it, so
+   the shapes show only through the page's own empty ground and never over its
+   words, buttons or the brand kit's drawing. */
+.page-top {
+  position: relative;
+  z-index: 1;
+}

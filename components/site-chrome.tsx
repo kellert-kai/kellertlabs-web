@@ -1,11 +1,11 @@
-import Link from "next/link";
-
+import { AgentLink } from "@/components/agent-link";
+import { KlBuild } from "@/components/kl-build";
 import { KlMark } from "@/components/kl-mark";
+import { LogoTap } from "@/components/logo-tap";
 import { LEGAL_DOCS, legalPath } from "@/lib/legal";
 import {
   ABN,
   CONTACT_EMAIL,
-  DESCRIPTOR,
   LEGAL_NAME,
   LOCATION,
   PRODUCT,
@@ -112,8 +112,9 @@ function CompanyLine({ className }: { className: string }) {
  *
  * The band keeps its own colours (`.site-footer` in globals.css), so it
  * does not follow the scroll fade. It is black under the home page's white
- * tail, and inverted to white on the black pages (Kai, 2026-12-09), with the
- * mark switching between its light and dark files to match.
+ * tail, and inverted to white on the other pages (Kai, 2026-12-09), with the
+ * mark switching between its light and dark files to match. The legal pages
+ * are the exception: plain white with the black band (Kai, 2026-12-15).
  *
  * Still true: no form, no newsletter, no back to top. Legal is printed from
  * LEGAL_DOCS, so it cannot drift from the documents that exist.
@@ -123,14 +124,17 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className={`${SHELL} pb-[clamp(40px,6vh,72px)] pt-[clamp(40px,6vh,64px)]`}>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          {/* Brand: mark and wordmark, the line, then email and socials. */}
+          {/* Brand: mark and wordmark, then email and socials. */}
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
-            <Link href="/" prefetch={false} className="flex w-fit items-center gap-3 text-chalk" aria-label={`${SITE_NAME} home`}>
-              <KlMark className="h-7 foot-mark-light" decorative fixed="light" />
-              <KlMark className="h-7 foot-mark-dark" decorative fixed="dark" />
+            {/* A tap builds the mark, as the bar's does (Kai, 2026-12-16). */}
+            <LogoTap label={`${SITE_NAME} home`} onArrive={false} className="flex w-fit items-center gap-3 text-chalk">
+              <span className="nav-mark foot-build">
+                <KlMark className="h-7 foot-mark-light" decorative fixed="light" />
+                <KlMark className="h-7 foot-mark-dark" decorative fixed="dark" />
+                <KlBuild id="fb" />
+              </span>
               <span className="type-wordmark type-wordmark-lg">{SITE_NAME}</span>
-            </Link>
-            <p className="type-body max-w-[34ch] text-chalk-2">{DESCRIPTOR}</p>
+            </LogoTap>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <a href={`mailto:${CONTACT_EMAIL}`} className="type-footer-link no-arrow">
                 <span>{CONTACT_EMAIL}</span>
@@ -159,13 +163,24 @@ export function SiteFooter() {
               heading="Products"
               links={PRODUCTS.map((p) => ({ ...p, external: true }))}
             />
-            <FooterColumn
-              heading="Company"
-              links={[
-                { href: "/brand", label: "Brand kit" },
-                { href: "/story", label: "Story" },
-              ]}
-            />
+            <FooterColumn heading="Company">
+              <ul className="mt-4 flex flex-col gap-3">
+                {[
+                  { href: "/press", label: "Press Centre" },
+                  { href: "/story", label: "Our Story" },
+                ].map(({ href, label }) => (
+                  <li key={href}>
+                    <a href={href} className="type-footer-link">
+                      <span>{label}</span>
+                    </a>
+                  </li>
+                ))}
+                {/* Last, as on darce.app's footer (Kai, 2026-12-16). */}
+                <li>
+                  <AgentLink />
+                </li>
+              </ul>
+            </FooterColumn>
           </div>
 
           <FooterColumn

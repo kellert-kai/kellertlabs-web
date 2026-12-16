@@ -3,11 +3,12 @@ import type { Metadata } from "next";
 import { DownloadLink } from "@/components/download-link";
 import { LogoBuild } from "@/components/logo-build";
 import { SHELL } from "@/lib/site";
+import { ShapeFieldMount } from "@/components/shape-field-mount";
 
 export const metadata: Metadata = {
-  title: "Brand kit",
+  title: "Press Centre",
   description: "The Kellert Labs monogram, how it is built, its colours, and the files to use it.",
-  alternates: { canonical: "/brand" },
+  alternates: { canonical: "/press" },
 };
 
 const KIT = "/brand/kellert-labs-brand-kit.zip";
@@ -53,9 +54,10 @@ function Rail() {
  */
 export default function BrandKit() {
   return (
-    <main id="main" className="page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
+    <>
+    <main id="main" className="brand-page page-top overflow-x-clip pb-[clamp(64px,10vh,120px)]">
       {/* No visible title since 2026-12-08 (Kai); the heading stays for screen readers. */}
-      <h1 className="sr-only">Brand kit</h1>
+      <h1 className="sr-only">Press Centre</h1>
 
       <section aria-label="Logo construction" className="mx-auto max-w-[80rem] px-4 sm:px-10">
         <LogoBuild className="mx-auto" />
@@ -79,7 +81,7 @@ export default function BrandKit() {
               <li key={m.file}>
                 <DownloadLink
                   href={`/logo/${m.file}`}
-                  className="flex h-12 items-center justify-center gap-2.5 border border-white/15 bg-white/[0.03] px-4 text-sm text-chalk hover:border-white/30 hover:bg-white/[0.07]"
+                  className="flex h-12 items-center justify-center gap-2.5 glass-panel px-4 text-sm text-chalk"
                 >
                   <span aria-hidden="true" className={`size-4 shrink-0 ${m.swatch}`} />
                   <span>{m.label} mark</span>
@@ -108,5 +110,8 @@ export default function BrandKit() {
         </div>
       </section>
     </main>
+    {/* The home page's wallpaper on every page (Kai, 2026-12-15). */}
+    <ShapeFieldMount />
+    </>
   );
 }

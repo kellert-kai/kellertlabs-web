@@ -2,45 +2,49 @@
 
 import { useEffect, useRef } from "react";
 
+import { CAP, layoutWord, type WordLayout } from "@/lib/block-font";
+import { BAR, GAP, SQUARE, hash01, tracePiece, tracePieceTurned } from "@/lib/logo-shapes";
+import { WORDS } from "@/lib/site";
 import { PROGRESS_EVENT, TIMELINE, slice } from "@/lib/timeline";
-import { GLYPHS, GRID_ROWS, WORD_MASKS, unpackGlyph } from "@/lib/words";
 
 /**
- * The three words as dot-matrix cells, moved by two causes and nothing else.
+ * The three words as pieces of the KL mark, moved by two causes and nothing
+ * else.
  *
- * THE SCROLL. MOTIVATION pixelates first: its cells scatter along a hashed
- * direction and fade, and the red strike through it scatters with it, because
- * the strike is cells too. DISCIPLINE does the same. OBSESSION then expands
- * about the deepest point of its middle S until that stroke is wider than the
- * screen, at which point the canvas is chalk, the same chalk the page
- * underneath is becoming, so the stage unpins onto a page the letter painted.
+ * THE SCROLL. MOTIVATION comes apart first: every piece leaves ON ITS OWN,
+ * with its own direction, distance, spin and moment, and fades as it goes,
+ * and the red strike through it leaves the same way, because the strike is
+ * pieces too. DISCIPLINE does the same. OBSESSION then expands about one
+ * square in the middle stroke of its middle S until that one square is larger
+ * than the screen, at which point the canvas is chalk, the same chalk the
+ * page underneath is becoming, so the stage unpins onto a page the letter
+ * painted.
  *
- * THE POINTER. A cursor crossing the words pushes the cells it passes aside
- * and they spring back behind it, which is the recipe in
+ * THE POINTER. A cursor or a finger crossing the words pushes the pieces it
+ * passes aside and they spring back behind it, which is the recipe in
  * components/wordmark-canvas.tsx applied to three words instead of one. The
- * two causes compose: a cell's position is its home, plus the pointer's push,
- * plus the scroll's throw. During the zoom the push fades out, because a
- * letter the size of the screen has no cells left to disturb.
+ * two causes compose: a piece's position is its home, plus the pointer's
+ * push, plus the scroll's throw. During the zoom the push fades out, because a
+ * letter the size of the screen has nothing left to disturb.
  *
  * Nothing loops on its own. The frame loop runs while the pointer is pushing
- * or the cells are springing back, and stops as soon as they are home; a
+ * or the pieces are springing back, and stops as soon as they are home; a
  * scroll schedules exactly one frame. An idle page holds no animation frame.
  *
- * WHY GLYPHS. A word is assembled here from shared per letter bitmaps at whole
- * cell offsets, never from a bitmap of the whole word. Both halves of that
- * matter: baking per glyph is what makes the two S's of OBSESSION the same S
- * (see scripts/make-word-masks.mjs), and coarsening per glyph from the
- * letter's own left edge is what keeps them the same S after the grid halves
- * for a narrow screen. Coarsening a whole word instead quantises each letter
- * against wherever it happens to sit in the word, which is how a stem picked
- * up a one cell jog and two identical letters came out unalike.
- *
- * Why masks and not canvas text: canvas cannot render Archivo's expanded
- * width axis (lib/wordmark.ts records the measurement).
+ * WHY BLOCK LETTERS (Kai, 2026-12-15: "fix all these letters, how they're
+ * changing shape"). The words used to be the display face rasterised to a
+ * mask and coarsened to about six rows of cells, with a hash choosing the
+ * piece in each cell. The letters came out lopsided and noisy, and the zoom
+ * swapped the pieces for solid rectangles partway in, so the word visibly
+ * changed shape as it grew. Now every letter is drawn by hand on a module
+ * grid (lib/block-font.ts), symmetrical module for module, and ONE geometry
+ * is drawn at every moment: at rest, pushed, scattering and at every scale of
+ * the zoom. There is no second way to draw a word, so there is nothing for it
+ * to change into.
  *
  * The real h1 stays in the document under this canvas and is hidden only once
- * the first paint has happened, so LCP, no-JS and screen readers all keep the
- * words as text.
+ * the first paint has happened, so no-JS and screen readers keep the words as
+ * text.
  */
 export function WordsCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -55,27 +59,27 @@ export function WordsCanvas() {
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const CHALK = "#f2f4f5";
-    /** Rows between words. */
-    const GAP_ROWS = 7;
-    /** Below this the dots vanish into solid type, so the grid coarsens. */
-    const MIN_CELL = 2.4;
-    /** How far a fully dispersed cell travels on the scroll, in cells. */
-    const THROW = 40;
-    /** Dot size as a fraction of the cell at rest. */
-    const FILL_REST = 0.72;
+    const CHALK = "#ffffff";
+    /** Share of the zoom over which the ground fades to the word's colour. */
+    const WASH_FROM = 0.6;
+    const WASH_TO = 0.96;
+    /** The divisor in `.words h1`'s font size in globals.css. Keep in step. */
+    const EM_WIDE = 7.18;
+    /** Modules between words. */
+    const GAP_ROWS = 2;
     /**
-     * How much of a coarsened cell must be ink for it to light.
-     *
-     * The masks are baked at double the resolution ever displayed and the grid
-     * coarsens in whole steps to keep a cell above MIN_CELL, so this threshold
-     * is what decides whether the letterforms survive. It used to be "any
-     * subcell is ink", which thickens a stroke by up to a whole cell on
-     * whichever side happens to straddle the grid: an O came out with a five
-     * cell left wall and a three cell top. Half is the neutral threshold and is
-     * what the bake itself uses.
+     * How far a piece travels on the scroll, in CSS px: a base plus a share
+     * of the module, so the cloud is about as wide on a phone, where a module
+     * is 5px, as it reads on a desktop, where it is 10px. Each piece then
+     * takes its own fraction of this.
      */
-    const COVERAGE = 0.5;
+    const throwOf = (cell: number) => 60 + cell * 8;
+    /**
+     * How much of a word's scatter range is spent on pieces STARTING. Each
+     * piece waits its own hashed share of this before it moves, so the word
+     * peels apart piece by piece; the rest of the range is one piece's flight.
+     */
+    const STAGGER = 0.5;
     /**
      * MOTIVATION and DISCIPLINE are struck through, and OBSESSION is not.
      * That is the page's whole argument in one mark, and it is the only colour
@@ -84,107 +88,95 @@ export function WordsCanvas() {
      * gone long before the palette turns.
      */
     const STRIKE = "#e8342a";
-    /** Strike thickness and overhang, in cells. */
-    const STRIKE_ROWS = 3;
-    const STRIKE_OVER = 2;
+    /** Strike overhang past the word, in modules a side. */
+    const STRIKE_OVER = 1;
 
     /*
       The pointer simulation, tuned on the wordmark and kept identical here so
-      the two read as one gesture. RADIUS is in CELLS, so the field keeps its
-      proportion to the words when the grid coarsens on a narrow screen. A
-      parked cursor always reaches equilibrium however hard it pushes, because
-      the falloff sends the force to zero at the rim while the spring's pull
-      keeps growing, so the two always cross.
+      the two read as one gesture. The wake is a base plus a share of the
+      module, like the throw, so it keeps its size on screen whatever size the
+      pieces are. A parked cursor always reaches equilibrium however hard it
+      pushes, because the falloff sends the force to zero at the rim while the
+      spring's pull keeps growing, so the two always cross.
     */
-    const RADIUS_CELLS = 26;
-    const PUSH = 1.35;
+    const radiusOf = (cell: number) => 44 + cell * 2.6;
+    /** Push per frame, as a fraction of the radius. */
+    const PUSH = 0.05;
     const SPRING = 0.055;
     const DAMP = 0.86;
     /** Sleep thresholds in CSS px: velocity per frame, and displacement. */
     const REST_V = 0.05;
     const REST_D = 0.15;
-    /**
-     * The zoom scale by which OBSESSION has become solid, its gaps closed and
-     * the pointer's push gone. At 6x a 2.5px cell is 15px on screen.
-     */
-    const SOLID_AT = 6;
+    /** The zoom scale by which the pointer's push has faded out. */
+    const CALM_AT = 3;
 
     /**
-     * How SOLID the zoomed word is, 0 at rest to 1 at SOLID_AT, eased and
-     * continuous in the scale. It drives two things that used to switch at a
-     * threshold, and both switches read as a jump (Kai, 2026-09-19):
-     *
-     *   the GAP between cells. It used to be a dot size ramped against the
-     *   zoom that was drawn at fractional offsets, so the gaps came out as a
-     *   grey antialiased lattice (1 to 3 device px, measured) which vanished
-     *   in ONE frame when the ramp reached 1 at z = 0.4. Now the gap keeps
-     *   the resting sprite's own width in device pixels and fills in with
-     *   ink as this rises.
-     *
-     *   the POINTER's displacement. The push used to run at full strength
-     *   until 13x, and a cell pushed a few pixels at rest is magnified with
-     *   everything else, so a zoomed letter showed a cluster of cells
-     *   sticking out of its edge. Now the drawn offset and the push both fade
-     *   by this, so displaced cells ease home on the scroll itself, whether
-     *   or not the frame loop is running.
+     * How CALM the zoomed word is, 0 at rest to 1 at CALM_AT, eased and
+     * continuous in the scale. A piece pushed a few pixels at rest is
+     * magnified with everything else, so a zoomed letter would show pieces
+     * sticking out of its edge; the drawn offset and the push both fade by
+     * this, so displaced pieces ease home on the scroll itself, whether or
+     * not the frame loop is running. It moves pieces home and does nothing
+     * else: the pieces themselves are the same at every scale.
      */
-    const solidity = (s: number) => {
+    const calm = (s: number) => {
       if (s <= 1) return 0;
-      const t = Math.min(1, Math.log(s) / Math.log(SOLID_AT));
+      const t = Math.min(1, Math.log(s) / Math.log(CALM_AT));
       return t * t * (3 - 2 * t);
     };
 
     /**
-     * A grid of drawable cells in one colour. A word is one of these and so is
-     * the strike through it, which is what makes the strike pixelate and
-     * scatter exactly as the letters do rather than sit over them as a bar.
+     * A set of pieces in one colour on one module grid. A word is one of
+     * these and so is the strike through it, which is what makes the strike
+     * come apart exactly as the letters do rather than sit over them as a bar.
      */
     type Cells = {
       cols: number;
       rows: number;
-      ink: Int32Array;
-      /** Scroll throw: unit direction and per-cell weight. */
+      n: number;
+      /** Each piece's module and which of SHAPES it is. */
+      gx: Int16Array;
+      gy: Int16Array;
+      kind: Uint8Array;
+      /** The scroll's throw, per piece: direction, share of the distance,
+          spin in radians, and how long it waits before it leaves. */
       tx: Float32Array;
       ty: Float32Array;
-      tw: Float32Array;
+      far: Float32Array;
+      spin: Float32Array;
+      wait: Float32Array;
       /** Pointer displacement and velocity. */
       ox: Float32Array;
       oy: Float32Array;
       vx: Float32Array;
       vy: Float32Array;
-      /** Per-cell throw weight for the pointer, so the hole is never a circle. */
+      /** Per piece weight for the pointer, so the hole is never a circle. */
       jitter: Float32Array;
       x0: number;
       y0: number;
       colour: string;
-      /** Column span of each letter, for the zoom anchor. Empty for a strike. */
-      letters: [number, number][];
-      /** Which glyph sits at which display column. Empty for a strike. */
-      parts: { g: number; at: number }[];
       /** How far through its scatter, 0 to 1. Read by the paint AND the
-          pointer, so the two cannot disagree about where a cell is. */
+          pointer, so the two cannot disagree about where a piece is. */
       scatter: number;
-      /** The canvas scale it is drawn under, 1 for everything but the zoom. */
+      /** The scale it is drawn at, 1 for everything but the zoom. */
       zoom: number;
       cache: HTMLCanvasElement | null;
-      /** Set by the simulation, so a paint never rescans every cell to ask. */
+      /** Set by the simulation, so a paint never rescans every piece to ask. */
       bent: boolean;
     };
 
-    const glyphs = GLYPHS.map((g) => ({ ...g, cells: unpackGlyph(g) }));
-    const maxCols = Math.max(...WORD_MASKS.map((m) => m.cols));
+    const layouts = WORDS.map((w) => layoutWord(w));
+    const maxCols = Math.max(...layouts.map((l) => l.cols));
 
     let words: Cells[] = [];
     /** One per word, or null where a word is not struck through. */
     let strikes: (Cells | null)[] = [];
     /** Everything the pointer can disturb, flat, so one pass covers it. */
     let sim: Cells[] = [];
-    /** CSS px, derived from `cellDev` so it is exact in device pixels. */
+    /** The module in CSS px, derived from `cellDev` so it is exact in device pixels. */
     let cell = 0;
-    /** The cell in whole device pixels. Everything crisp follows from this. */
+    /** The module in whole device pixels. Everything crisp follows from this. */
     let cellDev = 1;
-    /** Master cells per display cell. Fractional on purpose. */
-    let step = 1;
     let cssW = 0;
     let cssH = 0;
     let dpr = 1;
@@ -204,30 +196,24 @@ export function WordsCanvas() {
     /** A finger is down on the stage (touch screens, since 2026-12-09). */
     let touching = false;
 
-    const hash = (n: number) => {
-      let h = (n * 2654435761) >>> 0;
-      h ^= h >>> 15;
-      h = (h * 2246822519) >>> 0;
-      h ^= h >>> 13;
-      return h;
-    };
-
     const makeCells = (
-      cols: number,
-      rows: number,
-      idx: number[],
+      l: Pick<WordLayout, "cols" | "rows" | "gx" | "gy" | "kind">,
       seed: number,
       colour: string,
     ): Cells => {
-      const ink = Int32Array.from(idx);
-      const n = ink.length;
+      const n = l.gx.length;
       const c: Cells = {
-        cols,
-        rows,
-        ink,
+        cols: l.cols,
+        rows: l.rows,
+        n,
+        gx: Int16Array.from(l.gx),
+        gy: Int16Array.from(l.gy),
+        kind: Uint8Array.from(l.kind),
         tx: new Float32Array(n),
         ty: new Float32Array(n),
-        tw: new Float32Array(n),
+        far: new Float32Array(n),
+        spin: new Float32Array(n),
+        wait: new Float32Array(n),
         ox: new Float32Array(n),
         oy: new Float32Array(n),
         vx: new Float32Array(n),
@@ -236,247 +222,70 @@ export function WordsCanvas() {
         x0: 0,
         y0: 0,
         colour,
-        letters: [],
-        parts: [],
         scatter: 0,
         zoom: 1,
         cache: null,
         bent: false,
       };
       for (let i = 0; i < n; i++) {
-        // A hash, not Math.random(): a cell behaves identically on every
-        // resize and every visit, which is what makes the scroll reversible.
-        const h = hash(ink[i] * 7 + seed);
-        const angle = ((h & 0xffff) / 0xffff) * Math.PI * 2;
+        /*
+          EVERY PIECE ON ITS OWN (Kai, 2026-12-15: "make sure all the small
+          shapes discard on their own"). Five separate hashes of the piece's
+          own index, so its direction, its distance, its spin and its moment
+          share nothing with each other or with a neighbour: no row, column
+          or letter moves as a group. A hash, not Math.random(), so a piece
+          behaves identically on every resize and every visit, which is what
+          makes the scroll reversible.
+        */
+        const k = seed + i * 5;
+        const angle = hash01(k) * Math.PI * 2;
         c.tx[i] = Math.cos(angle);
         // Biased upward, so the words blow away rather than sink.
         c.ty[i] = Math.sin(angle) - 0.35;
-        c.tw[i] = 0.4 + (((h >>> 16) & 0xffff) / 0xffff) * 0.9;
-        c.jitter[i] = 0.55 + (((h >>> 9) & 1023) / 1023) * 0.9;
+        c.far[i] = 0.4 + hash01(k + 1) * 0.9;
+        // Up to about 200 degrees either way.
+        c.spin[i] = (hash01(k + 2) * 2 - 1) * 3.5;
+        c.wait[i] = hash01(k + 3) * STAGGER;
+        c.jitter[i] = 0.55 + hash01(k + 4) * 0.9;
       }
       return c;
     };
 
     /**
-     * One glyph coarsened by `step`, memoised because a word repeats letters
-     * and the three words share most of the alphabet.
-     *
-     * The step is FRACTIONAL, and that is the point. An integer step forces
-     * the cell to whatever the box width divides into, which is never a whole
-     * number of device pixels, and a grid whose pitch is 5.09 device pixels
-     * drops a pixel every eleventh column: measured at 1440, the gap between
-     * dots ran 1,1,1,1,1,2,1,1,... in both directions, and a seam every
-     * eleven dots reads as a plaid laid over the letters. Fixing the CELL to
-     * whole device pixels and resampling the master at a fractional step puts
-     * every dot and every gap on the same pitch, and costs at most one cell of
-     * word width. A fractional box filter is also the more honest resampler.
-     *
-     * COLUMNS are counted from the letter's own left edge, which is what makes
-     * every instance of a letter identical however the word places it. ROWS
-     * are counted from the master grid's own origin, shared by every glyph, so
-     * the flat topped letters keep one cap line. A cell lights on area, and
-     * the area outside the glyph counts against it, so a letter never grows a
-     * column it has not earned.
+     * The strike through a word: the mark's bar, one length per module, on
+     * the word's own grid, in red, through the middle row.
      */
-    /**
-     * Whether one coarse cell of a glyph lights: area coverage, plus square
-     * corners.
-     *
-     * Area alone rounds off every right angle. A cell that straddles the end
-     * of an arm AND its top edge holds fx * fy of ink, so it goes dark when
-     * each edge on its own would have rounded in (0.7 * 0.7 is 0.49), and a
-     * cell straddling an inside corner lights when both edges would have
-     * rounded away. That is the one cell nub Kai saw on the E's arms, the T's
-     * bar and the B's joins: the rows between the corners reach a cell further
-     * than the two corner rows. So when the ink (or the blank) in a cell is
-     * one exact rectangle at a corner of the cell, at least half of it each
-     * way, and both of its free edges run on straight in the master for
-     * SQUARE_RUN cells past the cell, the edges round independently and the
-     * corner follows them. The straight run is what spares the curves: a
-     * staircase on an S, an O or a diagonal is never straight both ways for
-     * that long at one corner, and a flat cut terminal (the S's, the C's) is,
-     * so it squares like the E. Measured over steps 1 to 10 on every glyph:
-     * the O and the V do not change at all.
-     */
-    const SQUARE_RUN = (step: number) => Math.max(3, Math.ceil(step / 2));
-    const lights = (
-      g: (typeof glyphs)[number],
-      step: number,
-      area: number,
-      x0: number,
-      x1: number,
-      y0: number,
-      y1: number,
-    ) => {
-      const ink = (r: number, c: number) => {
-        const lr = r - g.row0;
-        return lr >= 0 && lr < g.rows && c >= 0 && c < g.cols && g.cells[lr * g.cols + c] === 1;
-      };
-      let on = 0;
-      // Bounding boxes of the ink and of the blank inside this cell.
-      const bi = [Infinity, -Infinity, Infinity, -Infinity];
-      const bv = [Infinity, -Infinity, Infinity, -Infinity];
-      for (let r = Math.floor(y0); r < Math.ceil(y1); r++) {
-        const wy = Math.min(y1, r + 1) - Math.max(y0, r);
-        if (wy <= 1e-9) continue;
-        for (let c = Math.floor(x0); c < Math.ceil(x1); c++) {
-          const wx = Math.min(x1, c + 1) - Math.max(x0, c);
-          if (wx <= 1e-9) continue;
-          const b = ink(r, c) ? bi : bv;
-          if (b === bi) on += wx * wy;
-          b[0] = Math.min(b[0], Math.max(x0, c));
-          b[1] = Math.max(b[1], Math.min(x1, c + 1));
-          b[2] = Math.min(b[2], Math.max(y0, r));
-          b[3] = Math.max(b[3], Math.min(y1, r + 1));
-        }
-      }
-      // The denominator is the whole box, so the blank outside a letter
-      // counts against it and a letter never grows a column it has not
-      // earned.
-      const lit = on / area >= COVERAGE;
-      const eps = 1e-6;
-      /** Is `b` one exact rectangle of `want` at a corner, edges running on? */
-      const corner = (b: number[], amount: number, want: boolean, strict: boolean) => {
-        const w = b[1] - b[0];
-        const h = b[3] - b[2];
-        if (amount <= eps || Math.abs(amount - w * h) > eps) return false;
-        if (w >= step - eps || h >= step - eps) return false;
-        if (strict ? w <= step / 2 || h <= step / 2 : w < step / 2 || h < step / 2) return false;
-        const left = b[0] <= x0 + eps;
-        const top = b[2] <= y0 + eps;
-        if (left === b[1] >= x1 - eps || top === b[3] >= y1 - eps) return false;
-        // Integer master lines: the rectangle's free vertical and horizontal
-        // edges, and the master column and row either side of each.
-        const ex = left ? b[1] : b[0];
-        const ey = top ? b[3] : b[2];
-        const inC = left ? ex - 1 : ex;
-        const outC = left ? ex : ex - 1;
-        const inR = top ? ey - 1 : ey;
-        const outR = top ? ey : ey - 1;
-        const run = SQUARE_RUN(step);
-        const ry = top ? Math.floor(b[2] + eps) - 1 : Math.ceil(b[3] - eps);
-        const rx = left ? Math.floor(b[0] + eps) - 1 : Math.ceil(b[1] - eps);
-        for (let k = 0; k < run; k++) {
-          const r = ry + (top ? -k : k);
-          if (ink(r, inC) !== want || ink(r, outC) === want) return false;
-          const c = rx + (left ? -k : k);
-          if (ink(inR, c) !== want || ink(outR, c) === want) return false;
-        }
-        return true;
-      };
-      // Ties go to the ink, as they do in the coverage test.
-      if (!lit) return corner(bi, on, true, false);
-      return !corner(bv, area - on, false, true);
-    };
-
-    /** Row stride for the packed (row, column) keys the coarsener returns. */
-    const KEY = 1 << 16;
-    const coarseCache = new Map<string, { cols: number; list: number[] }>();
-    const coarsen = (gi: number, step: number) => {
-      const key = `${gi}:${step}`;
-      const hit = coarseCache.get(key);
-      if (hit) return hit;
-      const g = glyphs[gi];
-      const cols = Math.ceil(g.cols / step);
-      const area = step * step;
-      const list: number[] = [];
-      const dy1 = Math.ceil((g.row0 + g.rows) / step) - 1;
-      for (let dy = Math.floor(g.row0 / step); dy <= dy1; dy++) {
-        const y0 = dy * step;
-        const y1 = y0 + step;
-        for (let dx = 0; dx < cols; dx++) {
-          const x0 = dx * step;
-          const x1 = x0 + step;
-          if (lights(g, step, area, x0, x1, y0, y1)) list.push(dy * KEY + dx);
-        }
-      }
-      const out = { cols, list };
-      coarseCache.set(key, out);
-      return out;
-    };
-
-    /**
-     * Assemble a word from coarsened glyphs. Letter positions are rounded to
-     * whole display cells, which costs a fraction of a pixel of tracking and
-     * buys letters that sit square on the grid they are drawn with.
-     */
-    const buildWord = (mask: (typeof WORD_MASKS)[number], step: number, seed: number): Cells => {
-      const set = new Set<number>();
-      const letters: [number, number][] = [];
-      const parts: { g: number; at: number }[] = [];
-      let cols = 0;
-      for (const place of mask.place) {
-        const g = coarsen(place.g, step);
-        const at = Math.round(place.col / step);
-        cols = Math.max(cols, at + g.cols);
-        letters.push([at, at + g.cols - 1]);
-        parts.push({ g: place.g, at });
-        for (const k of g.list) {
-          const dy = Math.floor(k / KEY);
-          set.add(dy * KEY + at + (k - dy * KEY));
-        }
-      }
-      const idx: number[] = [];
-      for (const k of set) {
-        const dy = Math.floor(k / KEY);
-        idx.push(dy * cols + (k - dy * KEY));
-      }
-      idx.sort((a, b) => a - b);
-      const w = makeCells(cols, Math.ceil(GRID_ROWS / step), idx, seed, CHALK);
-      w.letters = letters;
-      w.parts = parts;
-      return w;
-    };
-
-    /** The strike through a word: cells, on the word's own grid, in red. */
     const buildStrike = (word: Cells, seed: number): Cells => {
       const cols = word.cols + STRIKE_OVER * 2;
-      const idx: number[] = [];
-      for (let r = 0; r < STRIKE_ROWS; r++) for (let c = 0; c < cols; c++) idx.push(r * cols + c);
-      return makeCells(cols, STRIKE_ROWS, idx, seed, STRIKE);
+      const gx = Array.from({ length: cols }, (_, i) => i);
+      return makeCells(
+        { cols, rows: 1, gx, gy: gx.map(() => 0), kind: gx.map(() => BAR) },
+        seed,
+        STRIKE,
+      );
     };
 
     /**
-     * Everything below draws the RESTING picture, and it draws it on whole
-     * device pixels.
-     *
-     * A dot is a square of a few pixels. Drawn at a fractional offset it is
-     * antialiased into a soft grey blob, and the grid's fractional cell means
-     * almost every dot was landing that way and no two letters were softened
-     * alike. Snapping to the device grid costs at most half a pixel of
-     * position, which nothing can see, and buys a square with edges.
+     * How far through its OWN flight a piece is, 0 at home to 1 gone, for a
+     * word that is `d` of the way through its scatter range. The first
+     * STAGGER of the range is pieces setting off one after another; each
+     * flight then lasts the remainder, so the last to leave is gone exactly
+     * when the range ends.
      */
+    const flight = (c: Cells, i: number, d: number) => {
+      const t = (d - c.wait[i]) / (1 - STAGGER);
+      return t <= 0 ? 0 : t >= 1 ? 1 : t;
+    };
+
+    /** A whole number of device pixels, from CSS px. */
     const px = (v: number) => Math.round(v * dpr);
 
     /**
-     * One letter, drawn once per layout. A word is then composed by blitting
-     * these, which is what makes two instances of a letter identical down to
-     * the pixel rather than merely down to the cell.
+     * The resting pieces, drawn once, so an untouched word is one blit. It is
+     * drawn by the same tracePiece on the same whole device pixel origins as
+     * every moving frame, so the blit and the piece by piece paint are the
+     * same picture, and two instances of a letter are identical to the pixel.
      */
-    const sprites = new Map<number, HTMLCanvasElement | null>();
-    const sprite = (gi: number, rows: number) => {
-      const hit = sprites.get(gi);
-      if (hit !== undefined) return hit;
-      const g = coarsen(gi, step);
-      const el = document.createElement("canvas");
-      el.width = g.cols * cellDev;
-      el.height = rows * cellDev;
-      const c2 = el.width && el.height ? el.getContext("2d") : null;
-      if (!c2) {
-        sprites.set(gi, null);
-        return null;
-      }
-      c2.fillStyle = CHALK;
-      const dot = Math.max(1, Math.round(cellDev * FILL_REST));
-      for (const k of g.list) {
-        const dy = Math.floor(k / KEY);
-        c2.fillRect((k - dy * KEY) * cellDev, dy * cellDev, dot, dot);
-      }
-      sprites.set(gi, el);
-      return el;
-    };
-
-    /** The resting cells, drawn once, so an untouched word is one blit. */
     const bake = (c: Cells) => {
       const w = c.cols * cellDev;
       const h = c.rows * cellDev;
@@ -486,30 +295,20 @@ export function WordsCanvas() {
       el.height = h;
       const g = el.getContext("2d");
       if (!g) return null;
-      if (c.parts.length) {
-        for (const part of c.parts) {
-          const sp = sprite(part.g, c.rows);
-          if (sp) g.drawImage(sp, part.at * cellDev, 0);
-        }
-        return el;
-      }
       g.fillStyle = c.colour;
-      const dot = Math.max(1, Math.round(cellDev * FILL_REST));
-      for (let i = 0; i < c.ink.length; i++) {
-        const n = c.ink[i];
-        const gx = n % c.cols;
-        g.fillRect(gx * cellDev, ((n - gx) / c.cols) * cellDev, dot, dot);
-      }
+      g.beginPath();
+      for (let i = 0; i < c.n; i++) tracePiece(g, c.kind[i], c.gx[i] * cellDev, c.gy[i] * cellDev, cellDev);
+      g.fill();
       return el;
     };
 
     const layout = () => {
       const stageBox = stage.getBoundingClientRect();
       const textBox = h1.getBoundingClientRect();
-      // Clamped at 3 rather than 2: on a 2x screen at 110% browser zoom the
-      // ratio is 2.2, and drawing at 2 leaves the browser to rescale the
+      // Clamped at 4, not 2: phones run at 2.625, 3 and 3.5, and drawing at
+      // less than the screen's ratio leaves the browser to rescale the
       // canvas, which undoes every snapped edge below.
-      dpr = Math.min(3, window.devicePixelRatio || 1);
+      dpr = Math.min(4, window.devicePixelRatio || 1);
       cssW = stageBox.width;
       cssH = stageBox.height;
       const bw = Math.round(cssW * dpr);
@@ -520,29 +319,32 @@ export function WordsCanvas() {
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const left = textBox.left - stageBox.left;
-      const width = textBox.width;
+      /*
+        The box the words are fitted to is the h1's, but its WIDTH is read
+        from the h1's font size and not from its rendered text: globals.css
+        sets that size as (the measure the words may take) / EM_WIDE, so
+        multiplying back gives the measure exactly, whichever font the text
+        happens to be in when this runs. The text's own width changes when
+        the display face swaps in, and the module is a whole number of device
+        pixels, so a few pixels either way could change every piece's size.
+      */
+      const width = (Number.parseFloat(getComputedStyle(h1).fontSize) || 0) * EM_WIDE;
+      const left = textBox.left + textBox.width / 2 - stageBox.left - width / 2;
       if (width < 1 || cssH < 1) {
         words = [];
         strikes = [];
         sim = [];
         return;
       }
-      // The cell is a whole number of DEVICE pixels, the smallest that still
-      // clears MIN_CELL, so every dot and every gap sits on one pitch. The
-      // master grid is then resampled at whatever fractional step lands that
-      // many cells across the measured box, which is the opposite of the old
-      // order and the whole fix for the moire.
-      cellDev = Math.max(1, Math.ceil(MIN_CELL * dpr));
+      // The module is the largest whole number of DEVICE pixels that fits
+      // the widest word in the h1's box, so every piece and every gap sits on
+      // one pitch and nothing is resampled. It costs under one module of
+      // width against the box. At 360px wide it is 5 CSS px.
+      cellDev = Math.max(1, Math.floor((width * dpr) / maxCols));
       cell = cellDev / dpr;
-      step = Math.max(1, maxCols / Math.max(1, Math.round(width / cell)));
-      coarseCache.clear();
-      sprites.clear();
-      words = WORD_MASKS.map((m, i) => buildWord(m, step, i * 1000003));
-      const rows = words[0].rows;
-      const blockH = words.length * rows * cell + (words.length - 1) * GAP_ROWS * cell;
-      // Snapped to whole device pixels, so a blit lands 1:1 and the pitch
-      // inside the sprite survives its placement on the page.
+      words = layouts.map((l, i) => makeCells(l, i * 1000003, CHALK));
+      const blockH = (words.length * CAP + (words.length - 1) * GAP_ROWS) * cell;
+      // Snapped to whole device pixels, so a blit lands 1:1.
       const snap = (v: number) => Math.round(v * dpr) / dpr;
       let y = snap((cssH - blockH) / 2);
       strikes = words.map((w, i) => {
@@ -552,113 +354,58 @@ export function WordsCanvas() {
         w.x0 = snap(left + (width - w.cols * cell) / 2);
         w.y0 = y;
         w.cache = bake(w);
-        y += (rows + GAP_ROWS) * cell;
+        y += (CAP + GAP_ROWS) * cell;
         if (i > 1) return null;
-        const s = buildStrike(w, 7700003 + i * 131);
+        const s = buildStrike(w, 7700003 + i * 100003);
         s.x0 = w.x0 - STRIKE_OVER * cell;
-        s.y0 = w.y0 + Math.round(w.rows / 2 - STRIKE_ROWS / 2) * cell;
+        s.y0 = w.y0 + Math.floor(CAP / 2) * cell;
         s.cache = bake(s);
         return s;
       });
       sim = [...words, ...strikes.filter((s): s is Cells => s !== null)];
 
       /*
-        The zoom anchor is the MIDDLE LETTER of OBSESSION, its middle S, and
-        every part of that is derived rather than typed, so it survives a
-        re-bake at another resolution. The letters come from the mask's own
-        placements; within the middle one the anchor is its DEEPEST INTERIOR
-        POINT, found by a distance transform: the ink cell furthest from any
-        non-ink cell, and how far that is.
+        The zoom anchor is the CENTRE OF ONE SQUARE: the middle module of the
+        middle stroke of OBSESSION's middle letter, its middle S. The zoom
+        ends when that one square covers the screen, so the screen turns
+        white because a piece of the letter filled it, and the picture never
+        has to change to get there.
 
-        The deepest point rather than a point on a stroke, because the letter
-        only consumes the screen if what fills the screen is solid ink. The
-        first attempt anchored on the longest ink run across the letter's
-        middle row, which for an S is its diagonal, and magnifying a diagonal
-        shows the staircase of its own edge: the end of the zoom was black and
-        white blocks rather than a letter. The clearance the transform returns
-        is exactly the radius of solid ink around the anchor, which is what
-        the scale is then solved against.
+        It used to anchor on the deepest point of the S and switch the pieces
+        for solid rectangles on the way in, to close the gaps before they
+        filled the screen. That switch is the change of shape Kai saw
+        (2026-12-15), and with one square as the target there are no gaps to
+        close: the gaps round it simply leave the screen.
       */
       const o = words[words.length - 1];
-      const inkSet = new Set(o.ink);
-      const [lo, hi] = o.letters.length
-        ? o.letters[Math.floor((o.letters.length - 1) / 2)]
-        : [0, o.cols - 1];
-
-      // Padded by one cell of non-ink on every side, so a stroke that touches
-      // the letter's edge is correctly shallow rather than infinitely deep.
-      const gw = hi - lo + 3;
-      const gh = o.rows + 2;
-      const INF = 1e9;
-      const dist = new Float32Array(gw * gh);
-      for (let y2 = 0; y2 < gh; y2++) {
-        for (let x = 0; x < gw; x++) {
-          const inside =
-            y2 > 0 && y2 <= o.rows && x > 0 && x <= hi - lo + 1 &&
-            inkSet.has((y2 - 1) * o.cols + lo + x - 1);
-          dist[y2 * gw + x] = inside ? INF : 0;
+      const letters = layouts[layouts.length - 1].letters;
+      const mid = letters[Math.floor((letters.length - 1) / 2)];
+      const wantX = mid ? mid.at + (mid.cols - 1) / 2 : (o.cols - 1) / 2;
+      const wantY = (CAP - 1) / 2;
+      // The square nearest that module. For the S it is that module exactly.
+      let best = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < o.n; i++) {
+        if (o.kind[i] !== SQUARE) continue;
+        const d = Math.hypot(o.gx[i] - wantX, o.gy[i] - wantY);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
         }
       }
-      const D = 1;
-      const DD = Math.SQRT2;
-      for (let y2 = 1; y2 < gh; y2++) {
-        for (let x = 1; x < gw - 1; x++) {
-          const i = y2 * gw + x;
-          if (dist[i] === 0) continue;
-          dist[i] = Math.min(
-            dist[i],
-            dist[i - gw] + D,
-            dist[i - 1] + D,
-            dist[i - gw - 1] + DD,
-            dist[i - gw + 1] + DD,
-          );
-        }
-      }
-      let deepest = 0;
-      let bestX = lo;
-      let bestY = Math.floor(o.rows / 2);
-      for (let y2 = gh - 2; y2 >= 0; y2--) {
-        for (let x = gw - 2; x >= 1; x--) {
-          const i = y2 * gw + x;
-          if (dist[i] === 0) continue;
-          dist[i] = Math.min(
-            dist[i],
-            dist[i + gw] + D,
-            dist[i + 1] + D,
-            dist[i + gw + 1] + DD,
-            dist[i + gw - 1] + DD,
-          );
-          if (dist[i] > deepest) {
-            deepest = dist[i];
-            bestX = lo + x - 1;
-            bestY = y2 - 1;
-          }
-        }
-      }
-      // The clearance is a radius in cells; half a cell of it is the anchor's
-      // own cell, so the solid radius around the anchor point is this less a
-      // half. Never below one cell.
-      const clearance = Math.max(1, deepest - 0.5);
-      ax = o.x0 + (bestX + 0.5) * cell;
-      ay = o.y0 + (bestY + 0.5) * cell;
-      // The stroke has to cover the furthest CORNER from the anchor, not just
-      // the wider half of the width: a centred word puts the corners further
-      // away than either edge.
-      const reachOut = Math.max(
-        Math.hypot(ax, ay),
-        Math.hypot(cssW - ax, ay),
-        Math.hypot(ax, cssH - ay),
-        Math.hypot(cssW - ax, cssH - ay),
-      );
-      // Solid ink of radius `clearance` cells around the anchor has to reach
-      // the furthest corner. The margin is for the exponential's last step.
-      scaleMax = (1.15 * reachOut) / (clearance * cell);
+      ax = o.x0 + (o.gx[best] + 0.5) * cell;
+      ay = o.y0 + (o.gy[best] + 0.5) * cell;
+      // Half the square's own side, less its gap. It has to reach the
+      // furthest screen edge each way; the margin keeps its soft edge off
+      // screen too.
+      const half = (cell * (1 - GAP)) / 2;
+      scaleMax = (1.04 * Math.max(ax, cssW - ax, ay, cssH - ay)) / half;
     };
 
     /**
-     * Where the timeline has each word, written onto the cells themselves.
-     * Both the paint and the pointer read it, so a cell cannot be drawn in one
-     * place and pushed as though it were in another.
+     * Where the timeline has each word, written onto the pieces themselves.
+     * Both the paint and the pointer read it, so a piece cannot be drawn in
+     * one place and pushed as though it were in another.
      */
     const syncScatter = () => {
       const q = still.matches ? 0 : p;
@@ -675,14 +422,15 @@ export function WordsCanvas() {
     };
 
     /**
-     * One step of the pointer simulation over every cell, returning the
+     * One step of the pointer simulation over every piece, returning the
      * largest velocity and displacement as MAXIMA rather than means: a mean
-     * over three words while a cursor disturbs a few hundred cells reads as
-     * settled while the cells under it are still visibly moving.
+     * over three words while a cursor disturbs a few dozen pieces reads as
+     * settled while the pieces under it are still visibly moving.
      */
     const simulate = (px: number | null, py: number | null) => {
       let motion = 0;
       let offset = 0;
+      const reach = throwOf(cell);
       for (const w of sim) {
         // A word that has finished scattering is off the page, so it is not
         // drawn and there is nothing to disturb.
@@ -691,52 +439,40 @@ export function WordsCanvas() {
           continue;
         }
         /*
-          THE ZOOM IS A CANVAS TRANSFORM, so the coordinates this simulation
+          THE ZOOM SCALES ABOUT THE ANCHOR, so the coordinates this simulation
           works in are not the ones the reader is pointing at. Map the cursor
           back through it, and divide the radius and the force by the same
           factor, so the wake keeps ONE SIZE ON SCREEN while the letter grows
-          underneath it. Without the mapping the cursor pushed whatever
-          happened to sit at that spot in untransformed space, which is why
-          the effect appeared to die partway into the zoom.
+          underneath it.
         */
         const s = w.zoom;
         const zx = px === null ? null : ax + (px - ax) / s;
         const zy = py === null ? null : ay + (py - ay) / s;
-        const r = (cell * RADIUS_CELLS * (1 + w.scatter)) / s;
+        // Loose pieces take a wider wake than a settled word, which is what
+        // a cloud looks like when a hand passes through it.
+        const r = (radiusOf(cell) * (1 + w.scatter)) / s;
         const r2 = r * r;
-        /*
-          The push tapers out as the zoomed word turns solid, and the drawn
-          offset with it (see `solidity`). It used to run at full strength
-          while two cells fitted the wake, which is 13x, and by then a cell is
-          30px on screen: pushing it slid visible blocks out of the letter's
-          edge, which Kai saw as a glitch in the zoom. `free` is 1 for the
-          words that never zoom.
-        */
-        const free = 1 - solidity(s);
-        const push = (cell * PUSH * free) / s;
+        // The push tapers out as the zoomed word calms, and the drawn offset
+        // with it (see `calm`). `free` is 1 for the words that never zoom.
+        const free = 1 - calm(s);
+        const push = (radiusOf(cell) * PUSH * free) / s;
         /** Screen pixels per simulation pixel of offset, as it is drawn. */
         const seen = Math.max(1, s * free);
-        /*
-          The throw the scroll has applied so far. It has to be in the distance
-          below, because that is where the cell is DRAWN: without it the
-          pointer pushed cells from the position they left, so running a cursor
-          through the drifting cloud did nothing while the empty space the
-          words came from stirred cells a hundred pixels away.
-        */
-        // Loose cells take a wider wake than a settled word, which is what a
-        // cloud looks like when a hand passes through it: that is the
-        // `1 + scatter` in the radius above.
-        const reach = THROW * cell * w.scatter;
         let worst = 0;
         let worstV = 0;
-        for (let i = 0; i < w.ink.length; i++) {
-          const n = w.ink[i];
-          const gx = n % w.cols;
-          const gy = (n - gx) / w.cols;
+        for (let i = 0; i < w.n; i++) {
           if (zx !== null && zy !== null && push > 0) {
-            const k = w.tw[i] * reach;
-            const dx = w.x0 + gx * cell + w.ox[i] * free + w.tx[i] * k - zx;
-            const dy = w.y0 + gy * cell + w.oy[i] * free + w.ty[i] * k - zy;
+            /*
+              The throw the scroll has applied to THIS piece so far. It has to
+              be in the distance, because that is where the piece is DRAWN:
+              without it the pointer pushed pieces from the position they
+              left, so running a cursor through the drifting cloud did nothing
+              while the empty space the words came from stirred pieces a
+              hundred pixels away.
+            */
+            const k = w.far[i] * reach * flight(w, i, w.scatter);
+            const dx = w.x0 + w.gx[i] * cell + w.ox[i] * free + w.tx[i] * k - zx;
+            const dy = w.y0 + w.gy[i] * cell + w.oy[i] * free + w.ty[i] * k - zy;
             const d2 = dx * dx + dy * dy;
             if (d2 < r2) {
               const d = Math.sqrt(d2) || 0.0001;
@@ -774,40 +510,58 @@ export function WordsCanvas() {
       }
     };
 
+    /** How far a pointer's push has turned a piece, in radians. */
+    const lean = (c: Cells, i: number) => ((c.ox[i] - c.oy[i]) / cell) * 0.12 * c.jitter[i];
+
     /**
-     * A moving cell, drawn in DEVICE pixels on whole coordinates, exactly like
-     * the resting sprite.
+     * A word PIECE BY PIECE, in DEVICE pixels, which is how it is drawn
+     * whenever anything has moved it.
      *
-     * A dot at a fractional offset is antialiased across the pixels it
-     * straddles, which spreads its ink and dims it. That is why a cell the
-     * cursor had touched went visibly grey beside its untouched neighbours,
-     * and it read as the dots changing colour under the pointer. Motion
-     * quantised to a device pixel is invisible at this size; a dot that
-     * changes colour when you point at it is not.
+     * Pieces that are still at home, unturned, go into one path on the same
+     * whole pixel origins the resting blit uses, so a word that is only
+     * partly disturbed keeps the rest of itself exactly as it was. Every
+     * piece in flight is filled ON ITS OWN, at its own position, turn, size
+     * and opacity: nothing here is drawn per letter or per row, so nothing
+     * can leave as a clump.
      */
     const drawCells = (c: Cells, d: number) => {
-      const dot = Math.max(1, Math.round(cellDev * (FILL_REST - 0.25 * d)));
-      const reach = THROW * cell * d;
+      const reach = throwOf(cell);
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = c.colour;
-      ctx.globalAlpha = 1 - d;
-      for (let i = 0; i < c.ink.length; i++) {
-        const n = c.ink[i];
-        const gx = n % c.cols;
-        const gy = (n - gx) / c.cols;
-        const k = c.tw[i] * reach;
-        ctx.fillRect(
-          Math.round((c.x0 + gx * cell + c.ox[i] + c.tx[i] * k) * dpr),
-          Math.round((c.y0 + gy * cell + c.oy[i] + c.ty[i] * k) * dpr),
-          dot,
-          dot,
+      ctx.beginPath();
+      const loose: number[] = [];
+      for (let i = 0; i < c.n; i++) {
+        const t = d > 0 ? flight(c, i, d) : 0;
+        if (t > 0 || lean(c, i) !== 0) {
+          if (t < 1) loose.push(i);
+          continue;
+        }
+        tracePiece(
+          ctx,
+          c.kind[i],
+          Math.round((c.x0 + c.gx[i] * cell + c.ox[i]) * dpr),
+          Math.round((c.y0 + c.gy[i] * cell + c.oy[i]) * dpr),
+          cellDev,
         );
+      }
+      ctx.fill();
+      for (const i of loose) {
+        const t = flight(c, i, d);
+        // Fast off the mark and slowing, so a piece visibly lets go.
+        const k = c.far[i] * reach * t * (2 - t);
+        const x = (c.x0 + c.gx[i] * cell + c.ox[i] + c.tx[i] * k) * dpr + cellDev / 2;
+        const y = (c.y0 + c.gy[i] * cell + c.oy[i] + c.ty[i] * k) * dpr + cellDev / 2;
+        // It shrinks a little, tumbles and fades as it goes.
+        ctx.globalAlpha = 1 - t;
+        ctx.beginPath();
+        tracePieceTurned(ctx, c.kind[i], x, y, cellDev * (1 - 0.3 * t), lean(c, i) + c.spin[i] * t);
+        ctx.fill();
       }
       ctx.restore();
     };
 
-    /** One blit if nothing has moved it, cell by cell if anything has. */
+    /** One blit if nothing has moved it, piece by piece if anything has. */
     const draw = (c: Cells, d: number) => {
       if (d <= 0 && !c.bent && c.cache) {
         ctx.save();
@@ -820,55 +574,59 @@ export function WordsCanvas() {
     };
 
     /**
-     * The zoom, drawn in DEVICE pixels like everything else, so it starts as
-     * the exact picture the resting sprite was and never antialiases.
+     * The zoom: THE SAME PIECES, LARGER, and nothing else.
      *
-     * Every cell edge is its grid line pushed through the zoom and rounded,
-     * and a cell's right edge is computed by the same expression as its
-     * neighbour's left edge, so abutting cells share a pixel boundary: no
-     * seam, no overlap, at any scale. The dot is the cell less the resting
-     * gap (the sprite's own `cellDev - dot`, 1 device pixel in practice), and
-     * the gap fills with ink at `solidity`, a second pass of whole cells at
-     * that alpha under the dots. At z = 0 that is the sprite to the pixel; by
-     * SOLID_AT it is solid ink; nothing between switches in one frame.
+     * Each piece is traced by the same tracePiece as at rest, with its
+     * module's corner and its size pushed through one scale about the anchor.
+     * At scale 1 that is the resting picture to the pixel. There is no solid
+     * pass, no swap from pieces to rectangles, no second grid: a square is a
+     * square with its gap at 1x and at 200x, and a triangle is that triangle.
+     * The last frame is white because the anchor's square, drawn exactly
+     * like every other, has grown past all four edges of the screen.
+     *
+     * Pieces wholly off screen are skipped, which is nearly all of them once
+     * the scale passes a few times: 137 pieces at rest, 43 at 5x, 3 at 60x
+     * and 1 at the end, on a phone.
      */
-    const drawZoom = (word: Cells) => {
+    const drawZoom = (word: Cells, z: number) => {
       const s = word.zoom;
+      const free = 1 - calm(s);
+      const W = canvas.width;
+      const H = canvas.height;
+      // The anchor and the word's origin in device pixels. The origin is on
+      // a whole pixel, as it is at rest.
+      const cxd = ax * dpr;
+      const cyd = ay * dpr;
+      const x0 = px(word.x0);
+      const y0 = px(word.y0);
+      const size = cellDev * s;
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = word.colour;
-      if (s >= scaleMax) {
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.restore();
-        return;
+      // THE WASH (Kai, 2026-12-15, on the late zoom). From about 25x the
+      // screen is a few huge squares with dark gaps between them, and near
+      // the end one white square between two black bands. The pieces keep
+      // their shape; the ground behind them fades to the word's own colour
+      // instead, so the gaps close softly and the screen arrives at white
+      // without the letter ever being redrawn as anything else.
+      const t = Math.min(1, Math.max(0, (z - WASH_FROM) / (WASH_TO - WASH_FROM)));
+      const wash = t * t * (3 - 2 * t);
+      if (wash > 0) {
+        ctx.globalAlpha = wash;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = 1;
       }
-      const solid = solidity(s);
-      const free = 1 - solid;
-      const gap = cellDev - Math.max(1, Math.round(cellDev * FILL_REST));
-      const k = s * dpr;
-      const bx = ax * dpr * (1 - s);
-      const by = ay * dpr * (1 - s);
-      const W = canvas.width;
-      const H = canvas.height;
-      const pass = (alpha: number, inset: number) => {
-        ctx.globalAlpha = alpha;
-        for (let i = 0; i < word.ink.length; i++) {
-          const n = word.ink[i];
-          const gx = n % word.cols;
-          const gy = (n - gx) / word.cols;
-          const ox = word.x0 + word.ox[i] * free;
-          const oy = word.y0 + word.oy[i] * free;
-          const l = Math.round((ox + gx * cell) * k + bx);
-          const r = Math.round((ox + (gx + 1) * cell) * k + bx);
-          if (r <= 0 || l >= W) continue;
-          const t = Math.round((oy + gy * cell) * k + by);
-          const b = Math.round((oy + (gy + 1) * cell) * k + by);
-          if (b <= 0 || t >= H) continue;
-          ctx.fillRect(l, t, r - l - inset, b - t - inset);
-        }
-      };
-      if (solid > 0) pass(solid, 0);
-      if (solid < 1) pass(1, gap);
+      ctx.beginPath();
+      for (let i = 0; i < word.n; i++) {
+        const x = cxd + (x0 + word.gx[i] * cellDev + word.ox[i] * free * dpr - cxd) * s;
+        if (x >= W || x + size <= 0) continue;
+        const y = cyd + (y0 + word.gy[i] * cellDev + word.oy[i] * free * dpr - cyd) * s;
+        if (y >= H || y + size <= 0) continue;
+        const turn = lean(word, i) * free;
+        if (turn === 0) tracePiece(ctx, word.kind[i], x, y, size);
+        else tracePieceTurned(ctx, word.kind[i], x + size / 2, y + size / 2, size, turn);
+      }
+      ctx.fill();
       ctx.restore();
     };
 
@@ -880,12 +638,12 @@ export function WordsCanvas() {
         const scattering = word.scatter;
         if (i < 2 && scattering >= 1) return;
         if (i === 2 && z > 0) {
-          drawZoom(word);
+          drawZoom(word, z);
           return;
         }
         draw(word, scattering);
         // The two struck words, and not the third. That is the argument. The
-        // strike goes over the letters it crosses, and disperses with them.
+        // strike goes over the letters it crosses, and comes apart with them.
         const strike = strikes[i];
         if (strike) draw(strike, scattering);
       });

@@ -7,7 +7,7 @@ import type { TitleName } from "@/lib/titles";
 /**
  * The entry-side half of the wordmark. Deliberately almost empty.
  *
- * Everything that costs anything, the 1.8 KB mask and the cell renderer, lives
+ * Everything that costs anything, the block alphabet and the piece renderer, lives
  * behind this lazy boundary, so the initial bundle pays for a mount and nothing
  * else. Same reasoning as components/vignettes/mount.tsx.
  *

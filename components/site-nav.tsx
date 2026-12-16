@@ -1,7 +1,7 @@
-import Link from "next/link";
-
+import { KlBuild } from "@/components/kl-build";
 import { KlMark } from "@/components/kl-mark";
 import { LiquidLens } from "@/components/liquid-lens";
+import { LogoTap } from "@/components/logo-tap";
 import { SITE_NAME } from "@/lib/site";
 
 /**
@@ -39,8 +39,18 @@ import { SITE_NAME } from "@/lib/site";
  * the content on the compositor, so the address bar cannot move it. It has
  * zero height so it takes no room in the flow and the bar still floats over
  * the page exactly where the fixed one sat. It must stay a direct child of
- * <body>, with no overflow or transform on body, or it stops sticking. No
- * script touches it and nothing here may be sized in vh (use svh or dvh).
+ * <body>, with no overflow or transform on body, or it stops sticking.
+ * No script touches it and nothing here may be sized in vh (use svh or dvh).
+ *
+ * It stays sticky on every page and phone. For one build (2026-12-15) the
+ * home page in Chrome on Android pinned it to the screen bottom instead, which
+ * left it one address bar below the top; Kai wanted it at the very top, sliding
+ * up with the address bar (globals.css, THE BAR STAYS AT THE TOP).
+ *
+ * Since 2026-12-13 (Kai: "same as Darce") the brand kit's logo build plays on
+ * the mark once when a page arrives and once on a tap. The pieces are the official mark's own
+ * geometry, as in components/logo-build.tsx, rendered here on the server and
+ * hidden until components/logo-tap.tsx flips `data-play` on the link.
  *
  * The glass, the hairline and the shadow stay. DESIGN.md permits them on
  * floating chrome, and the bar still floats over a moving figure, which is the
@@ -48,7 +58,7 @@ import { SITE_NAME } from "@/lib/site";
  */
 export function SiteNav() {
   return (
-    <header className="pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
+    <header className="site-nav pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
       {/* The 12px (20px from sm) the bar floats below the top edge is this
           spacer, inside the zero-height sticky header, so the header itself
           sticks at exactly top: 0. */}
@@ -60,17 +70,18 @@ export function SiteNav() {
           Inter. The mark's img carries the accessible name, so the text is
           hidden from screen readers to avoid "Kellert Labs Kellert Labs".
         */}
-        <Link
-          href="/"
-          prefetch={false}
-          aria-label={SITE_NAME}
+        <LogoTap
+          label={SITE_NAME}
           className="flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
         >
-          <KlMark className="h-7 sm:h-8" />
+          <span className="nav-mark">
+            <KlMark className="h-7 sm:h-8" />
+            <KlBuild id="nb" />
+          </span>
           <span aria-hidden="true" className="type-wordmark">
             {SITE_NAME}
           </span>
-        </Link>
+        </LogoTap>
         <LiquidLens />
       </div>
     </header>

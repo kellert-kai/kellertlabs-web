@@ -1,18 +1,19 @@
 import { Library } from "@/components/library-section";
 import { Products } from "@/components/products-section";
 import { ScrollFade } from "@/components/scroll-fade";
+import { ShapeFieldMount } from "@/components/shape-field-mount";
 import { Wordmark } from "@/components/wordmark";
 import { WordsMount } from "@/components/words-mount";
 import { SHELL, WORDS } from "@/lib/site";
 
 /**
- * The page. Three words as dot-matrix cells, one animation driven by the
+ * The page. Three words built from pieces of the KL mark, one animation driven by the
  * reader's scroll, then the KELLERT wordmark and the footer on a page that
  * has gone white.
  *
- * As the reader scrolls, MOTIVATION pixelates: its cells scatter and fade.
- * DISCIPLINE does the same. OBSESSION then expands until the first O's
- * stroke is wider than the screen, and the screen is white. The palette
+ * As the reader scrolls, MOTIVATION comes apart: its pieces leave one by one and fade.
+ * DISCIPLINE does the same. OBSESSION then expands until one square of its
+ * middle S is larger than the screen, and the screen is white. The palette
  * follows underneath (lib/timeline.ts has the ranges), so when the stage
  * unpins the page is the colour the letter left it. Built 2026-09-09 at
  * Kai's call, on top of that morning's three-word page.
@@ -47,9 +48,15 @@ export default function HomePage() {
         </div>
         <ScrollFade />
       </main>
-      <Products />
-      <Library />
-      <Wordmark />
+      {/* After the hero, so it paints over the hero's white fill (Kai's phone,
+          2026-12-14: the white screen was blank), and before the sections,
+          which sit above it at z-index 1. */}
+      <ShapeFieldMount />
+      <div className="thread-zone">
+        <Products />
+        <Library />
+        <Wordmark />
+      </div>
     </>
   );
 }

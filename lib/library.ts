@@ -1,7 +1,7 @@
 import covers from "./covers.json";
 
 /**
- * The Library: the books Kai recommends, in the order the shelf stands them, and
+ * The Library: the books Kai recommends, in the order the pile stacks them, top first, and
  * the summary printed inside each one when it is opened in place.
  *
  * Covers are baked by scripts/make-covers.mjs into public/library/<slug>.avif,

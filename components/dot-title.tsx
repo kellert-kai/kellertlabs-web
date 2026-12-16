@@ -14,6 +14,7 @@ export function DotTitle({
   as: Tag = "h2",
   className = "",
   label,
+  bare = false,
 }: {
   name: TitleName;
   /** The heading's text as read and indexed; defaults to the baked word. */
@@ -21,9 +22,15 @@ export function DotTitle({
   id?: string;
   as?: "h1" | "h2";
   className?: string;
+  /** Inside a frosted panel already: no glass pane of its own (Kai, 2026-12-17). */
+  bare?: boolean;
 }) {
   return (
-    <div className={`dot-title ${className}`} data-word={TITLES[name].word}>
+    <div
+      className={`dot-title ${className}`}
+      data-word={TITLES[name].word}
+      data-bare={bare ? "" : undefined}
+    >
       <Tag id={id} className="dot-title-text type-display-3 text-chalk">
         {label ?? TITLES[name].word}
       </Tag>

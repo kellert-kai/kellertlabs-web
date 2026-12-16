@@ -62,24 +62,45 @@ changing `WORDS` or `DESCRIPTOR`, edit nothing else and run `npm run og`.
 
 ## The page, and the scroll
 
-`app/page.tsx` renders `WORDS` from `lib/site.ts` as one real h1 (the LCP),
-with a canvas over it that paints the same words as dot-matrix cells from
-`lib/words.ts`, baked by `scripts/make-word-masks.mjs` from the site's own
-display class. **Re-run that script whenever a word or a font axis changes;
-never edit the masks.** They are baked at 88 rows, double what is ever
-displayed, because the renderer coarsens in whole steps and averaging down
-from a high-resolution master is what keeps the letterforms symmetric.
-**A word is not a bitmap: it is placements of shared per LETTER bitmaps**, and
-the renderer coarsens per letter from the letter's own left edge, which is
-what makes two S's the same S at every screen width. The resting picture is
-composed by blitting one crisp sprite per letter on whole device pixels, so a
-repeated letter is pixel identical to its twin (verified from the rendered
-pixels, 2026-09-09). **The cell is a whole number of DEVICE pixels and the
-master is resampled at a fractional step to suit it, never the other way
-round**: a pitch of 5.09 device pixels drops a pixel every eleventh column and
-the seams read as a plaid over the type (fixed 2026-09-10). Do not go back to thresholding a whole word on one grid:
-that is what made the two S's of OBSESSION different shapes. The red strike is
-cells on the same grid, so it pixelates and scatters with the word.
+`app/page.tsx` renders `WORDS` from `lib/site.ts` as one real h1, with a
+canvas over it (`components/words-canvas.tsx`) that paints the same words out
+of the KL mark's pieces.
+
+**BLOCK LETTERS (2026-12-15, Kai: "fix all these letters, how they're changing
+shape ... make all the letters symmetrical ... Perfectly built. And make sure
+all the small shapes discard on their own").** Every word a canvas draws (the
+three opening words, the section titles, KELLERT) is set in ONE hand built
+alphabet, `lib/block-font.ts`: each letter written as rows of characters on a
+module grid, 5 modules tall, strokes one module, one module between letters,
+and each module is the mark's square or one of its four right triangles
+(`lib/logo-shapes.ts`). It replaced the Archivo bitmasks and their baker
+(`lib/words.ts`, `scripts/make-word-masks.mjs` and the masks in
+`lib/titles.ts` and `lib/wordmark.ts`, all removed), which rasterised a font
+onto about six rows of cells and picked each cell's piece by a hash. Rules:
+
+- **A word in a canvas is `layoutWord(text)` and nothing else.** No masks, no
+  sampling, no coarsening, no hashed choice of piece. A new title is a line in
+  `lib/titles.ts`; a new LETTER is drawn by hand in `lib/block-font.ts`.
+- **Symmetry is exact, module for module, triangles mirrored**: A H I M O T U
+  V Y left to right, B C D E H I K O top to bottom, S and N on a half turn.
+  Check any edited letter against those lists; there is no test runner.
+- **One geometry at every moment.** The zoom of OBSESSION traces the same
+  pieces by the same `tracePiece` as the resting word, only larger, about the
+  centre of one square in the middle S's middle stroke, and ends white
+  because that square outgrows the screen. Never add a solid pass, a swap to
+  rectangles or a second grid: that swap is the shape change Kai saw.
+- **Every piece leaves on its own.** Own hashed direction, distance, spin and
+  delay, filled individually. Never draw a scattering word per letter or per
+  row, and never share a throw between pieces.
+- **The module is a whole number of DEVICE pixels** and every origin is
+  snapped to one, so all pieces and gaps match (the plaid of 2026-09-10 came
+  from a fractional pitch). The opening words fit the measure in `.words h1`
+  (88% of the shell below lg, 42% above); the canvas reads that font size
+  back times 7.18, so the 7.18 in globals.css and `EM_WIDE` must agree. A
+  360px phone gets a 5px module.
+
+The red strike is the mark's bar, one length per module, so it comes apart
+and scatters with the word.
 
 **Since 2026-12-09 (Kai) the h1 never paints when script is on**: the solid
 words then a cut to the dots read as a glitch on a phone, so the cells fade in
@@ -110,12 +131,14 @@ Straight after the three words (Kai): `components/products-section.tsx`, data
 `PRODUCTS` in `lib/site.ts`, worded only from each product's live site. Just
 the heading "Products" (no subtitle, no ledger rule, Kai), then one rounded
 tile per product IN THAT PRODUCT'S OWN COLOURS, linking out (new tab): DARCE
-in its red #B91F00 with two real app screens from darce-web
-(`public/products/darce-*.avif`, 440px AVIF, lazy, about 33 KB), Ekho in
-heyekho.com's #0E0F0C, cream #F4EEDC and sage #7FC29B with the live site
-drawn in HTML as a browser window. Logos are each product's own files in
-`public/products/`. The only motion is the snapshot lifting on hover or
-press. Product colours are the recorded exception to the one-colour rule
+in its red #B91F00, Ekho in heyekho.com's #0E0F0C, cream #F4EEDC and sage
+#7FC29B. "Show it" (Kai, 2026-12-15): each card states its core feature and
+draws it in HTML and CSS, no screenshots. DARCE: "Film a round. Get the
+breakdown." with a position timeline, playhead, key moments and the fix line
+(plays once). Ekho: a voice wave with "Speak freely. Ekho keeps up." arriving
+word by word on a 6.2s loop. Started by Reveal's data-inview, no new client
+JS; reduced motion shows the finished drawing. Logos are each product's own
+files in `public/products/` (the darce-*.avif screens are no longer used). Product colours are the recorded exception to the one-colour rule
 (DESIGN.md, Colour). Without reduced motion the section rides up over
 the white tail of the pinned stage (`margin-top: -50svh`) and pins the white
 page's palette, so there is no blank white screen after the zoom.
@@ -127,139 +150,83 @@ show their arrow and slide on press on touch screens, held 350ms after lift.
 ## The Library (added 2026-09-19)
 
 Between the three words and the KELLERT wordmark, on the white page: thirteen
-books Kai recommends, as a CENTRED SHELF (`components/library-section.tsx`,
+books Kai recommends, as ONE 3D PILE (2026-12-16, Kai picked "The stack" and
+asked to keep the books in 3D; `components/library-section.tsx`,
 `components/book.tsx`, data in `lib/library.ts`, cover sizes in
-`lib/covers.json`). Every book stands spine out, touching its neighbours, in
-real colour, with title and author printed up the spine
-(`text-orientation: sideways`, or Chrome sets the apostrophe in CAN'T
-upright). Each is a CSS 3D box shaped like ITS OWN cover (`--aspect` from
-covers.json, never a shared crop) and as THICK AS ITS PAGE COUNT
-(`--t = max(16px, pages * 0.00045 * --w + 3px)`), CLOSED on all six sides:
-`.book-top`/`.book-bottom` and the fore edge are paper framed by board
-edges in `--spine`, overlap their neighbours 0.5px so a tilted book shows no
-seam, and hide their backfaces, or at rest they paint a hairline over the
-spine's top edge (2026-09-19, Kai: the tilted books looked hollow). At rest the box is
-`translateZ(-w/2) rotateY(90deg)` so the spine sits in the shelf plane;
-hover or focus turns it to the cover, grows it 1.08 from its base and widens
-the slot to the cover plus about 28px clear each side, so it stands out of the
-row while neighbours slide aside, the one recorded layout animation (DESIGN.md,
-Motion and Banned). Under a mouse the cover also TILTS TOWARD THE POINTER:
-`components/book-flight.tsx` writes `--tilt-x`/`--tilt-y` (up to 25deg, the
-corner under the pointer goes away, centre is flat) on the li from a
-rAF-throttled pointermove, and `.shelf-tilt`, a wrapper round the book, eases
-them with a transition, so it follows softly and settles flat on leave.
-Nothing runs when no book is hovered (`getAnimations()` is 0), and never
-under reduced motion. Each
-book has its own `perspective` on `.shelf-slot`: a shared one would need
-preserve-3d on every ancestor, which makes each slot the containing block.
+`lib/covers.json`). Each book is the same closed CSS 3D box as before (shaped
+like ITS OWN cover via `--aspect`, never a shared crop; six closed sides;
+spine lit as a rounded back with head and tail bands), laid flat with
+`rotateZ(-90deg) rotateY(90deg)`: spine to the reader, cover up, title reading
+left to right. `.stack-item` is as tall as the book is thick
+(`--t = max(--tmin, pages * --k + 4px)`: 26px floor and 0.072px a page on a
+laptop, 24px and 0.075px on a phone, where the author leaves the spine so the
+title can be bigger; the card names the author) and carries a small jitter (`--jx`, `--jr`) so the pile looks
+stacked by hand. The pile is one 3D scene: perspective on `.stack-stage`,
+preserve-3d on `.stack` (rotateX -26deg, rotateY -28deg; -22/-14 on a phone)
+and on each item. It sits on a white plate (`.stack-wrap`) so the wallpaper
+never runs behind it. Next to it (under it below 64rem, where there is no room beside it for a
+book pulled out): the count "13 books ·
+5,065 pages", a hint, then one card per book.
 
-**When the shelf is wider than the screen** (a phone, today) `.shelf-scroller`
-is a native horizontal scroller running to the screen edges, so a swipe or
-trackpad moves it (`data-lenis-prevent-horizontal` keeps Lenis off sideways
-gestures), and `components/shelf-drift.tsx` drifts it slowly left and right
-(18 px/s) while nobody touches it: paused by a pointer resting on it (mouse
-only; touch has no reliable pointerleave), by any touch, wheel, key or focus
-for 4 s, by an open book, off screen, in a hidden tab, and never under
-reduced motion. It costs 0.4 KB of JS. The caption and hint live on
-`.shelf-wrap`, outside the scroller, so its clipping never reaches them.
+**Picking a book works with no JS.** Each book is a visually hidden radio
+plus a `<label>` round the 3D book; an inline `<style>` in the component holds
+one `:has(#pick-SLUG:checked)` rule per book that shows its card. The checked
+book slides out of the pile (left and toward the reader, far enough to show
+its cover, not so far it hides the spines under it); hover or focus lifts a
+book a little. The card shows the cover, page count, title, author · year,
+the first key idea and "Open the book". Arrow keys move between books like
+any radio group. No drift, no tilt, no layout animation any more:
+`shelf-drift.tsx` is gone.
 
-**A click OPENS THE BOOK IN PLACE**, as progressive enhancement. The
-fallback is pure CSS: each book is a `<button popoverTarget>` and its open
-state a native `popover="auto"` (Esc, the scrim and the close button close
-it), staged by `@starting-style` and transition delays: the book arrives
-spine first and turns to face the reader (`.spread-turn`), the cover swings
-open while the spread recentres (`.cover`, `.spread`), then the book's
-pages flick over, blurred (`.leaf`, pure gradients, never real text; `6 +
-pages / 48` of them clamped 8 to 24, so 8 for The Art of War and 23 for The
-Snowball, starting close together and slowing as they settle), and the real
-text of both pages fades in together once the last leaf has finished fading
-off the left one (2026-09-19, Kai: only the
-resting pages carry clear text). Each page's text is revealed by
-fading a blank `.page-veil` twin over it, never by animating inside the
-scroller, which would leave it composited and a shade lighter. Closing plays cover
-and turn backwards; `display` and `overlay` transition as `allow-discrete` so
-the popover stays up until it finishes (`place-items` lives on the base
-`.book-open`, not `:popover-open`, or the book jumps to the corner while it
-is held up closing).
+**"Open the book" opens a READING CARD where the book floats in 3D and can
+be spun** (2026-12-16, Kai picked "Glide to card, but make the book 3d and
+the user can spin it around, like it's in space"). The spread, the cover
+swing, the flicked `.leaf` pages, the veils, the grain and
+`open-book-scroll.tsx` are all gone. The fallback is pure CSS: "Open the
+book" is a `<button popoverTarget>` and the open state a native
+`popover="auto"` (Esc, the scrim and the close button close it) holding one
+card, `.read`, that always fits the screen: 680px tall at most and 80px
+clear of the screen top and bottom on a laptop, the full height bar 72px at
+the top and 12px at the bottom on a phone, and a landscape phone gets the
+height. On a laptop it is two columns, the dark panel `.read-stage` on the
+left and `.read-text` on the right; below 48rem the panel is the top 40% and
+the text runs under it. The panel holds `.read-space` (its dark colour, a
+layer of its own) and `.read-float > .read-bob > .read-spin > Book3D`, the
+same CSS 3D book as the pile stood upright (`.read .book-3d{transform:none}`),
+every face backface-hidden and the back board turned `rotateY(180deg)` to
+face out, sized from the panel with container units (`--h` fits 58cqh and
+50cqw so its longest diagonal stays inside), thickness from its page count.
+`.read-text` is the year and pages, title, author, the summary and the key
+ideas, the real text, scrolling inside the card (`role="region"`, focusable).
+`display` and `overlay` transition as `allow-discrete` (800ms) so the card
+stays up while the book flies home.
 
-**With script, the book FLIES OUT OF ITS SHELF SPOT AND BACK**
-(`components/book-flight.tsx`, about 1.3 KB). It takes the click (so Enter
-and Space work too), marks the li `data-open` (the slot keeps its turned,
-widened pose and the shelf book is hidden, so nothing behind the scrim moves),
-adds `is-flying` to the popover (no spine turn) and animates `.spread-fly`, a
-wrapper round `.spread`, from exactly over the shelf cover to rest at ONE
-UNIFORM SCALE, carrying the pointer tilt, 550ms. On close (`beforetoggle`,
-so any way of closing) the cover shuts and the spread recentres (700ms),
-then it re-measures the shelf and flies back; on landing the copy hides and
-`data-open` goes in the same frame. Below 48rem the closed book is wider than
-the cover, so the cover sits whole on a board in its spine colour
-(`object-fit: contain`) and the flight clips to the cover at the shelf end;
-the swing waits for the flight there. Drift pauses while a book is out.
-Reduced motion: no flight, no tilt. Every moving plane carries its own
-translateZ so none share a depth. Below 48rem it opens top to bottom
-(rotateX). `data-lenis-prevent` and
-`html:has(.book-open:popover-open, .shelf-item[data-open]){overflow:hidden}`
-hold the page still until the book has landed (Lenis scrolls by script and
-ignores that, so `open-book-scroll.tsx` also keeps the wheel from it
-during the flight back), and
-`components/open-book-scroll.tsx` makes a wheel anywhere over the spread
-scroll a page of the book, never the page behind; ctrl+wheel passes through
-for zoom.
-
-**TWO PAGES, AND DEPTH FROM LIGHT (2026-09-20, Kai's three calls).**
-The LEFT page carries the title, the author, the `year · pages` line and the
-WHOLE summary; the RIGHT page carries KEY IDEAS and the ideas, and nothing
-else. The left page is the inside of the front board: `.cover-back` is the
-board in `--spine`, and `.page-left` is the paper on it. **Both pages are
-FLUSH in their own half and exactly the same size** (`.page-left` is
-`inset: 0` on `.cover-back`, which is the left half): the left page was set
-in by a `--pad` board square the right page had no answer to until
-2026-09-20, when Kai said the pages were different sizes. The board now reads
-only as `.spread-board` round the whole spread, the fold stays tight, and
-every `.leaf`, which is a full half, matches both pages with no strip of
-board appearing at the reveal. The left page still renders 0.17% larger,
-since its plane is the cover's `translateZ(4px)` under a 2400px perspective;
-that is under a pixel per edge and it is the front board standing proud,
-not a size difference. The endpaper that stood there for a few hours on 2026-09-20 is gone,
-and so is the older `page-ink` fade. The dialog's name comes from
-`.page-title`, which is on the left page, so `.cover-back` must NOT be
-`aria-hidden`. **The cover comes FIRST in the DOM inside `.spread-turn`**,
-before `.page-right`, so the tab runs close button, left page, right page;
-nothing in the rendering depends on that order, since every plane carries its
-own translateZ. Both pages are `tabIndex={0}` scrollers with the focus ring
-drawn inside the paper, each scrolls on its own, and neither is meant to fit
-without scrolling on a phone. `open-book-scroll.tsx` scrolls the page the
-pointer is over and, when that page is already at that end, the OTHER page of
-the same book.
-
-**The reveal waits for the leaves.** The last leaf fades over 300ms while it
-finishes its turn, so it is still lying over the LEFT page after the others
-have gone. `--reveal-at` (on `.spread`) therefore starts both veils 240ms
-after `--flick-end`, once it has gone. Lifting them with it cleared the right
-page faster than the left, which is exactly the frame this reveal must never
-show; verified by CDP frame, 2026-09-20.
-
-The depth is LIGHT, not decoration, and it is the one recorded shadow
-exception on this site (`DESIGN.md`, Chrome). Four things, all CSS: a
-**bowed gutter** at each page's fold, a tight fold line plus a radial gradient
-that reaches furthest into the paper at mid height and narrows toward the
-corners, never a flat band; the **paper set down inside its board**, an inner
-shadow on all four edges of every `.page` and `.page-veil` with
-`.spread-board` showing round the spread in `--spine`, proud at the fore
-edges and lit at the head; a **grain**, one 140px `feTurbulence` tile as a
-`--grain` data URI, no file and no request; it is only ever a static
-background, never itself animated, and the surfaces carrying it only move by
-transform or fade by opacity (the veil does both), so it rasterises once and
-costs no frame. And a **strong type scale**, the same on both pages.
-**A veil must stay its page's exact twin**: geometry, background and inner
-shadow all come from rules shared with the page (`.page-right, .veil-right`,
-`.page-left, .veil-left`), never a second copy, and the narrow block must not
-re-declare `background` on a veil alone or the grain and the fold shading pop
-into being as it lifts. Below 48rem all
-of this turns with the fold: the left page is the TOP half, the right page
-the bottom, and each gutter bows across instead of down. The phone spread stays
-at `min(80svh, 780px)` with `margin-top: 48px`; taller reaches the close
-button on a short phone and buys only a few per cent of reading height.
+**With script (`components/book-flight.tsx`) the book GLIDES and FLOATS.**
+It takes the click on "Open the book" (so Enter and Space work too) and a
+second click on the book already out of the pile. It marks the card
+`data-open` (the card's cover hides) and, when it will fly, adds `is-flying`
+(CSS transitions off, the script moves each part). The glide (700ms out,
+600ms back): `.read-float` flies from exactly over the card's cover
+(`scale3d(k,k,.2)`, flattened so no spine shows beside the cover), `.read-bg`
+grows from the cover's rect into the white card, then the panel, text and
+hint fade in. On close (`beforetoggle`, any way of closing) it clears the
+book's pose, MEASURES THE BOOK AT REST, and only then animates the pose back
+to upright while the glide plays in reverse (measuring the spun book landed
+it at the wrong size). If the card's cover is off screen, or with reduced
+motion, it just opens or closes. The float: a frame loop, for the one open
+book only, turns it by a quaternion (`rotate3d`, always the short way
+round): a slow drift about the vertical (DRIFT) with a gentle bob and sway
+on `.read-bob`. A drag or swipe on the panel (`touch-action: none`, pointer
+capture, the cover image `pointer-events: none` so it is never dragged or
+long-pressed) spins it about the screen axis across the drag; let go and it
+keeps that spin (capped at MAX) and eases back into the drift over SETTLE; a
+pause before letting go is a stop. The arrow keys turn it 15 degrees. The
+hint ("Drag to spin" / "Swipe to spin") goes after the first turn. Reduced
+motion: no glide, no drift, no bob, no momentum; it turns only while
+dragged or keyed. `data-lenis-prevent` and
+`html:has(.book-open:popover-open, .stack-card[data-open]){overflow:hidden}`
+hold the page still until the book has landed, and a wheel guard in
+`book-flight.tsx` keeps the wheel from Lenis during the flight back.
 
 Covers: `node scripts/make-covers.mjs` writes AVIF at 640px wide in each
 cover's own proportions, from high resolution flat scans in
@@ -270,11 +237,22 @@ copies would match exactly. **The gate now has TWO image budgets per route:
 first load 150 KB (unchanged) and lazy 450 KB** (images marked
 `loading="lazy"`, which only fetch as the reader nears them; added
 2026-09-19 for these covers, 355 KB today). It also counts an image URL once
-per route, since the open book reuses the shelf's cover. The Art of War's
+per route, since the open book reuses the card's cover. The Art of War's
 `pages` is still another edition's 72 until Kai reads his ISBN off the back.
 Every summary passed an adversarial fact check on 2026-09-19; a new book
-needs the same. Hover, popovers, the swing, the drift and swipes need real
+needs the same. Hover, popovers, the glide and the spin need real
 CDP input events to verify.
+
+SHELF POLISH (2026-12-14; the shelf itself was replaced by the pile on
+2026-12-16, the lit spines and bands carried over. Kai: "keep the current design with the 3d, we just
+need to improve the look of it"). Spines are lit as a rounded back (dark into
+each board, an off-centre highlight, a fall from head to tail) and carry a
+pair of fine head and tail bands in `--spine-ink`, all light ON the drawing of
+the book, nothing cast onto anything. The pile's own floors and hints are in
+the Library section above; the hint now reads "Click a book to pull it out of
+the pile." under a mouse and "Tap a book…" under `(hover: none)`.
+
+SHAPE FIELD WALLPAPER (2026-12-14, Kai picked "Shape field", then the denser "Tight field" draft): a fixed canvas behind the home page, mounted after <main> so it paints over the hero's white fill (components/shape-field.tsx, lazy via shape-field-mount.tsx, so it adds almost nothing to initial JS). One shape per cell from the mark's parts (1:5 bar, its three right triangles, the half-ink square), about 24 cells across a phone, 13 to 22px. Ink follows --bg. Each new section (hero, Products, Library, wordmark) crossing mid-screen sends a wave in the scroll direction that turns every shape a quarter turn, and they stay turned; still under reduced motion. z-index 0, under the white zone (z 1); .site-footer is positioned so the footer stays clear. Recorded exception to the no-texture rule in DESIGN.md; the mark files themselves are untouched.
 
 ## The KL monogram (added 2026-11-22)
 
@@ -290,7 +268,7 @@ Instrument Sans. Favicons, the apple touch icon and `app/manifest.ts` icons
 are the kit's `favicon/` files in `public/`. **The Open Graph image is now the
 kit's `og-image-dark.png`**, not the three-words card: do not run `npm run og`
 unless Kai wants the words card back. The old icon and the old card are in
-`old-logos/` with rollback steps. The closing dot-matrix KELLERT wordmark
+`old-logos/` with rollback steps. The closing KELLERT wordmark
 section was left in place as page art.
 
 ## Dot titles (added 2026-12-09)
@@ -299,8 +277,8 @@ Kai: every section title in the KELLERT dot style. `components/dot-title.tsx`
 keeps the real heading in the document and lays the wordmark's own renderer
 (`components/wordmark-canvas.tsx`, `title` prop) over it, sized by
 `--dot-cap` and flush left; a pointer or finger scatters it like the
-wordmark. Masks are baked in `lib/titles.ts` (Products, The Library, Story)
-from `.type-display-1`; a new title needs a new bake, never an edit.
+wordmark. The words are in `lib/titles.ts` (Products, The Library, Story) and
+their letters are the block letters; see BLOCK LETTERS.
 
 ## The footer (rebuilt 2026-12-06)
 
@@ -339,6 +317,15 @@ The top bar (2026-12-06, Kai): a thick, square-cornered rectangle, the KL
 mark on the left and the wordmark on the right, no DARCE button. The footer
 names the product "Darce" and its email link has no hover arrow.
 
+**The bar's logo plays the logo build on the mark, on page arrival and on a
+tap (2026-12-13, Kai: "same as Darce", then "also play on load").** The
+Dominoes build from the Brand kit, once each time, about 1.6s; a tap's build
+carries on across the trip home. The link is server-rendered with `data-play`
+so a first load builds from first paint. The pieces are server-rendered in
+`components/site-nav.tsx` (`.nav-build`), `components/logo-tap.tsx` only flips
+`data-play` on the link, and the motion reuses the `lb-*` keyframes (globals.css,
+THE BAR'S LOGO BUILD). No build under reduced motion.
+
 **The bar is `position: sticky; top: 0` on a zero-height header, not `fixed`
 (2026-12-11, Kai).** The fixed bar jumped and sat half off screen on Android
 Chrome when the address bar showed and hid on a scroll back up. Sticky is laid
@@ -347,9 +334,72 @@ floating over the page where the fixed one sat. The header must stay a direct
 child of `<body>` with no overflow or transform on body. No hide-on-scroll or
 scroll-linked script on it, and nothing sized in `100vh` (use svh or dvh).
 
-**The Library heading has no ledger rule (2026-12-11, Kai):** "The Library"
-and "13 books I recommend." stand flush left on the shell's edge; the count
-comes from `LIBRARY.length`.
+**The Library heading stands alone (2026-12-11 and 2026-12-13, Kai):** no
+ledger rule, and no "13 books I recommend." line under it; "The Library" sits
+flush left on the shell's edge.
+
+## White pages (2026-12-13, Kai)
+
+Every page but home and `/brand` is WHITE from the top: `/story` and all of
+`/legal`. One rule in globals.css (WHITE PAGES) pins `--bg: 1` on any page
+with no `.fade-track` and no `.brand-page`, so the nav, the KL mark and the dot
+titles follow; `app/story/layout.tsx` and `app/legal/layout.tsx` set the
+browser's theme colour to match. The footer on those pages is white too, not
+the old #f5f5f5 grey. The white end of the palette is pure #ffffff everywhere,
+home's white tail included. Home keeps its scroll from graphite to white and
+its black footer; `/brand` keeps its black page and off-white footer
+(`.brand-page` on its main is what exempts it, do not remove it). A new page
+is white unless it opts out the same way.
+
+## Plain home page, and glass panels (2026-12-14, Kai)
+
+- **Home is PLAIN after the hero: no flock, no helix, no spiral, no glass
+  tube** (2026-12-14, Kai: "Plain, no helix"). Behind Products, the Library
+  and KELLERT is just the white page. The Library pile sits on its own white plate.
+- **Layering:** `.thread-zone` (everything after the three words,
+  app/page.tsx) is z-index 1 with NO background: behind it is the hero's own
+  white fill, then the white page.
+- **Titles rest as their words.** They used to be shed by the helix (ARRIVAL
+  in `wordmark-canvas.tsx`); with the helix gone, every dot title simply sits
+  in place, and a pointer or finger still scatters it.
+- **On a phone** the titles are the same block letters, smaller: nothing is
+  coarsened any more (the old OR coarsening ran the I and B of LIBRARY
+  together).
+- **Rejected the same day, do not bring back:** a faint copy of the struck
+  words left standing; the struck words' own cells left floating; a separate
+  loose cloud above each title; a thread canvas only inside the zone.
+- **Rejected 2026-12-14, do not bring back:** the flock of dots and its
+  spinning double helix, and a WebGL glass tube in their place (Codrops
+  "Reactive Depth" style). Kai saw both on preview and chose a plain page.
+- **Glass panels** (`.glass-panel`, globals.css GLASS PANELS): the bar's clear
+  glass, without lens or running light, on the legal info boxes and contents
+  list, the Story rows, the Brand kit's mark downloads, and as a rim on the
+  white pages' footer. The white pages stay FLAT white behind it, Kai's call:
+  no gradient ground. Not on product tiles.
+- **The Library is frosted** (2026-12-16, Kai: "Make it frosted"): its own
+  glass, not `.glass-panel`. Plate, glass shelf under the pile, pile card,
+  reading card, book panel, pills and close button carry blur, a bright rim
+  and a soft shadow; the open book's backdrop is blurred, not dark. The one
+  place a shadow is allowed on body content (DESIGN.md, Chrome). The reading
+  card's book opens to its pages with a checkbox and radios, no script
+  (globals.css, OPEN TO READ). Paper Pages (a page-flip reader) is the other
+  option he was offered and can still ask for.
+
+- Top bar on white (2026-12-14, Kai: "very slightly more visible on white"): on the white sections only the bar gets a 3.5% grey wash and a 7% inner hairline, scaled by --lg-light, so black sections are unchanged. No drop shadow still. Do not go heavier without his say.
+
+## Nothing wider than the screen (2026-12-14, Kai)
+
+On Kai's Android the page showed a white strip down the right and the top
+bar would not stay at the top. Cause: the dot titles' canvases ran a padding
+past the screen's right edge, so the page was wider than the phone and Chrome
+zoomed out to fit, which also moves sticky and fixed boxes against what the
+reader sees. The title canvas now stops at the screen edge, and
+`.thread-zone` is `overflow-x: clip` (clip, not hidden: no scroll box, so
+the sticky bar and vertical overhangs are untouched). Anything new must fit
+the screen: check `scrollWidth === clientWidth` at 360px.
+
+**KELLERT spans the phone** (same day, Kai): below 640px the wordmark breaks
+out of the column and spans the screen less a slim edge, about 93% of it.
 
 ## Design system
 
@@ -358,8 +408,11 @@ and DISCIPLINE, which is the only colour on the site and carries the page's
 argument; a second use of colour means the rule in `DESIGN.md`, Colour, needs
 rewriting rather than stretching. Archivo expanded on the `wdth` axis. Type goes
 through the `.type-*` classes in `globals.css`, never stacked utilities. Glass
-is permitted on floating chrome only (the nav bar). The ledger rule is the
-signature move. Section spacing goes through `.section-step*`. **Anton never
+is permitted on floating chrome only (the nav bar). **No ledger rule rows
+anywhere (2026-12-13, Kai):** the label, hairline and fact row that opened
+/story ("Story ... Sunshine Coast, Australia") and the legal pages ("Revised
+...") is gone, along with `LedgerRule` and `.ledger-line`; headings stand
+alone and the legal pages keep their "Last updated" line. Section spacing goes through `.section-step*`. **Anton never
 appears on this site.** Full doctrine in `DESIGN.md`.
 
 ## Copy rules
