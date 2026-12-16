@@ -1627,6 +1627,29 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
   inset: 0;
 }
 
+/* THE TITLE GLASS (components/title-glass.ts; Kai, 2026-12-16: "its own glass
+   card like the heading, which warps be mouse or finger dragging over it").
+   Cut like the top bar: square corners, a faint grey wash and hairline on
+   white, no drop shadow. A light frost so the letters stand clear of the
+   wallpaper; where the browser can (Chromium, data-lens="on") the edges bend
+   the wallpaper and a lens follows the pointer. No colour split. */
+.title-glass {
+  position: absolute;
+  pointer-events: none;
+  background: rgb(255 255 255 / 0.55);
+  background-image: linear-gradient(rgb(10 10 10 / 0.03), rgb(10 10 10 / 0.03));
+  box-shadow: inset 0 0 0 1px rgb(10 10 10 / 0.08);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+.title-glass[data-lens="on"] {
+  background-color: rgb(255 255 255 / 0.4);
+  backdrop-filter: var(--title-lens) blur(2px) saturate(1.4);
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .title-glass { background: rgb(255 255 255 / 0.9); }
+}
+
 /* ============================================================================
    THE LIBRARY (components/library-section.tsx), added 2026-09-19.
 

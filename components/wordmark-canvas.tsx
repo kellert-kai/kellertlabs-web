@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { CAP, layoutWord } from "@/lib/block-font";
 import { hash01, tracePiece, tracePieceTurned } from "@/lib/logo-shapes";
 import { TITLES, type TitleName } from "@/lib/titles";
+import { mountTitleGlass, type TitleGlass } from "@/components/title-glass";
 import { WORDMARK } from "@/lib/wordmark";
 
 /**
@@ -127,6 +128,14 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
     let shiftX = 0;
     let padT = 0;
     let dpr = 1;
+    /*
+      A title sits on its own pane of glass (Kai, 2026-12-16; see
+      components/title-glass.ts). The word is inset in the pane by `ins` on
+      every side, and the pane fills the word plus that inset, so it never
+      runs past the column on a phone.
+    */
+    const glass: TitleGlass | null = title ? mountTitleGlass(host) : null;
+    let ins = 0;
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
@@ -152,10 +161,12 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
           word's height in the flow.
         */
         const want_cap = Number.parseFloat(getComputedStyle(host).getPropertyValue("--dot-cap")) || 48;
-        cell = fit(Math.min((want_cap * cols) / CAP, host.clientWidth));
+        // The inset follows the cap: about 0.6 of it, 16px at the least.
+        ins = snap(Math.max(16, Math.min(40, want_cap * 0.6)));
+        cell = fit(Math.min((want_cap * cols) / CAP, host.clientWidth - ins * 2));
         pad = snap(Math.max(PAD_MIN, cell * PAD_CELLS));
-        const wordW = cols * cell + pad * 2;
-        wrap.style.height = `${Math.round(CAP * cell + pad * 2)}px`;
+        const wordW = cols * cell + pad * 2 + ins * 2;
+        wrap.style.height = `${Math.round(CAP * cell + pad * 2 + ins * 2)}px`;
         // The canvas runs the width of the screen, so loose pieces can go
         // anywhere across it, and it STOPS AT THE SCREEN'S RIGHT EDGE. It
         // used to run a padding past it, and so did the wrapper, which made
@@ -168,8 +179,11 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         wrap.style.width = `${Math.round(Math.min(wordW, vw - left + pad))}px`;
         wrap.style.left = `${-pad}px`;
         wrap.style.top = `${-pad}px`;
-        host.style.height = `${Math.round(CAP * cell)}px`;
+        host.style.height = `${Math.round(CAP * cell + ins * 2)}px`;
         shiftX = pad - padL;
+        // The word moves into the pane; the canvas itself stays put.
+        padL += ins;
+        glass?.place(0, 0, Math.round(cols * cell + ins * 2), Math.round(CAP * cell + ins * 2));
       } else {
         if (vw < PHONE) {
           /*
@@ -200,9 +214,9 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
         pad = snap(Math.max(PAD_MIN, cell * PAD_CELLS));
         wrap.style.height = `${Math.round(CAP * cell + pad * 2)}px`;
       }
-      padT = pad;
+      padT = pad + ins;
       cssW = snap(cssW);
-      cssH = snap(CAP * cell + padT + pad);
+      cssH = snap(CAP * cell + padT + pad + ins);
       canvas.style.left = `${shiftX}px`;
       canvas.style.top = "0px";
       canvas.style.width = `${cssW}px`;
@@ -453,6 +467,7 @@ export function WordmarkCanvas({ title }: { title?: TitleName } = {}) {
       still.removeEventListener("change", settle);
       fine.removeEventListener("change", settle);
       delete host.dataset.canvas;
+      glass?.destroy();
       if (title) host.style.height = "";
     };
   }, [title]);
