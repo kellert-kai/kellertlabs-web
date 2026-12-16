@@ -475,15 +475,15 @@ body {
   }
 }
 
-/* NO LINK ARROWS (Kai, 2026-12-17: "Remove these arrows everywhere"). The
-   footer links lose their chevron and the slide that made room for it; the
-   colour change on hover and tap stays as the feedback. "Are you an AI
-   agent?" (components/agent-link.tsx) looks like the rest and keeps its
-   two-tap behaviour. */
-.type-footer-link::before {
+/* LINK ARROWS: footer only (Kai, 2026-12-17). He first asked for arrows
+   off everywhere, then for the footer's chevron and slide back. So the
+   footer keeps them (including "Are you an AI agent?", which slides like the
+   rest on hover and tap), and the same link style used inside a page, such
+   as the Story record links, stays arrow-free. */
+main .type-footer-link::before {
   display: none;
 }
-.type-footer-link.type-footer-link > span {
+main .type-footer-link.type-footer-link > span {
   transform: none;
 }
 
