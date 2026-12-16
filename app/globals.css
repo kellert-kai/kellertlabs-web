@@ -475,18 +475,9 @@ body {
   }
 }
 
-/* "Are you an AI agent?" (Kai, 2026-12-16, as on darce.app): its chevron
-   always shows and its words always sit past it, in full chalk. */
-.type-footer-link.agent-link {
-  color: var(--color-chalk);
-}
-.type-footer-link.agent-link > span {
-  transform: translateX(1.15em);
-}
-.type-footer-link.agent-link::before {
-  opacity: 1;
-  transform: none;
-}
+/* "Are you an AI agent?" (components/agent-link.tsx) is styled exactly like
+   the other footer links since 2026-12-17: Kai called the always-on chevron,
+   indent and brighter colour a glitch. It keeps its two-tap behaviour. */
 
 /* The footer email: a plain link, no arrow and no slide (Kai, 2026-12-06),
    so it never pushes into the social icons beside it. */

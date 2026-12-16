@@ -8,7 +8,7 @@ import { useState } from "react";
  * "Are you actually an AI agent?". The second tap opens /index.md, the site
  * as plain Markdown. Without JavaScript the link simply goes there.
  *
- * Unlike the other footer links, its chevron always shows (`.agent-link`).
+ * It looks exactly like the other footer links (Kai, 2026-12-17).
  */
 export function AgentLink() {
   const [asked, setAsked] = useState(false);
