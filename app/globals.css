@@ -2780,11 +2780,12 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
   /* Open on a phone, the panel grows taller and the book grows in its own
      size, not by a scale, so its pages are drawn sharp. --grow runs 0 to 1
      and the book lands clear of Close the book above and Back and Next
-     below. */
+     below. The grow is quick: the cover's turn follows the book's size, so
+     it waits for the grow and the book reads as lifting, then opening. */
   .read-panel {
     transition:
-      height 900ms var(--ease-out),
-      --grow 900ms var(--ease-out);
+      height 320ms var(--ease-out),
+      --grow 320ms var(--ease-out);
   }
   .read-panel:has(.read-open:checked) {
     --grow: 1;
