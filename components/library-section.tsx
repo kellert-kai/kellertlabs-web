@@ -136,7 +136,7 @@ function OpenBook({ book }: { book: Book }) {
             aria-label={`Open ${book.title} to its pages`}
           />
           <label htmlFor={`open-${book.slug}`} className="read-btn read-open-btn" aria-hidden="true">
-            Open the book
+            Read the pages
           </label>
           <label htmlFor={`open-${book.slug}`} className="read-btn read-shut-btn" aria-hidden="true">
             Close the book
