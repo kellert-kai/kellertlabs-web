@@ -783,28 +783,14 @@ a {
 .nav-shell {
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.nav-shell:has(a:active) {
+body:has(.nav-logo-shell a:active) .nav-shell {
   transform: scale(0.995);
 }
-/* THE BAR'S LOGO INVERTS (Kai, 2026-12-16: "Can we add slight color
-   inversion?"). The mark and the name are drawn white and blended by
-   difference with the page seen through the clear glass: black on white,
-   white on black and on the dark Ekho card, the page's own inverse over
-   colour. No glow, no tint, no colour split. The glass is a sibling layer
-   (components/site-nav.tsx) so the blend can see it. */
-.nav-invert {
-  mix-blend-mode: difference;
-  color: #ffffff;
-}
-.nav-invert .type-wordmark { color: #ffffff; }
-.nav-invert .kl-mark-on-dark { opacity: 1; }
-.nav-invert .kl-mark-on-light { opacity: 0; }
-.nav-invert .nav-build .lb-piece { fill: #f5f5f5; }
 @media (prefers-reduced-motion: reduce) {
   .liquid-glass { transition: none; }
   .liquid-glass::after { animation: none; display: none; }
   .nav-shell { transition: none; }
-  .nav-shell:has(a:active) { transform: none; }
+  body:has(.nav-logo-shell a:active) .nav-shell { transform: none; }
 }
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .liquid-glass {
@@ -3000,6 +2986,20 @@ html:has(.book-open:popover-open, .stack-card[data-open]) {
 .kl-mark-on-light {
   opacity: var(--bg, 0);
 }
+/* THE BAR'S LOGO INVERTS (Kai, 2026-12-16: "Can we add slight color
+   inversion?"). The logo's header (components/site-nav.tsx) is blended by
+   difference with everything under it, the clear glass and the page: the
+   mark and the name are drawn white, so they read black on white, white on
+   black and on the dark Ekho card, and the page's own inverse over colour.
+   No glow, no tint, no colour split. Unlayered and after the cross-fade on
+   purpose, so it beats both the --bg fade and the text-chalk utility. */
+.nav-invert {
+  mix-blend-mode: difference;
+}
+.nav-invert .type-wordmark { color: #ffffff; }
+.nav-invert .kl-mark-on-dark { opacity: 1; }
+.nav-invert .kl-mark-on-light { opacity: 0; }
+.nav-invert .nav-build .lb-piece { fill: #ffffff; }
 .type-wordmark {
   font-family: var(--font-inter), sans-serif;
   font-weight: 600;
