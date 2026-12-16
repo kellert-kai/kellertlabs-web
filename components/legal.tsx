@@ -197,7 +197,7 @@ export function LegalArticle({
           href="/legal"
           className="type-ledger inline-flex items-center gap-2 text-chalk-3 transition-colors duration-200 hover:text-chalk"
         >
-          <span aria-hidden>←</span> All legal documents
+          All legal documents
         </Link>
 
         <header className="lg:mt-[clamp(24px,4vh,56px)] lg:flex lg:items-end lg:justify-between lg:gap-12 lg:border-b lg:border-chalk lg:pb-8">
