@@ -14,6 +14,10 @@
   maps are drawn at the screen's own pixel density (up to 3x), as the top
   bar's is, so the bend stays smooth on a phone.
 
+  The glass is the top bar's older clear lens (Kai picked "Older top bar
+  glass", 2026-12-16): its 22px edge band reaching 13px in, a 1.5px blur and
+  10% white, rather than a frosted pane.
+
   Only Chromium browsers apply an SVG filter inside backdrop-filter, so the
   lens switches on (`data-lens="on"` on the pane) only there. Safari and
   Firefox keep a plain frosted pane, without the warp. Under reduced motion the
@@ -28,7 +32,7 @@ let seq = 0;
 const NS = "http://www.w3.org/2000/svg";
 
 /** The pane's edge band, and the pointer lens, in CSS pixels. */
-const BAND = 16;
+const BAND = 22;
 /** How hard the lens swells: the map's slope at its centre. Under 1, or the image folds. */
 const SWELL = 0.55;
 
@@ -138,7 +142,7 @@ export function mountTitleGlass(host: HTMLElement): TitleGlass {
     const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
 
     const band = Math.min(BAND, h / 2);
-    const reach = Math.min(10, band / 1.55);
+    const reach = Math.min(13, band / 1.55);
     R = Math.round(Math.max(36, Math.min(80, h * 0.85)));
     // The lens's furthest shift is about a quarter of SWELL * R; the scale
     // must hold the larger of that and the edge's reach, twice over.

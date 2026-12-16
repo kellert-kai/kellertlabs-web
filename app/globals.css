@@ -1629,25 +1629,26 @@ html:not(:has(.fade-track)):not(:has(.brand-page)) {
 
 /* THE TITLE GLASS (components/title-glass.ts; Kai, 2026-12-16: "its own glass
    card like the heading, which warps be mouse or finger dragging over it").
-   Cut like the top bar: square corners, a faint grey wash and hairline on
-   white, no drop shadow. A light frost so the letters stand clear of the
-   wallpaper; where the browser can (Chromium, data-lens="on") the edges bend
-   the wallpaper and a lens follows the pointer. No colour split. */
+   Kai then picked "Older top bar glass" (2026-12-16): the clear lens the top
+   bar had before it frosted on white. So where the browser can (Chromium,
+   data-lens="on"): 10% white, a 1.5px blur, the edges bending the wallpaper
+   and a lens following the pointer, plus the top bar's faint grey wash and
+   hairline on white. No colour split. Elsewhere the old bar's plain frost. */
 .title-glass {
   position: absolute;
   pointer-events: none;
-  background: rgb(255 255 255 / 0.55);
-  background-image: linear-gradient(rgb(10 10 10 / 0.03), rgb(10 10 10 / 0.03));
-  box-shadow: inset 0 0 0 1px rgb(10 10 10 / 0.08);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
+  background: rgb(255 255 255 / 0.3);
+  background-image: linear-gradient(rgb(10 10 10 / 0.035), rgb(10 10 10 / 0.035));
+  box-shadow: inset 0 0 0 1px rgb(10 10 10 / 0.07);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
 }
 .title-glass[data-lens="on"] {
-  background-color: rgb(255 255 255 / 0.4);
-  backdrop-filter: var(--title-lens) blur(2px) saturate(1.4);
+  background-color: rgb(255 255 255 / 0.1);
+  backdrop-filter: var(--title-lens) blur(1.5px) saturate(1.5);
 }
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .title-glass { background: rgb(255 255 255 / 0.9); }
+  .title-glass { background-color: rgb(255 255 255 / 0.85); }
 }
 
 /* ============================================================================
