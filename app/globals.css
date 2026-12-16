@@ -710,19 +710,19 @@ a {
    very slightly more visible on white"). So on the white sections only, a
    faint grey wash and an inner hairline at a few percent ink, both scaled by
    --lg-light so the black sections are unchanged. Still no drop shadow. */
-/* Over the white sections the bar frosted for a while (Kai's Android,
-   2026-12-16), because the dark Ekho card scrolling under the clear glass
-   turned it into a dark smear with the black mark lost on it. Kai then asked
-   for the clear glass back, the same as the section title panes ("Make the
-   same glass on title kellert labs bar", 2026-12-16). So the bar is clear
-   glass everywhere again, and on the white sections the mark and the name
-   carry a soft white halo instead, scaled by --lg-light, so they stay
-   readable when a dark card passes under the bar. */
-.site-nav .nav-mark,
-.site-nav .type-wordmark {
-  filter:
-    drop-shadow(0 0 calc(3px * var(--bg, 0)) rgb(255 255 255 / calc(0.9 * var(--bg, 0))))
-    drop-shadow(0 0 calc(8px * var(--bg, 0)) rgb(255 255 255 / calc(0.7 * var(--bg, 0))));
+/* Over the white sections the bar frosts (Kai's Android, 2026-12-16): the
+   dark Ekho card scrolled under the clear glass and turned the bar into a
+   dark smear, with the card's cream button showing through and the black
+   mark lost on it. So on white, a white frost of about 70% and a real blur,
+   scaled by --lg-light; the black sections keep the clear glass. */
+.liquid-glass {
+  background-color: rgb(255 255 255 / calc(0.3 + 0.42 * var(--lg-light)));
+  -webkit-backdrop-filter: blur(calc(12px + 6px * var(--lg-light))) saturate(1.6);
+  backdrop-filter: blur(calc(12px + 6px * var(--lg-light))) saturate(1.6);
+}
+.liquid-glass[data-lens="on"] {
+  background-color: rgb(255 255 255 / calc(0.1 + 0.62 * var(--lg-light)));
+  backdrop-filter: url(#kl-lens) blur(calc(1.5px + 16.5px * var(--lg-light))) saturate(1.5);
 }
 .liquid-glass,
 .liquid-glass[data-lens="on"] {
