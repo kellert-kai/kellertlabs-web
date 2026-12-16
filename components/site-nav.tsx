@@ -58,51 +58,32 @@ import { SITE_NAME } from "@/lib/site";
  */
 export function SiteNav() {
   return (
-    <>
-      {/* Since 2026-12-16 (Kai: "slight color inversion") the bar is two
-          layers in the same spot: this one is the glass, and the header after
-          it holds the logo and is blended by difference (`.nav-invert` in
-          globals.css), so the mark and the name invert against the page seen
-          through the glass. They cannot share one sticky box: a sticky box
-          with a z-index is an isolated group, and a blend inside it sees only
-          the box, not the page. Each layer is its own zero-height sticky
-          child of <body> (rules above), so they sit exactly on top of each
-          other. Both shells share one fixed height so the glass still fits
-          the logo row. */}
-      <div aria-hidden="true" className="site-nav pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
-        {/* The 12px (20px from sm) the bar floats below the top edge is this
-            spacer, inside the zero-height sticky box, so the box itself
-            sticks at exactly top: 0. */}
-        <div className="h-3 sm:h-5" />
-        <div className="nav-shell pointer-events-auto relative mx-auto h-[60px] max-w-[1080px] sm:h-[72px]">
-          <div className="glass liquid-glass absolute inset-0 rounded-none">
-            <LiquidLens />
-          </div>
-        </div>
+    <header className="site-nav pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
+      {/* The 12px (20px from sm) the bar floats below the top edge is this
+          spacer, inside the zero-height sticky header, so the header itself
+          sticks at exactly top: 0. */}
+      <div aria-hidden="true" className="h-3 sm:h-5" />
+      <div className="glass liquid-glass pointer-events-auto mx-auto flex max-w-[1080px] items-center justify-start gap-3 rounded-none px-5 py-4 sm:px-7 sm:py-5">
+        {/*
+          The KL monogram and the wordmark, set separately (brand kit,
+          2026-11-22): the mark is the official file, the name is live text in
+          Inter. The mark's img carries the accessible name, so the text is
+          hidden from screen readers to avoid "Kellert Labs Kellert Labs".
+        */}
+        <LogoTap
+          label={SITE_NAME}
+          className="flex w-full items-center justify-between gap-3 text-chalk transition-opacity duration-200 hover:opacity-70"
+        >
+          <span className="nav-mark">
+            <KlMark className="h-7 sm:h-8" />
+            <KlBuild id="nb" />
+          </span>
+          <span aria-hidden="true" className="type-wordmark">
+            {SITE_NAME}
+          </span>
+        </LogoTap>
+        <LiquidLens />
       </div>
-      <header className="site-nav nav-invert pointer-events-none sticky top-0 z-50 h-0 px-3 sm:px-4">
-        <div aria-hidden="true" className="h-3 sm:h-5" />
-        <div className="nav-shell nav-logo-shell relative mx-auto flex h-[60px] max-w-[1080px] items-center px-5 sm:h-[72px] sm:px-7">
-          {/*
-            The KL monogram and the wordmark, set separately (brand kit,
-            2026-11-22): the mark is the official file, the name is live text in
-            Inter. The mark's img carries the accessible name, so the text is
-            hidden from screen readers to avoid "Kellert Labs Kellert Labs".
-          */}
-          <LogoTap
-            label={SITE_NAME}
-            className="pointer-events-auto relative flex w-full items-center justify-between gap-3 transition-opacity duration-200 hover:opacity-70"
-          >
-            <span className="nav-mark">
-              <KlMark className="h-7 sm:h-8" />
-              <KlBuild id="nb" />
-            </span>
-            <span aria-hidden="true" className="type-wordmark">
-              {SITE_NAME}
-            </span>
-          </LogoTap>
-        </div>
-      </header>
-    </>
+    </header>
   );
 }
