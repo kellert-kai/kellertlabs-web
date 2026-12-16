@@ -19,7 +19,7 @@ export const metadata: Metadata = {
  */
 export default function Story() {
   return (
-    <main id="main" className={`page-top ${SHELL} pb-[clamp(96px,14vh,176px)] min-h-[70vh]`}>
+    <main id="main" className={`page-top ${SHELL} overflow-x-clip pb-[clamp(96px,14vh,176px)] min-h-[70vh]`}>
       <DotTitle name="story" as="h1" label="Our Story" />
       <p className="type-lede mt-6">
         A one-person studio on the Sunshine Coast, building the things it wants to exist.
